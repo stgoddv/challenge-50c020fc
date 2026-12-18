@@ -1,0 +1,29 @@
+[project]
+name = "trial-screening"
+version = "0.1.0"
+description = "Reads clinical notes and flags possible candidates for a clinical study"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[build-system]
+requires = ["uv_build>=0.10.9,<0.11"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+extend-exclude = ["tmp", "data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "D1", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# Test names already say what each test checks.
+"tests/**" = ["D1"]

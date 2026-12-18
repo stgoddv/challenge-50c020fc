@@ -1,0 +1,18 @@
+# Private working material
+tmp/
+CLAUDE.md
+
+# Local runs and databases
+output/
+
+# Secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+build/
+dist/

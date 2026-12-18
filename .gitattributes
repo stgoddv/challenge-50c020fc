@@ -1,0 +1,4 @@
+* text=auto eol=lf
+
+# Quotes must match the notes exactly, so git never rewrites the official files.
+data/official/** -text

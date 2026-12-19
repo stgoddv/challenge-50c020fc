@@ -283,7 +283,8 @@ def test_ca6_a_run_is_measured_with_its_alerts(run, measure):
             "La decisión",
             "Llamar al 9 8765 4321",
             "CA3",
-            "**Por mirar a mano, posible dato personal: CASO-001 (el aviso)**",
+            "**Por mirar a mano, posible dato personal: CASO-001 (el aviso)**; "
+            "falta que una persona busque nombres",
             id="a phone",
         ),
     ],

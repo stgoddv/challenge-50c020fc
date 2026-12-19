@@ -268,10 +268,29 @@ def test_d91_the_official_report_says_on_how_many_notes_each_condition_is_checke
     assert "| 14, 10 con respuesta esperada, de `data/notas.csv` |" in report
     assert (
         "CA1, CA4 y CA5 se comprueban en las 10 notas con respuesta oficial. CA2, CA3 y CA6 no la "
-        "necesitan, y se comprueban en todas las procesadas: 11 en la corrida 1.\n"
+        "necesitan, y se comprueban en todas las procesadas: 11 en la corrida 1. CA3, además, en "
+        "todo lo enviado al modelo, y CA6, solo en el asistente.\n"
     ) in report
     assert find_rows(report, "| CA2.")[0].endswith("| Se cumple, en 72 citas |")
     assert "en las citas de 11 notas" in find_rows(report, "| CA3.")[0]
+
+
+@pytest.mark.parametrize(
+    ("group", "count", "is_told"),
+    [
+        pytest.param(AnswerGroup.OFFICIAL, 15, True, id="one was not read"),
+        pytest.param(AnswerGroup.OFFICIAL, 14, False, id="all were read"),
+        pytest.param(AnswerGroup.UNLABELED, 15, False, id="only some have to be read"),
+    ],
+)
+def test_the_official_report_says_if_the_run_did_not_read_the_whole_file(group, count, is_told):
+    report = write_report(group, measure(WIDER_RUN, ANSWERS), file_note_count=count)
+    told = (
+        "**La corrida leyó 14 de las 15 notas del archivo.** En las demás no se comprobaron CA2, "
+        "CA3 ni CA6."
+    )
+    assert (told in report) == is_told
+    assert ("La corrida leyó" in report) == is_told
 
 
 def test_a_note_that_failed_and_has_no_official_answer_is_named_apart():
@@ -390,6 +409,19 @@ def test_a_pregnancy_that_does_not_apply_says_why():
     assert "| no cumple | no aplica | Es hombre |" in report_on(answers, obtained)
 
 
+def test_the_reason_of_an_omission_is_told_as_what_the_system_believed():
+    """The note does have the data: the system did not find it."""
+    missing = CriterionEvaluation(
+        Criterion.HBA1C, Value.UNKNOWN, unknown_reason=UnknownReason.MISSING
+    )
+    report = report_on_hba1c(missing, "HbA1c 8,4 %.")
+    assert (
+        "| Criterio | Se esperaba | Quedó | Cita o motivo, según el sistema |\n"
+        "| --- | --- | --- | --- |\n"
+        "| HbA1c | cumple | sin información | No está en la nota |\n"
+    ) in report
+
+
 def test_a_wrong_outcome_with_the_right_values_says_so():
     report = report_on({NOTE_ID: expect(CANDIDATE)}, obtain(NOTE_ID, REVIEW))
     assert report.endswith("quedó «revisar»\n\nLos 7 criterios son los esperados.\n")
@@ -408,7 +440,8 @@ def test_ca3_a_quote_with_personal_data_is_not_copied():
     evaluation = CriterionEvaluation(Criterion.HBA1C, Value.NOT_MET, (Quote(text, None),))
     report = report_on_hba1c(evaluation, text)
     assert find_rows(report, "| CA2.")[0].endswith("| Se cumple, en 7 citas |")
-    state = "| **Por mirar a mano, posible dato personal: NOTA-101 (HbA1c)** |"
+    state = "| **Por mirar a mano, posible dato personal: NOTA-101 (HbA1c)**; "
+    state += "falta que una persona busque nombres |"
     assert find_rows(report, "| CA3.")[0].endswith(state)
     assert "| no cumple | cita no mostrada: posible dato personal |" in report
     assert "4321" not in report

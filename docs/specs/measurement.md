@@ -93,7 +93,7 @@ En todas las notas de la corrida, contra el archivo del que salieron ([D91](mino
 - una condición sin ninguna nota donde comprobarla dice «sin casos»;
 - si un candidato no se procesó, CA1 no dice «se cumple»: «Incompleta: sin falla en 9 de 10; 1 sin comprobar». En CA4 y CA5, una nota no procesada es una falla;
 - CA3 nunca dice «se cumple» solo con reglas, porque no ven nombres: queda «pendiente» hasta que se indica la lista de una persona;
-- CA3 «no se cumple» si aparece un dato de la lista tal como se escribió, o si una nota se retiró de la grabación, porque solo se retira por eso ([D26](minor-decisions.md#d26)). Si aparece solo una parte de un dato, o lo ve una regla, dice «Por mirar a mano»: las reglas no distinguen un teléfono de una fecha con números, y un apellido también puede ser una palabra común.
+- CA3 «no se cumple» si aparece un dato de la lista tal como se escribió, o si una nota se retiró de la grabación, porque solo se retira por eso ([D26](minor-decisions.md#d26)). Si aparece solo una parte de un dato, o lo ve una regla, dice «Por mirar a mano»: las reglas no distinguen un teléfono de una fecha con números, y un apellido también puede ser una palabra común. En los dos casos dice además si falta la lista, o una nota en ella: si no, descartar la duda parecería cumplir la condición.
 
 En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya lo descartara.
 
@@ -117,17 +117,17 @@ En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya
 
 ## Paso 3. Reportar
 
-- **Entra:** lo del paso 2, con los tiempos de la grabación y, si las hay, las repeticiones. **Sale:** el reporte, en pantalla. Se guarda en un archivo solo si se pide ([D97](minor-decisions.md#d97)).
+- **Entra:** lo del paso 2, con los tiempos de la grabación y, si las hay, las repeticiones. **Sale:** el reporte, en pantalla. Se guarda en un archivo solo si se pide ([D97](minor-decisions.md#d97)), y entonces se muestra su nombre y con qué respuestas se comparó.
 - **Criterios de aceptación:**
   - muestra la métrica del asistente y la de la regla simple, lado a lado (CA7), con los candidatos descartados en la primera fila;
   - usa conteos antes que porcentajes («28 de 30») y separa requisitos de metas propias;
   - dice qué condiciones y mínimos se cumplen y cuáles no, sin esconder los que fallan;
-  - ordena los errores del más grave al menos grave, como en el [plan](evaluation-plan.md#2-qué-error-es-peor), con la cita y el motivo, para elegir los 3 que se explican (CA7);
+  - ordena los errores del más grave al menos grave, como en el [plan](evaluation-plan.md#2-qué-error-es-peor), con la cita y el motivo, para elegir los 3 que se explican (CA7). El motivo es lo que creyó el sistema, y el reporte lo dice así: «no está en la nota» puede ser justo su error;
   - incluye los aciertos por criterio;
   - incluye las notas correctas por completo y, por criterio, cuántos errores son inventados, omitidos, mal leídos o de una nota no procesada;
   - en la medición oficial, dice el margen de los conteos de aciertos y de descartes. Con las notas de desarrollo no, porque el sistema ya las conocía ([D132](minor-decisions.md#d132)). Nunca el de criterios ni citas;
   - en la medición oficial, dice sobre cuántas notas es cada cifra, porque la corrida lee 60 y solo 30 tienen respuesta. Los resultados, los criterios, los errores, CA1, CA4 y CA5 son de las 30. CA2, CA3, CA6, el
-    tiempo, los tokens y lo que no aceptó la verificación son de todas las de la corrida. Una nota sin respuesta no cuenta como error ni como acierto, pero si no se procesó, se nombra;
+    tiempo, los tokens y lo que no aceptó la verificación son de todas las de la corrida. Una nota sin respuesta no cuenta como error ni como acierto, pero si no se procesó, se nombra. Si la corrida no leyó todas las notas del archivo, también lo dice;
   - en la medición oficial, dice que la primera es a ciegas, salvo en NOTA-025 y NOTA-028;
   - informa el tiempo por nota, sin promedio: la primera respuesta, con el modelo recién cargado, tarda varias veces más y lo movería. Si el servicio es pagado, el costo por nota (RF11). El tiempo y los tokens suman todos los intentos;
   - cuenta, sin juzgarlos, los criterios que quedaron «no verificado». Sale de lo guardado, así que no ve un rechazo que no cambió el criterio: la fecha de una diabetes tipo 1, o un embarazo que no aplica;

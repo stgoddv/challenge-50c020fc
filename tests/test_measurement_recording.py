@@ -89,7 +89,22 @@ def find_row(recording, start, personal_data=None, run=RUN, group=AnswerGroup.OW
 )
 def test_ca3_visible_data_in_the_recording_is_found_and_not_shown(recording, place):
     row = find_row(recording, "| CA3.")
-    assert row.endswith(f"| **Por mirar a mano, posible dato personal: NOTA-101 ({place})** |")
+    assert row.endswith(
+        f"| **Por mirar a mano, posible dato personal: NOTA-101 ({place})**; "
+        "falta que una persona busque nombres |"
+    )
+
+
+def test_ca3_a_doubt_does_not_hide_that_the_list_lacks_a_note():
+    """Whoever sees that it is a false alarm would take the condition as met."""
+    recording = record(sent="Estudios de control.")
+    row = find_row(recording, "| CA3.", {ONE: ("Ana Estudios",)})
+    assert row.endswith(
+        "| **Por mirar a mano, posible dato personal: NOTA-101 (lo enviado al modelo)**; "
+        "se ocultó algo en NOTA-102, y no está en la lista |"
+    )
+    row = find_row(recording, "| CA3.", {ONE: ("Ana Estudios",), OTHER: ("Ana Soto",)})
+    assert row.endswith("NOTA-101 (lo enviado al modelo)** |")
 
 
 def test_ca3_stays_pending_without_the_list_of_a_person():
@@ -142,15 +157,21 @@ def test_ca3_what_was_sent_about_a_note_that_failed_is_searched_too():
     assert "NOTA-102 (lo enviado al modelo)" in find_row(recording, "| CA3.", run=run)
 
 
-@pytest.mark.parametrize("personal_data", [None, {ONE: (NAME,), OTHER: ("Ana Soto",)}])
-def test_d26_a_note_withdrawn_from_the_recording_never_lets_ca3_hold(personal_data):
+@pytest.mark.parametrize(
+    ("personal_data", "missing"),
+    [
+        (None, "; falta que una persona busque nombres"),
+        ({ONE: (NAME,), OTHER: ("Ana Soto",)}, ""),
+    ],
+)
+def test_d26_a_note_withdrawn_from_the_recording_never_lets_ca3_hold(personal_data, missing):
     """Only a person withdraws a note, and only because it had personal data."""
     reason = UnprocessedReason.POSSIBLE_PERSONAL_DATA
     recording = record()
     withdrawn = Exchange(OTHER, None, None, reason, 1000, 400, 6000)
     recording = replace(recording, exchanges=(recording.exchanges[0], withdrawn))
     assert find_row(recording, "| CA3.", personal_data).endswith(
-        "| **No se cumple: NOTA-102 (retirada de la grabación por un dato personal)** |"
+        f"| **No se cumple: NOTA-102 (retirada de la grabación por un dato personal)**{missing} |"
     )
 
 
@@ -325,8 +346,8 @@ def test_the_notes_whose_outcome_changes_are_counted_with_each_outcome():
     assert find_unstable(measurement, [RUN]) == {}
     report = write_report(AnswerGroup.OWN, measurement, repetitions={5: RUN, 6: CHANGED})
     assert (
-        "Mismo resultado en las corridas 1, 5 y 6: 1 de 2 notas. Cambian o no se procesaron: "
-        "NOTA-101 (posible candidato, posible candidato, revisar).\n"
+        "Mismo resultado en las corridas 1, 5 y 6: 1 de 2 casos propios. Cambian o no se "
+        "procesaron: NOTA-101 (posible candidato, posible candidato, revisar).\n"
     ) in report
 
 

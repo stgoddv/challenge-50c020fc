@@ -27,7 +27,12 @@ from trial_screening.measurement.measuring import (
     require_repetitions,
 )
 from trial_screening.measurement.personal_data import read_personal_data
-from trial_screening.measurement.report import AnswerGroup, save_report, write_report
+from trial_screening.measurement.report import (
+    TITLES,
+    AnswerGroup,
+    save_report,
+    write_report,
+)
 from trial_screening.notes.reading import (
     NoteBatch,
     NoteFileError,
@@ -343,7 +348,7 @@ def _measure(options: argparse.Namespace) -> int:
     if repetitions:
         others = [(run, _read_recording(run)) for run in repetitions.values()]
         require_repetitions((runs[0], recordings[0]), others)
-    group, answers, texts = _read_expected(runs[0], options.official)
+    group, answers, texts, file_note_count = _read_expected(runs[0], options.official)
     personal_data = options.personal_data and read_personal_data(options.personal_data, texts)
     measurements = [
         measure_run(
@@ -351,14 +356,17 @@ def _measure(options: argparse.Namespace) -> int:
         )
         for run_id, run, recording in zip(chosen_ids, runs, recordings, strict=True)
     ]
-    report = write_report(group, *measurements, repetitions=repetitions)
+    report = write_report(
+        group, *measurements, repetitions=repetitions, file_note_count=file_note_count
+    )
 
     if options.report is None:
         print(report, end="")
     else:
         save_report(options.report, report)
-        # The whole path would show the user name of the computer.
-        print(options.report.name)
+        # The whole path would show the user name of the computer. The answers are named because
+        # the reports of two groups are alike.
+        print(f"{options.report.name}: {len(answers)} {TITLES[group]}")
     return 0
 
 
@@ -367,8 +375,13 @@ def _read_recording(run: Run) -> Recording | None:
     return read_recording(Path(run.recording_file)) if run.recording_file else None
 
 
-def _read_expected(run: Run, is_official: bool) -> tuple[AnswerGroup, Answers, Mapping[str, str]]:
-    """Reads the answers for the file of a run, and the text of the notes it should have read."""
+def _read_expected(
+    run: Run, is_official: bool
+) -> tuple[AnswerGroup, Answers, Mapping[str, str], int]:
+    """Reads the answers for the file of a run, and the text of the notes it should have read.
+
+    It also counts the notes of the file, because the run may have read only a part of it.
+    """
     source = Path(run.source_file)
     if is_official and source != OFFICIAL_NOTES:
         raise MeasurementError(MeasurementProblem.OFFICIAL_NOTES_REQUIRED)
@@ -377,14 +390,16 @@ def _read_expected(run: Run, is_official: bool) -> tuple[AnswerGroup, Answers, M
             group, answers = AnswerGroup.OFFICIAL, read_csv_answers(OFFICIAL_LABELS)
         else:
             group, answers = AnswerGroup.UNLABELED, read_csv_answers(UNLABELED_ANSWERS)
-        # The run may have read only a part of this file. Our own files are always read whole.
+        # Our own files are always read whole.
         run_ids = {note.note_id for note in (*run.evaluations, *run.unprocessed)}
         batch = read_official_notes(source, OFFICIAL_LABELS, NoteSelection.ALL)
         notes = [note for note in batch.notes if note.note_id in run_ids]
     else:
         group, answers = AnswerGroup.OWN, read_own_answers(source)
-        notes = read_own_notes(source).notes
-    return group, answers, {note.note_id: note.text for note in notes}
+        batch = read_own_notes(source)
+        notes = batch.notes
+    file_note_count = len(batch.notes) + len(batch.unprocessed)
+    return group, answers, {note.note_id: note.text for note in notes}, file_note_count
 
 
 def _use_saved_run(

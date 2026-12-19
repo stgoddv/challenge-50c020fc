@@ -20,6 +20,7 @@ CANDIDATE_ID, OTHER_CANDIDATE_ID = "NOTA-001", "NOTA-002"
 
 EMAIL, PHONE, RUT = "ana.soto@example.com", "+56 9 8765 4321", "14.222.333-1"
 LOOK_AT_IT = "**Por mirar a mano, posible dato personal:"
+NO_LIST = "falta que una persona busque nombres"
 OWN_NOTE = f"""
 [[note]]
 nota_id = "CASO-001"
@@ -204,7 +205,7 @@ def test_ca3_visible_data_is_detected_and_never_shown(run, database, unlabeled_r
     set_value(database, CANDIDATE_ID, "hba1c", "not_met")
     set_outcome(database, CANDIDATE_ID, "not_candidate")
     _, report, error = run("measure", "--run", "1")
-    assert find_row(report, "| CA3.").endswith(f"| {LOOK_AT_IT} NOTA-001 (HbA1c)** |")
+    assert find_row(report, "| CA3.").endswith(f"| {LOOK_AT_IT} NOTA-001 (HbA1c)**; {NO_LIST} |")
     assert "| no cumple | cita no mostrada: posible dato personal |" in report
     assert data not in report + error
 
@@ -214,7 +215,8 @@ def test_ca3_data_copied_from_the_note_is_literal_and_still_detected(run, databa
     set_quote(database, "CASO-001", "insulin", data)
     _, report, error = run("measure", "--run", "1")
     assert find_row(report, "| CA2.").endswith("| Se cumple, en 2 citas |")
-    assert find_row(report, "| CA3.").endswith(f"| {LOOK_AT_IT} CASO-001 (Uso de insulina)** |")
+    place = "CASO-001 (Uso de insulina)"
+    assert find_row(report, "| CA3.").endswith(f"| {LOOK_AT_IT} {place}**; {NO_LIST} |")
     assert data not in report + error
 
 
@@ -269,7 +271,8 @@ def test_two_runs_made_in_other_conditions_are_not_compared(run, database, unlab
 def test_d69_a_saved_report_shows_only_the_name_of_its_file(run, database, unlabeled_run, tmp_path):
     path = tmp_path / "report.md"
     _, shown, _ = run("measure", "--run", "1")
-    assert run("measure", "--run", "1", "--report", str(path)) == (0, "report.md\n", "")
+    saved = "report.md: 30 notas sin etiqueta oficial\n"
+    assert run("measure", "--run", "1", "--report", str(path)) == (0, saved, "")
     assert path.read_text(encoding="utf-8") == shown
 
 

@@ -138,6 +138,7 @@ def test_every_figure_is_of_the_notes_that_it_says(project, measure):
     code, report, error = measure("--official", "--compare-with", "2")
     assert (code, error) == (0, "")
     assert report.startswith("# Medición: 5 notas con respuesta oficial\n")
+    assert "La corrida leyó" not in report
     assert "Posibles candidatos: 2. No candidatos: 2. Por revisar: 1." in report
     assert "| 7, 5 con respuesta esperada, de `data/official/notas_clinicas.csv` |" in report
     for run_id in (1, 2):
@@ -192,16 +193,25 @@ def test_the_repetitions_are_compared_only_in_the_notes_with_an_answer(project, 
     run_assistant(project, "repetition")
     _, report, _ = measure("--official", "--repeat", "2")
     assert (
-        "Mismo resultado en las corridas 1 y 2: 4 de 5 notas. Cambian o no se procesaron: "
-        "NOTA-105 (no procesada, no procesada)."
+        "Mismo resultado en las corridas 1 y 2: 4 de 5 notas con respuesta oficial. Cambian "
+        "o no se procesaron: NOTA-105 (no procesada, no procesada)."
     ) in report
 
 
 def test_the_official_report_is_saved_as_it_is_shown(project, measure):
     run_rule(project)
     _, shown, _ = measure("--official")
-    assert measure("--official", "--report", "report.md") == (0, "report.md\n", "")
+    assert measure("--official", "--report", "report.md") == (
+        0,
+        "report.md: 5 notas con respuesta oficial\n",
+        "",
+    )
     assert (project / "report.md").read_text(encoding="utf-8") == shown
+
+
+def test_a_run_of_only_the_labeled_notes_says_that_it_left_out_the_others(project, measure):
+    run_rule(project, NoteSelection.LABELED)
+    assert "**La corrida leyó 5 de las 7 notas del archivo.**" in measure("--official")[1]
 
 
 def test_d123_without_the_option_the_same_run_is_compared_with_our_answers(project, measure):

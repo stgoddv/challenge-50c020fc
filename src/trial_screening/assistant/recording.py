@@ -8,7 +8,7 @@ from pathlib import Path
 from time import monotonic
 
 from trial_screening.assistant.extraction import InvalidAnswerError, read_answer
-from trial_screening.assistant.ollama import ModelAnswer, ModelError
+from trial_screening.assistant.model import ModelAnswer, ModelError
 from trial_screening.domain import UnprocessedReason
 from trial_screening.privacy.review import AuthorizedText
 

@@ -21,7 +21,7 @@ from trial_screening.assistant.extraction import (
     build_schema,
     read_answer,
 )
-from trial_screening.assistant.ollama import ModelAnswer, ModelError
+from trial_screening.assistant.model import ModelAnswer, ModelError
 from trial_screening.domain import Note, Sex
 from trial_screening.privacy.redaction import redact
 from trial_screening.privacy.review import AuthorizedText
@@ -330,7 +330,7 @@ def test_without_claude_code_it_is_an_error(tmp_path, monkeypatch):
         ("SETTINGS", {}),
         ("INSTRUCTIONS", "Copia los datos."),
         ("build_schema", dict),
-        ("_write_message", str),
+        ("write_message", str),
     ],
 )
 def test_the_fingerprint_changes_with_everything_that_is_asked(monkeypatch, name, value):

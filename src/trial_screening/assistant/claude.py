@@ -9,7 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from trial_screening.assistant.extraction import build_schema
-from trial_screening.assistant.ollama import INSTRUCTIONS, ModelAnswer, ModelError
+from trial_screening.assistant.model import INSTRUCTIONS, ModelAnswer, ModelError, write_message
 from trial_screening.privacy.review import AuthorizedText
 
 # The full name, because an alias may mean another model tomorrow.
@@ -65,7 +65,7 @@ def describe_model() -> str:
 
 def compute_fingerprint() -> str:
     """Returns a fingerprint of everything that is asked, except the note."""
-    request = [_build_arguments(), SETTINGS, INSTRUCTIONS, _write_message("")]
+    request = [_build_arguments(), SETTINGS, INSTRUCTIONS, write_message("")]
     return sha256(json.dumps(request).encode()).hexdigest()
 
 
@@ -74,7 +74,7 @@ def ask_claude(text: AuthorizedText) -> ModelAnswer:
     if not isinstance(text, AuthorizedText):
         # The original note also has a text, and would be sent as it is.
         raise TypeError("only an authorized text can be sent")
-    reply = _run_claude(_build_arguments(), _write_message(text.text))
+    reply = _run_claude(_build_arguments(), write_message(text.text))
     try:
         if not _is_answered(reply):
             raise ModelError
@@ -105,11 +105,6 @@ def _read_content(reply: dict) -> str:
 def _build_arguments() -> list[str]:
     """Returns the arguments of a question. The note is not here: other programs can see them."""
     return [*OPTIONS, "--model", MODEL, "--json-schema", json.dumps(build_schema())]
-
-
-def _write_message(text: str) -> str:
-    """Returns the message with a note, the same that the local model receives."""
-    return f"<nota>\n{text}\n</nota>"
 
 
 def _build_environment() -> dict[str, str]:

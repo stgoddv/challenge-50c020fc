@@ -10,7 +10,7 @@ from typing import NoReturn
 
 from trial_screening.alerts import AlertError, generate_alerts, record_response
 from trial_screening.assistant import claude, ollama
-from trial_screening.assistant.ollama import ModelError
+from trial_screening.assistant.model import ModelError
 from trial_screening.assistant.recording import (
     Recording,
     RecordingError,

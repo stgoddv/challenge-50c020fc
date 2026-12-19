@@ -10,13 +10,8 @@ import pytest
 
 from trial_screening.assistant import ollama
 from trial_screening.assistant.extraction import FactStatus, build_schema, read_answer
-from trial_screening.assistant.ollama import (
-    ModelAnswer,
-    ModelError,
-    ask_ollama,
-    compute_fingerprint,
-    describe_model,
-)
+from trial_screening.assistant.model import ModelAnswer, ModelError
+from trial_screening.assistant.ollama import ask_ollama, compute_fingerprint, describe_model
 from trial_screening.domain import Note, Sex
 from trial_screening.privacy.redaction import redact
 from trial_screening.privacy.review import AuthorizedText

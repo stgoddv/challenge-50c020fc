@@ -4,7 +4,7 @@ import json
 from dataclasses import fields
 
 from trial_screening.assistant.extraction import Extraction
-from trial_screening.assistant.ollama import ModelAnswer, ModelError
+from trial_screening.assistant.model import ModelAnswer, ModelError
 
 PERSONAL_DATA = "Rosa Soto"
 MODEL_NAME = "invented:1b@0123456789ab"

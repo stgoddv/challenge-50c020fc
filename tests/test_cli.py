@@ -9,7 +9,7 @@ import pytest
 
 from assistant_cases import CANDIDATE_TEXT, InventedModel, answer_with, find
 from trial_screening.assistant import claude, ollama
-from trial_screening.assistant.ollama import ModelError
+from trial_screening.assistant.model import ModelError
 from trial_screening.cli import main
 from trial_screening.domain import Evaluator
 from trial_screening.screening import FACT_FINDERS

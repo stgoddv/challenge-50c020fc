@@ -35,6 +35,9 @@ MENTION = (Reading(EIGHT, QUOTE, can_exclude=True),)
         pytest.param(NumberRange, (None, None), id="number without limits"),
         pytest.param(NumberRange, (NINE, EIGHT), id="number range upside down"),
         pytest.param(NumberRange, (EIGHT, EIGHT, False, True), id="number range with no number"),
+        pytest.param(
+            NumberRange, (EIGHT, EIGHT, True, False), id="number range with no number, other end"
+        ),
         pytest.param(DateRange, (None, None), id="date without limits"),
         pytest.param(DateRange, (date(2026, 2, 1), date(2026, 1, 1)), id="date range upside down"),
         pytest.param(NoReading, (UnknownReason.INCOMPLETE, None, QUOTE), id="no part named"),
@@ -57,6 +60,16 @@ MENTION = (Reading(EIGHT, QUOTE, can_exclude=True),)
             CriterionEvaluation,
             (Criterion.HBA1C, Value.MET, QUOTE, UnknownReason.MISSING),
             id="answer with an unknown reason",
+        ),
+        pytest.param(
+            CriterionEvaluation,
+            (Criterion.HBA1C, Value.MET, QUOTE, None, MissingPart.EXACT_VALUE),
+            id="answer with a missing part",
+        ),
+        pytest.param(
+            CriterionEvaluation,
+            (Criterion.HBA1C, Value.UNKNOWN, (), UnknownReason.DOUBTFUL),
+            id="doubtful criterion without its phrase",
         ),
         pytest.param(
             CriterionEvaluation,

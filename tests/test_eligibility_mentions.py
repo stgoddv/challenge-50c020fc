@@ -6,6 +6,7 @@ import pytest
 
 from eligibility_cases import (
     CANDIDATE,
+    DOUBTFUL,
     Answer,
     assert_answer,
     candidate_with,
@@ -152,6 +153,25 @@ def test_contradiction_is_doubtful_and_shows_both_phrases(_, criterion, first, s
     facts = candidate_with(criterion, two_mentions(first, second, reported))
     answer = Answer(Value.UNKNOWN, UnknownReason.DOUBTFUL)
     assert_answer(facts, criterion, answer, "first", "second")
+
+
+@pytest.mark.parametrize("reported", [0, 1])
+@pytest.mark.parametrize(
+    ("_", "criterion", "certain", "unsure"),
+    [
+        case("L8 11.2 %, perhaps 8.4 %", Criterion.HBA1C, exactly("11.2"), exactly("8.4")),
+        case(
+            "R5 uses insulin, perhaps stopped",
+            Criterion.INSULIN,
+            InsulinUse.USES,
+            InsulinUse.STOPPED,
+        ),
+    ],
+)
+def test_mention_that_cannot_exclude_still_contradicts(_, criterion, certain, unsure, reported):
+    mentions = (mention("certain", certain), mention("unsure", unsure, can_exclude=False))
+    facts = candidate_with(criterion, Readings(mentions, reported))
+    assert_answer(facts, criterion, DOUBTFUL, "certain", "unsure")
 
 
 @pytest.mark.parametrize("reported", [0, 1, 2])

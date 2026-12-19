@@ -1,6 +1,6 @@
 # Roadmap
 
-Primero el recorrido completo con la regla simple, después el modelo, y la medición oficial al final ([D106](design/minor-decisions.md#d106)).
+Primero el recorrido completo con la regla simple, después el modelo, y la medición oficial al final ([D106](specs/minor-decisions.md#d106)).
 
 | # | Etapa | Termina cuando |
 |---|---|---|
@@ -16,15 +16,15 @@ Primero el recorrido completo con la regla simple, después el modelo, y la medi
 ## 0. Base
 
 - `docs/` en limpio y aprobados.
-- En cada PR: pruebas, linter, formato, búsqueda de secretos ([D114](design/minor-decisions.md#d114)) y de dependencias con fallas conocidas ([D115](design/minor-decisions.md#d115)).
-- Dos controles para `main` ([D110](design/minor-decisions.md#d110)).
+- En cada PR: pruebas, linter, formato, búsqueda de secretos ([D114](specs/minor-decisions.md#d114)) y de dependencias con fallas conocidas ([D115](specs/minor-decisions.md#d115)).
+- Dos controles para `main` ([D110](specs/minor-decisions.md#d110)).
 
 ## 1. Preparación
 
 1. **Evaluar criterios y decidir,** con los tipos comunes y los datos del estudio. Terminado.
 2. **[Casos propios](../data/trap-cases/README.md):** los de ajuste, que se usan durante el desarrollo, y los reservados, que escribe otro agente en un archivo aparte que nadie corre hasta congelar.
-3. **Lectura a ciegas.** Terminado. Una persona leyó 10 de las 30 notas sin etiqueta, sin ver ninguna propuesta, y no encontró criterios mal entendidos ([D99](design/minor-decisions.md#d99)). Cómo fue, y en qué no es del
-   todo a ciegas, está en el [plan](evaluation-plan.md#7-cómo-se-mide).
+3. **Lectura a ciegas.** Terminado. Una persona leyó 10 de las 30 notas sin etiqueta, sin ver ninguna propuesta, y no encontró criterios mal entendidos ([D99](specs/minor-decisions.md#d99)). Cómo fue, y en qué no es del
+   todo a ciegas, está en el [plan](specs/evaluation-plan.md#7-cómo-se-mide).
 4. **Respuestas esperadas de las 30 notas sin etiqueta:** resultado y valor de los 7 criterios, en `data/expected/unlabeled-notes.csv`, con las mismas columnas que las oficiales. Terminado.
    Una persona leyó 10. Las otras 20 las leyó un modelo, y una persona no las revisó.
 
@@ -43,13 +43,13 @@ Construye lo que piden R1 a R8. CA1, CA7 y parte de CA3 solo se comprueban en la
 | 5 | Verificación | Aceptar solo lo que la nota respalda, y ajustar | R3, R5 · RF4 · CA2 |
 | 6 | Avisos y vistas | Generar avisos, leerlos, responderlos, y ver el detalle de un paciente y los datos que faltan. El reporte pasa a comprobar los avisos | R7 · HU1, HU2, HU3 · RF6 a RF9 · CA6 |
 
-Cada paso termina cuando se cumplen los criterios de aceptación de su documento: [evaluar](design/evaluate-notes.md), [verificar](design/verification.md), [medir](design/measurement.md),
-[avisar](design/alerts.md) y [consultar](design/queries.md). Además:
+Cada paso termina cuando se cumplen los criterios de aceptación de su documento: [evaluar](specs/evaluate-notes.md), [verificar](specs/verification.md), [medir](specs/measurement.md),
+[avisar](specs/alerts.md) y [consultar](specs/queries.md). Además:
 
 - el reporte detecta fallas puestas a propósito: una cita alterada, un dato personal, un candidato descartado y, desde el paso 6, un aviso largo;
 - una prueba pone un dato personal en una nota defectuosa y no aparece en ninguna salida;
 - todas las combinaciones de valores y motivos caben en un aviso de 60 palabras. Es lo primero que se prueba en el paso 6;
-- las respuestas oficiales no se abren en esta etapa, y el comando de medir no las acepta ([D123](design/minor-decisions.md#d123)): se prueba con los casos de ajuste y las notas sin etiqueta.
+- las respuestas oficiales no se abren en esta etapa, y el comando de medir no las acepta ([D123](specs/minor-decisions.md#d123)): se prueba con los casos de ajuste y las notas sin etiqueta.
 
 El README se escribe a medida que se avanza. Si algo cambia lo diseñado, se ajusta `docs/` en el mismo PR.
 
@@ -57,7 +57,7 @@ El README se escribe a medida que se avanza. Si algo cambia lo diseñado, se aju
 
 Al cerrar el paso 5 se corren las 30 notas sin etiqueta y los casos de ajuste. La meta es la de la medición oficial: 27 de 30 resultados correctos, 9 de 10 candidatos detectados y ningún paciente descartado por error.
 
-- Una **ronda** es mirar los errores, corregir y correr todo otra vez. Son dos ([D108](design/minor-decisions.md#d108)).
+- Una **ronda** es mirar los errores, corregir y correr todo otra vez. Son dos ([D108](specs/minor-decisions.md#d108)).
 - Si tras las dos no llega a 27 de 30, se prueba Haiku como modelo principal ([D10](decisions.md#d10)).
 - Si queda un descarte falso, la forma de escribir que lo causa pasa a «revisar», que es lo que pide R5.
 
@@ -96,7 +96,7 @@ Se mira con las notas sin etiqueta y los casos propios, nunca con las etiquetada
 ### Posibles reglas, si aparecen casos
 
 Se pensaron al diseñar y **no están construidas**: ninguna redacción de las 30 notas sin etiqueta las necesita. Mientras tanto, en el asistente esos casos caen en la duda y van a «revisar» ([S21](assumptions.md#s21)), salvo donde se indica. La regla simple decide
-sola, y en ellos [puede equivocarse](design/measurement.md#la-regla-simple).
+sola, y en ellos [puede equivocarse](specs/measurement.md#la-regla-simple).
 
 Una se agrega solo si un caso la pide, de a una, con su prueba y con la frase de los requisitos que la justifica. **La lista no es exhaustiva:** sirve para no partir de cero.
 
@@ -127,12 +127,12 @@ regla se agrega.
 
 ## 3. Medición y primera versión
 
-1. **Antes de congelar,** la lista de [lo que debe estar hecho](evaluation-plan.md#qué-debe-estar-hecho-antes-de-la-primera-medición), con la revisión de seguridad y privacidad del código. Lo último es habilitar las
+1. **Antes de congelar,** la lista de [lo que debe estar hecho](specs/evaluation-plan.md#qué-debe-estar-hecho-antes-de-la-primera-medición), con la revisión de seguridad y privacidad del código. Lo último es habilitar las
    respuestas oficiales.
-2. **Congelar:** una etiqueta de git ([D102](design/minor-decisions.md#d102)). El README dice cuál se midió.
-3. **Medición oficial,** como está en [medir el asistente](design/measurement.md#la-medición-oficial).
+2. **Congelar:** una etiqueta de git ([D102](specs/minor-decisions.md#d102)). El README dice cuál se midió.
+3. **Medición oficial,** como está en [medir el asistente](specs/measurement.md#la-medición-oficial).
 4. **Si falla una condición obligatoria,** como CA1, se publica igual, se corrige la causa y no la nota, se mide otra vez y las dos quedan a la vista
-   ([D101](design/minor-decisions.md#d101)). Si solo falla un límite nuestro, se decide si vale la pena corregirlo.
+   ([D101](specs/minor-decisions.md#d101)). Si solo falla un límite nuestro, se decide si vale la pena corregirlo.
 5. **Una persona** revisa las citas y elige los 3 errores que se explican. Conviene que uno muestre por qué la decisión final no debe ser del sistema.
 6. **La primera versión** incluye, ya generados para que nadie tenga que ejecutar nada: README, avisos de ejemplo, una salida del recorrido completo, resultado de las pruebas, reporte y grabaciones. Se
    revisa que no tenga secretos ni datos personales.

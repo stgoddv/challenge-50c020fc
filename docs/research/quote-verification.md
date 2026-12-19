@@ -89,7 +89,7 @@ Boceto propio sobre uso de insulina, con frases inventadas:
 
 ## Qué decidimos
 
-La regla vigente es la de los dos lectores ([D4](../decisions.md#d4)), y su detalle está en [verification.md](../design/verification.md). Cambió respecto
+La regla vigente es la de los dos lectores ([D4](../decisions.md#d4)), y su detalle está en [verification.md](../specs/verification.md). Cambió respecto
 de lo que recomendaba la investigación:
 
 | Tema | Recomendaba la investigación | Se decidió | Por qué |
@@ -97,7 +97,7 @@ de lo que recomendaba la investigación:
 | Frases de sí o no | Aceptar solo frases reconocidas por completo | Dos lectores que deben coincidir. El código busca el nombre del criterio, lee si hay un «no» en el mismo tramo y revisa todas las menciones de la nota | Rechazar 11 de 19 datos buenos no permite llegar a la meta. La frase completa tampoco servía: «usa insulina NPH, niega hipoglicemias» se rechazaba por un «niega» ajeno |
 | Contradicción | Menciones contrarias en la nota | Otra mención que lleva a un valor distinto del criterio | Sin definición cerrada, casi todo pasa o casi todo se rechaza |
 | Lista sin insulina | Lista completa, actual, cerrada y sin palabras desconocidas | Vale la frase completa que empieza con «Medicamentos:», si ninguna otra mención la contradice | El mínimo no exige reconocer cada palabra. Queda abierto que una marca escrita sin la palabra «insulina» dé un candidato falso ([T4](../process/technical-debt.md#t4)) |
-| Vara para descartar | Más exigente que para aceptar un dato | La misma para todos ([D52](../design/minor-decisions.md#d52)) | La duda ya termina en «revisar». Exigir más puede mandar descartes claros a «revisar» |
+| Vara para descartar | Más exigente que para aceptar un dato | La misma para todos ([D52](../specs/minor-decisions.md#d52)) | La duda ya termina en «revisar». Exigir más puede mandar descartes claros a «revisar» |
 | Segunda lectura con otro modelo | Como segunda fase, si se rechaza más del 10 % de los datos correctos | Solo si las pruebas la piden: un descarte falso que las reglas no resuelven | Con 7 datos por nota, un 10 % ya afectaría a cerca de la mitad de las notas |
 | Reintento | Uno, por fallas de forma de la cita | Ninguno por la verificación. Solo se reintenta si el servicio no responde o la respuesta no cumple el esquema | Si la cita no respalda, reintentar invita a ajustarla |
 | «Hace N años» | Calcularlo solo si hay fecha de la nota | No se lee, y queda en «revisar» ([D5](../decisions.md#d5)) | Ninguna de las 30 notas sin etiqueta lo trae. Es una de las [posibles reglas](../roadmap.md#posibles-reglas-si-aparecen-casos) |
@@ -120,7 +120,7 @@ corrija ni conozca los umbrales; no convertir unidades; y que la segunda lectura
 
 ### Diferencias de texto
 
-Lo que encontró la investigación al comparar una cita con la nota. Sirve para entender un rechazo. Qué se tolera está decidido en [D113](../design/minor-decisions.md#d113).
+Lo que encontró la investigación al comparar una cita con la nota. Sirve para entender un rechazo. Qué se tolera está decidido en [D113](../specs/minor-decisions.md#d113).
 
 | Diferencia | ¿Inocua? |
 |---|---|

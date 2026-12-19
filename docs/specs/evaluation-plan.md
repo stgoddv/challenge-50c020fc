@@ -4,8 +4,8 @@ Define cuándo el asistente es lo bastante bueno, y se escribe antes de medirlo.
 ahí lleva su código (R8, CA1…). Lo que decidimos nosotros lleva **◆**.
 
 Escrito antes de la primera medición. Fecha: 19-12-2026. La evidencia detrás de la métrica y de
-los márgenes está en la [investigación de métricas](research/evaluation-metrics.md), y cómo lo ejecuta el sistema, en
-[medir el asistente](design/measurement.md).
+los márgenes está en la [investigación de métricas](../research/evaluation-metrics.md), y cómo lo ejecuta el sistema, en
+[medir el asistente](measurement.md).
 
 ## 1. Qué responde esta evaluación
 
@@ -22,7 +22,7 @@ Los errores no pesan lo mismo: a un paciente descartado casi nadie lo vuelve a m
 |---|---|---|
 | Candidato | No candidato | Se pierde. **Prohibido** (R5, CA1) |
 | Revisar | No candidato | Se descarta a alguien a quien solo le faltaba un dato |
-| Candidato | Revisar | No se pierde: el médico recibe un aviso que dice qué dato falta ([S3](assumptions.md#s3)). Pero parece un caso incompleto y puede postergarse |
+| Candidato | Revisar | No se pierde: el médico recibe un aviso que dice qué dato falta ([S3](../assumptions.md#s3)). Pero parece un caso incompleto y puede postergarse |
 | No candidato o revisar | Posible candidato | Aviso equivocado. El médico debería detectarlo, pero pierde tiempo y confianza |
 | No candidato | Revisar | Trabajo extra para una persona |
 
@@ -40,7 +40,7 @@ Si una falla, el asistente no se acepta, aunque lo demás salga bien.
 | Una nota sin HbA1c queda «sin información» en ese criterio y, si no hay otro motivo para descartar, en «revisar» | Todas las notas etiquetadas con `hba1c = sin_info`, incluida NOTA-025 ◆ | CA4, R4 |
 | Una nota con uso de insulina marca `insulina = cumple`, con su frase, y queda como «no candidato» | Todas las notas etiquetadas con `insulina = cumple`, incluida NOTA-028 ◆ | CA5 |
 | Todos los avisos con 60 palabras o menos y sin datos personales. Las palabras se cuentan separando por espacios ◆ | Todos los avisos | CA6 |
-| Todo aviso dice qué criterios se cumplen y nombra todos los que faltan. Hay uno por cada posible candidato y por cada «revisar», y ninguno para un «no candidato» | Todos los avisos | R7, [S3](assumptions.md#s3) |
+| Todo aviso dice qué criterios se cumplen y nombra todos los que faltan. Hay uno por cada posible candidato y por cada «revisar», y ninguno para un «no candidato» | Todos los avisos | R7, [S3](../assumptions.md#s3) |
 
 Los datos personales se comprueban de dos formas: con reglas, en las 60 notas, y buscando uno por uno los datos de las 10 notas, en una lista
 que no sale de nuestras reglas y que prepara **una persona** después de las corridas y antes del reporte. La unidad es la nota con al menos un
@@ -59,7 +59,7 @@ Tiene dos debilidades: cuenta todos los errores por igual y no ve si un resultad
 los límites de abajo y de las medidas de la sección 5.
 
 **No se usan F1, kappa, MCC ni recall promedio por clase:** con ellas, un sistema que descarta a un candidato, que está prohibido, puede sacar la
-mejor nota ([comparación](research/evaluation-metrics.md)). Tampoco un costo ponderado: los pesos tendría que darlos el equipo del estudio.
+mejor nota ([comparación](../research/evaluation-metrics.md)). Tampoco un costo ponderado: los pesos tendría que darlos el equipo del estudio.
 
 **Mínimo aceptable ◆**, además de las condiciones obligatorias:
 
@@ -77,7 +77,7 @@ aceptamos para no agregar reglas. No cumplir un límite nuestro no es lo mismo q
 ## 5. Qué más se informa
 
 Sin límite: ayudan a entender el resultado, no a aprobarlo. La lista quedó escrita el 2026-12-19, antes de la medición oficial. Ya se conocían los resultados con las notas de desarrollo, pero las medidas se propusieron sin mirarlos
-([investigación](research/evaluation-metrics.md#qué-se-agregó-antes-de-medir)). Se informan todas, salgan como salgan, para el asistente y para la regla simple.
+([investigación](../research/evaluation-metrics.md#qué-se-agregó-antes-de-medir)). Se informan todas, salgan como salgan, para el asistente y para la regla simple.
 
 | Medida | Para qué |
 |---|---|
@@ -106,20 +106,20 @@ Sin límite: ayudan a entender el resultado, no a aprobarlo. La lista quedó esc
 ## 6. Comparación con la regla simple
 
 La regla simple (R8) se mide con las mismas 30 notas, la misma métrica y la misma tabla. Se construye en serio, no para que pierda, y hace el
-mismo recorrido que el asistente ([D17](decisions.md#d17)). Se compara el **sistema completo**, no el modelo: la verificación también busca
+mismo recorrido que el asistente ([D17](../decisions.md#d17)). Se compara el **sistema completo**, no el modelo: la verificación también busca
 palabras clave. Cómo se concluye ◆:
 
 - Primero se comparan las condiciones y los límites. Si la regla descarta a un candidato, no es una alternativa aceptable aunque acierte igual
   o más, y se dice así.
 - Después, los aciertos. Se informa cuántas notas acierta solo el asistente y cuántas acierta solo la regla.
 - No se hace una prueba estadística: los requisitos no la piden, y con 30 notas una ventaja chica puede ser azar. Si la diferencia es de pocas notas, la conclusión será
-  «no se demostró diferencia», que no es «son iguales». **Es lo que esperamos que pase** ([D1](decisions.md#d1)).
+  «no se demostró diferencia», que no es «son iguales». **Es lo que esperamos que pase** ([D1](../decisions.md#d1)).
 - Los casos propios se miden también con la regla. Pueden mostrar diferencias con otras formas de redactar, pero no cambian esta conclusión.
 
 ## 7. Cómo se mide
 
 1. **Las 30 notas etiquetadas sirven solo para medir.** El asistente, la regla y el código de la evaluación se desarrollan y prueban con las
-   otras 30 y con [casos propios](../data/trap-cases/README.md) ◆. Antes de ajustar las instrucciones del modelo, esas 30 se etiquetan solo con los criterios escritos: un
+   otras 30 y con [casos propios](../../data/trap-cases/README.md) ◆. Antes de ajustar las instrucciones del modelo, esas 30 se etiquetan solo con los criterios escritos: un
    modelo las lee todas, una persona lee 10 sin ver la propuesta, y se comparan. Son etiquetas propias, no oficiales:
    sirven para corregir, no se publican como resultado, y las dudas se anotan ◆.
 
@@ -137,7 +137,7 @@ palabras clave. Cómo se concluye ◆:
    dos más, solo para ver si cambia el resultado: se informan al lado, no se promedian ni se elige la mejor. Son las mismas 30 notas, no 90 casos. Si la conclusión
    cambia según la corrida, se dice ◆.
 
-   **El asistente se mide con dos modelos, y el resultado principal es el del local** (`gemma4:e4b`). Es el que debe cumplir las condiciones y los límites, porque se puede repetir igual y no sale nada del equipo ([D10](decisions.md#d10)). Al lado se informan una corrida con Claude Haiku
+   **El asistente se mide con dos modelos, y el resultado principal es el del local** (`gemma4:e4b`). Es el que debe cumplir las condiciones y los límites, porque se puede repetir igual y no sale nada del equipo ([D10](../decisions.md#d10)). Al lado se informan una corrida con Claude Haiku
    y la regla simple, con las mismas notas, condiciones y métrica. Queda decidido antes de medir, y no cambia según cómo salgan: si Haiku acierta más, se dice, y el principal sigue siendo el local. Si Haiku incumple una condición, se dice junto a la opción que lo ofrece. Una diferencia de
    pocas notas entre los dos tampoco demuestra cuál es mejor ◆.
 5. **Una nota que no se pudo procesar** cuenta como error y se informa aparte. No se repiten solo algunas notas ◆.
@@ -146,7 +146,7 @@ palabras clave. Cómo se concluye ◆:
    después casos propios, y se aclara ◆.
 8. **Los casos propios** (notas ambiguas, abreviadas o con negaciones) son opcionales en los requisitos, y se cumplen al probarlos. Llevan su respuesta esperada escrita antes
    de ejecutarlos, se informan aparte y no se mezclan con las 30 ◆. Que una nota clara quede en «revisar» por una forma que el código no lee, como «DM2», es un
-   [resultado declarado](design/verification.md#ejemplos-que-fijan-el-comportamiento) y no una falla. Un descarte equivocado sí lo es ◆.
+   [resultado declarado](verification.md#ejemplos-que-fijan-el-comportamiento) y no una falla. Un descarte equivocado sí lo es ◆.
 9. **Los casos reservados** se corren una sola vez, después de congelar y antes de la medición oficial. Si uno falla, se informa y no se corrige. Si
    descarta a un paciente que no correspondía, el resultado se resume así: «cumple en las notas oficiales, pero descarta mal con otras formas de
    redactar» ◆.
@@ -156,10 +156,10 @@ medición y se aclara en los resultados.
 
 ### Qué debe estar hecho antes de la primera medición
 
-- [ ] Los seis pasos del MVP del [roadmap](roadmap.md) cerrados, y ningún cambio pendiente que altere resultados.
+- [ ] Los seis pasos del MVP del [roadmap](../roadmap.md) cerrados, y ningún cambio pendiente que altere resultados.
 - [x] Lectura a ciegas hecha, como dice el punto 1 de esta sección.
 - [ ] Modelo e instrucciones fijos.
-- [ ] El comando de medir acepta las respuestas oficiales ([D123](design/minor-decisions.md#d123)), con una prueba que compara solo los conteos de CA1: 30 respuestas; 10, 14 y 6.
+- [ ] El comando de medir acepta las respuestas oficiales ([D123](minor-decisions.md#d123)), con una prueba que compara solo los conteos de CA1: 30 respuestas; 10, 14 y 6.
 - [ ] Casos reservados escritos, con sus respuestas revisadas por una persona, y sin usar.
 - [ ] Revisión de seguridad y privacidad del código hecha.
 - [ ] Una persona disponible ese día para listar los datos personales de las 10 notas.
@@ -197,7 +197,7 @@ parecidas.
   se puede trasladar a notas reales.
 - Las respuestas esperadas de los casos propios las revisa una persona sin formación clínica. En un uso real las validaría alguien clínico.
 - Con temperatura 0, las dos corridas extra comprueban que el resultado se repite, no cuánto varía
-  ([D33](design/minor-decisions.md#d33)).
+  ([D33](minor-decisions.md#d33)).
 
 ### Qué tamaño tendría una prueba real
 

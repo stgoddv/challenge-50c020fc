@@ -99,7 +99,7 @@ Compara la corrida con las respuestas esperadas y muestra un reporte en Markdown
 - guardar el reporte en un archivo nuevo, con `--report ARCHIVO`. La carpeta debe existir.
 
 Por ahora compara solo con respuestas nuestras: las de las 30 notas sin respuesta oficial y las de los casos propios. Con esas notas se construyó el sistema, así que sirven para encontrar errores y no para decir cuánto acierta. Las
-oficiales se habilitan [justo antes de congelar](docs/design/minor-decisions.md#d123).
+oficiales se habilitan [justo antes de congelar](docs/specs/minor-decisions.md#d123).
 
 ## Cómo correr las pruebas
 

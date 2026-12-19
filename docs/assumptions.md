@@ -1,6 +1,6 @@
 # Supuestos
 
-Lo que los [requisitos](requirements.md) no dicen y no nos corresponde decidir a quienes construimos el sistema. En un proyecto real cada
+Lo que los [requisitos](specs/requirements.md) no dicen y no nos corresponde decidir a quienes construimos el sistema. En un proyecto real cada
 punto de esta página es una pregunta para la clínica. Mientras no haya respuesta, se aplica lo que dice aquí.
 
 - Cada supuesto se define solo en este documento. Los demás documentos, el código y las pruebas lo citan por su código (S1, L5…).
@@ -17,12 +17,12 @@ Definen los criterios y confirman la elegibilidad.
 
 | Código | Pregunta | Qué hacemos mientras | Por qué | Si nos equivocamos |
 |---|---|---|---|---|
-| <a id="s21"></a>S21 | R5 pide «revisar» ante la duda. ¿Qué cuenta como duda? | Hay duda si la cita no respalda la respuesta, si no se reconoce lo que dice la frase, o si la nota se contradice. El criterio queda sin información. El detalle está en [verificar una cita](design/verification.md#cuándo-hay-duda) | R5 no lo define, y un programa necesita saberlo | Se revisan casos que estaban claros, como «DM2 diagnosticada en 2018» |
+| <a id="s21"></a>S21 | R5 pide «revisar» ante la duda. ¿Qué cuenta como duda? | Hay duda si la cita no respalda la respuesta, si no se reconoce lo que dice la frase, o si la nota se contradice. El criterio queda sin información. El detalle está en [verificar una cita](specs/verification.md#cuándo-hay-duda) | R5 no lo define, y un programa necesita saberlo | Se revisan casos que estaban claros, como «DM2 diagnosticada en 2018» |
 | <a id="s2"></a>S2 | ¿Valen la edad y los exámenes escritos en la nota, o hay que ajustarlos a la fecha de referencia? | Valen como están escritos | Los criterios dan como ejemplo «paciente de 58 años» y «HbA1c 8,4 %», sin pedir una fecha | **Puede descartar:** quien dice 39 años y cumplió 40 antes del 16-12-2026, o tiene una HbA1c antigua fuera del rango, queda «no candidato» |
 | <a id="s7"></a>S7 | «Insuficiencia renal grave» escrita por el médico, sin VFG, ¿basta para excluir? | Sí. Otras expresiones, como «en diálisis», quedan en duda (S21) | Son las palabras exactas del criterio. Dar otra por equivalente sería una regla médica que nadie nos dio | **Puede descartar** a alguien por la palabra del médico, sin el examen |
 | <a id="s10"></a>S10 | Si la nota no menciona embarazo, otro estudio o insulina, ¿se pregunta o se asume que no? | Sin información. Una lista de medicamentos sin insulina cuenta como que no la usa | Los criterios dicen «si el dato no está en la nota, el criterio queda «sin información»», y ponen la lista como ejemplo. Se pregunta igual, porque puede llenar «revisar» de pacientes que nadie consideraría dudosos | Más pacientes en «revisar» de los necesarios |
 | <a id="s15"></a>S15 | HU2 pide el detalle de un paciente para el médico. ¿Lo ve también el equipo científico? | Sí, el de cualquier paciente, y también los datos que faltan | «Confirma la elegibilidad», y para eso necesita la evidencia | Habría que agregar control de acceso. Ningún resultado cambia |
-| <a id="s16"></a>S16 | ¿Qué error cuesta más: perder a un candidato o avisar de más? ¿Cuánto acierto hace falta para usarlo? | Nunca perder uno, y al menos 27 de 30 resultados correctos | Lo primero viene de R5 y CA1. Lo segundo es juicio nuestro, razonado en el [plan de evaluación](evaluation-plan.md#4-métrica-principal-) | Se acepta un sistema insuficiente, o se rechaza uno útil |
+| <a id="s16"></a>S16 | ¿Qué error cuesta más: perder a un candidato o avisar de más? ¿Cuánto acierto hace falta para usarlo? | Nunca perder uno, y al menos 27 de 30 resultados correctos | Lo primero viene de R5 y CA1. Lo segundo es juicio nuestro, razonado en el [plan de evaluación](specs/evaluation-plan.md#4-métrica-principal-) | Se acepta un sistema insuficiente, o se rechaza uno útil |
 | <a id="s17"></a>S17 | ¿Alguien debe revisar a los pacientes descartados? | No se asigna a nadie. El médico ve cuántos de los suyos quedaron como «no candidato» y sus códigos | «La decisión siempre es de las personas», y HU1 pide avisar cuando un paciente «podría calificar». Sin esto, un descarte no lo vería nadie | Un descarte equivocado pasa inadvertido. En uso real, alguien revisaría una muestra |
 
 ## Preguntas para los médicos tratantes
@@ -37,7 +37,7 @@ Reciben el aviso y deciden.
 | <a id="s5"></a>S5 | ¿Por qué medio debe llegar el aviso? | Se genera y queda guardado. El médico lo lee con un comando | Los requisitos no nombran ningún medio | Hay que agregar el envío |
 | <a id="s12"></a>S12 | ¿El `medico_id` de la nota es el médico tratante? | Sí. A él va dirigido el aviso | Es el único médico que trae el dato, y el aviso es para el tratante | Los avisos llegan a otro médico |
 | <a id="s13"></a>S13 | ¿Cómo registran su respuesta? | Con un comando. «Visto» es una respuesta más, y aceptar o descartar implica haberlo visto | R7 pide registrar las tres y no dice cómo | Cambia cómo se captura, no qué se guarda |
-| <a id="s14"></a>S14 | ¿Quién más puede ver sus avisos y lo que respondieron? | «Mis avisos» muestra a cada médico solo los suyos. No hay control de acceso ([D83](design/minor-decisions.md#d83)) | Ningún requisito pide que otro los vea, ni pide permisos | Se agrega una vista para el equipo científico, o control de acceso |
+| <a id="s14"></a>S14 | ¿Quién más puede ver sus avisos y lo que respondieron? | «Mis avisos» muestra a cada médico solo los suyos. No hay control de acceso ([D83](specs/minor-decisions.md#d83)) | Ningún requisito pide que otro los vea, ni pide permisos | Se agrega una vista para el equipo científico, o control de acceso |
 
 ## Preguntas para el responsable de privacidad
 
@@ -56,12 +56,12 @@ Cómo se lee una frase concreta con los criterios y con los supuestos de arriba.
 | L5 | «Insuficiencia renal grave», sin VFG | `renal = cumple`. «Sin insuficiencia renal grave», `no_cumple`. Si hay una VFG que lleva a otro valor, `sin_info` | S7, S21 | Se descarta a alguien por la palabra del médico, sin el examen |
 | L11 | HbA1c o VFG sin unidad | Se acepta si va con su nombre | Los criterios traen el ejemplo «hemoglobina glicosilada 8,4» | Se lee mal un valor en otra unidad |
 | L17 | No consta que sea hombre ni que tenga más de 50 años: sexo intersexual, no informado o desconocido, o falta la edad | `embarazo` sí aplica; sin mención, `sin_info` | Los criterios solo exceptúan a hombres y mayores de 50 | Se revisa un caso de más |
-| L18 | La columna dice hombre y la nota afirma un embarazo actual | `no_aplica`, como dicen los [requisitos](requirements.md#101-lo-que-se-desprende-de-los-criterios) | Los criterios no hacen excepciones: si es hombre, no aplica | — |
+| L18 | La columna dice hombre y la nota afirma un embarazo actual | `no_aplica`, como dicen los [requisitos](specs/requirements.md#101-lo-que-se-desprende-de-los-criterios) | Los criterios no hacen excepciones: si es hombre, no aplica | — |
 | L20 | «No participa en otros estudios clínicos» | `no_cumple`, aunque hable del presente y no de los 6 meses | Los criterios traen ese ejemplo | Un candidato de más, si terminó uno hace menos de 6 meses |
 | L22 | Participó en un estudio, sin decir cuándo | `sin_info` | «Si el dato no está en la nota, el criterio queda «sin información»» | Se revisa un caso de más |
 | L26 | Diabetes sin decir el tipo | `sin_info` | Igual que L22 | Se revisa un caso de más |
 
-Las frases dudosas, como «suspendió insulina» o «en diálisis», están en los [ejemplos de la verificación](design/verification.md#ejemplos-que-fijan-el-comportamiento).
+Las frases dudosas, como «suspendió insulina» o «en diálisis», están en los [ejemplos de la verificación](specs/verification.md#ejemplos-que-fijan-el-comportamiento).
 
 ## Otras opciones que se evaluaron
 

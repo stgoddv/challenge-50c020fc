@@ -2,7 +2,7 @@
 
 Este documento reúne todo lo necesario para entender qué debe hacer el sistema, sin consultar otra fuente. Las historias,
 las reglas R1-R8 y los criterios CA1-CA7 son los textos originales. Describe qué se pide, no cómo se construye. Lo que no
-aclaran está en la sección 10.3, como pregunta abierta, y en los [supuestos](assumptions.md).
+aclaran está en la sección 10.3, como pregunta abierta, y en los [supuestos](../assumptions.md).
 
 ## 1. El problema
 
@@ -131,7 +131,7 @@ Columnas de `notas_clinicas.csv`:
 | `paciente_id` | `PAC-###`. Es el único identificador del paciente que se puede mostrar |
 | `tipo_identificador` | 7 = número de historia clínica |
 | `sexo_biologico_codigo` | 1 hombre, 2 mujer. La lista oficial incluye además 3 intersexual, 93 no informado y 99 desconocido |
-| `medico_id` | `MED-##`. El paquete no dice qué médico es; se toma como el tratante ([S12](assumptions.md#s12)) |
+| `medico_id` | `MED-##`. El paquete no dice qué médico es; se toma como el tratante ([S12](../assumptions.md#s12)) |
 | `texto` | La nota, de 80 a 200 palabras. Su fecha va escrita en palabras dentro del texto |
 
 **Datos personales:** 10 notas traen nombre, teléfono, correo o RUT inventados. Los RUT tienen el dígito verificador
@@ -190,17 +190,17 @@ diagnóstico de diciembre de 2025, o de 2025 a secas, o un estudio terminado en 
 
 ### 10.3 Preguntas abiertas
 
-Los requisitos no las responden. Cada una se resuelve con un supuesto. Estas salen de leer las reglas; las que salen de casos concretos están solo en [supuestos](assumptions.md).
+Los requisitos no las responden. Cada una se resuelve con un supuesto. Estas salen de leer las reglas; las que salen de casos concretos están solo en [supuestos](../assumptions.md).
 
 | # | Pregunta | Se resuelve en |
 |---|---|---|
-| P1 | R2 pide una cita para cada criterio. ¿Qué se muestra cuando el dato no está en la nota o el criterio no aplica? | [S1](assumptions.md#s1) |
-| P2 | La nota trae la edad del día del control. ¿Se usa esa o la que tendría en la fecha de referencia? | [S2](assumptions.md#s2) |
-| P3 | R7 pide decir qué criterios «faltan», pero a un posible candidato no le falta ninguno. ¿Se avisa también en los casos «revisar»? | [S3](assumptions.md#s3) |
-| P4 | HU1 pide la evidencia en el aviso y R7 lo limita a 60 palabras. ¿Van las citas dentro del aviso? | [S4](assumptions.md#s4) |
-| P5 | ¿Cómo llega el aviso al médico y cómo registra su respuesta? | [S5](assumptions.md#s5) y [S13](assumptions.md#s13) |
-| P6 | R7 pide registrar la respuesta del médico. ¿Quién más debería poder verla? | [S14](assumptions.md#s14) |
-| P7 | HU2 pide el detalle de un paciente solo para el médico. ¿Lo ve también el equipo científico? | [S15](assumptions.md#s15) |
+| P1 | R2 pide una cita para cada criterio. ¿Qué se muestra cuando el dato no está en la nota o el criterio no aplica? | [S1](../assumptions.md#s1) |
+| P2 | La nota trae la edad del día del control. ¿Se usa esa o la que tendría en la fecha de referencia? | [S2](../assumptions.md#s2) |
+| P3 | R7 pide decir qué criterios «faltan», pero a un posible candidato no le falta ninguno. ¿Se avisa también en los casos «revisar»? | [S3](../assumptions.md#s3) |
+| P4 | HU1 pide la evidencia en el aviso y R7 lo limita a 60 palabras. ¿Van las citas dentro del aviso? | [S4](../assumptions.md#s4) |
+| P5 | ¿Cómo llega el aviso al médico y cómo registra su respuesta? | [S5](../assumptions.md#s5) y [S13](../assumptions.md#s13) |
+| P6 | R7 pide registrar la respuesta del médico. ¿Quién más debería poder verla? | [S14](../assumptions.md#s14) |
+| P7 | HU2 pide el detalle de un paciente solo para el médico. ¿Lo ve también el equipo científico? | [S15](../assumptions.md#s15) |
 
 ## 11. Alcance
 

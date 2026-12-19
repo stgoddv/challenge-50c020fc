@@ -74,7 +74,7 @@ especificidad, F1, valor predictivo negativo y MCC. Referencias, no comparables 
 | 0 de 10 candidatos descartados | hasta 26 % de descartes |
 | 0 de 6 «revisar» descartados | hasta 40 % de descartes |
 
-Donde hubo alguna falla son intervalos de Wilson del 95 %; donde no hubo ninguna, límites exactos del 95 %, de un lado. Todos, redondeados hacia afuera ([D132](../design/minor-decisions.md#d132)).
+Donde hubo alguna falla son intervalos de Wilson del 95 %; donde no hubo ninguna, límites exactos del 95 %, de un lado. Todos, redondeados hacia afuera ([D132](../specs/minor-decisions.md#d132)).
 
 Los límites del plan (27 de 30, 9 de 10 y 0 de 6) atrapan un sistema malo, pero no demuestran que uno sea bueno:
 
@@ -112,7 +112,7 @@ la regla acierta 85 %, de 25 % si acierta 80 % y de 62 % si acierta 70 %.
 ## Qué decidimos
 
 - **Métrica principal:** resultados correctos de 30, detrás de condiciones y límites ([D16](../decisions.md#d16)). Se entiende sin fórmulas, se
-  compara nota a nota y castiga mandar todo a «revisar». Las reglas completas están en el [plan de evaluación](../evaluation-plan.md).
+  compara nota a nota y castiga mandar todo a «revisar». Las reglas completas están en el [plan de evaluación](../specs/evaluation-plan.md).
 - **Comparación:** la regla hace el mismo recorrido ([D17](../decisions.md#d17)). Primero se miran condiciones y límites, y después los aciertos:
   una regla que acierta 28 pero descarta a un candidato no es una alternativa aceptable. El empate esperado se declara antes de medir
   ([D1](../decisions.md#d1)).
@@ -135,7 +135,7 @@ perdió 3 candidatos. No hace falta un intervalo para la diferencia con la regla
 
 ### Qué se agregó antes de medir
 
-El 2026-12-19 se buscó, sin mirar ningún resultado, qué faltaba para saber si el asistente funciona o no. Se agregaron dos medidas y cambió cómo se informan otras ([plan](../evaluation-plan.md#5-qué-más-se-informa)):
+El 2026-12-19 se buscó, sin mirar ningún resultado, qué faltaba para saber si el asistente funciona o no. Se agregaron dos medidas y cambió cómo se informan otras ([plan](../specs/evaluation-plan.md#5-qué-más-se-informa)):
 
 | Medida | Qué la respalda |
 |---|---|
@@ -161,7 +161,7 @@ El 2026-12-19 se buscó, sin mirar ningún resultado, qué faltaba para saber si
 
 ### Tabla de resultados para el README
 
-Es la propuesta inicial. Lo que se informa hoy está en el [plan](../evaluation-plan.md#5-qué-más-se-informa).
+Es la propuesta inicial. Lo que se informa hoy está en el [plan](../specs/evaluation-plan.md#5-qué-más-se-informa).
 
 > **Resultado.** El asistente descartó a _ de 10 candidatos y acertó _ de 30 notas. La regla simple descartó a _ y acertó _.
 > Con 30 notas, una diferencia de pocas notas puede ser azar.

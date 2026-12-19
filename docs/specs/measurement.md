@@ -14,7 +14,7 @@ Se miden corridas del asistente y de la regla simple. El costo no se informa, po
 - **Propósito:** saber con números cuánto acierta el asistente antes de usarlo, y cómo le va frente a una regla simple.
 - **Usuario:** equipo científico (HU5).
 - **Entra:** una corrida del asistente con sus avisos, una de la regla simple, las respuestas esperadas y, si las hay, las repeticiones del asistente. **Sale:** un reporte.
-- **Qué se mide y con qué mínimos no se define aquí,** sino en el [plan de evaluación](../evaluation-plan.md). Este flujo lo aplica.
+- **Qué se mide y con qué mínimos no se define aquí,** sino en el [plan de evaluación](evaluation-plan.md). Este flujo lo aplica.
 
 ## Qué debe cumplir
 
@@ -122,7 +122,7 @@ En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya
   - muestra la métrica del asistente y la de la regla simple, lado a lado (CA7), con los candidatos descartados en la primera fila;
   - usa conteos antes que porcentajes («28 de 30») y separa requisitos de metas propias;
   - dice qué condiciones y mínimos se cumplen y cuáles no, sin esconder los que fallan;
-  - ordena los errores del más grave al menos grave, como en el [plan](../evaluation-plan.md#2-qué-error-es-peor), con la cita y el motivo, para elegir los 3 que se explican (CA7);
+  - ordena los errores del más grave al menos grave, como en el [plan](evaluation-plan.md#2-qué-error-es-peor), con la cita y el motivo, para elegir los 3 que se explican (CA7);
   - incluye los aciertos por criterio;
   - incluye las notas correctas por completo y, por criterio, cuántos errores son inventados, omitidos, mal leídos o de una nota no procesada;
   - en la medición oficial, dice el margen de los conteos de aciertos y de descartes. Con las notas de desarrollo no, porque el sistema ya las conocía ([D132](minor-decisions.md#d132)). Nunca el de criterios ni citas;
@@ -183,13 +183,13 @@ R8 pide comparar con «una regla simple de palabras clave». Es **una opción de
 
 ## La medición oficial
 
-1. Se cumple la lista de [lo que debe estar hecho](../evaluation-plan.md#qué-debe-estar-hecho-antes-de-la-primera-medición), que incluye habilitar las respuestas oficiales. Después se congelan el asistente, la regla simple y el código de
+1. Se cumple la lista de [lo que debe estar hecho](evaluation-plan.md#qué-debe-estar-hecho-antes-de-la-primera-medición), que incluye habilitar las respuestas oficiales. Después se congelan el asistente, la regla simple y el código de
    medición ([D102](minor-decisions.md#d102)).
 2. Se corren los casos reservados. Si uno falla, se informa; no se corrige antes de la oficial ([D93](minor-decisions.md#d93)).
 3. Se ocultan y revisan las 60 notas, sin enviar nada al modelo, y se miran solo conteos.
 4. Una corrida del asistente con el modelo local sobre las 60 notas, que es la oficial, y una de la regla simple. Después, dos más con el local, solo para ver si cambia el resultado.
 5. Se generan los avisos de la corrida oficial.
 6. Una persona lista los datos personales de las 10 notas, y se buscan en lo que se envió al modelo local.
-7. Solo si esa búsqueda sale limpia, una corrida con Claude Haiku, que se informa al lado ([por qué](../evaluation-plan.md#7-cómo-se-mide)), y sus avisos. Los dos modelos reciben el mismo texto: si algo quedó a la vista, se sabe antes de que salga del equipo.
+7. Solo si esa búsqueda sale limpia, una corrida con Claude Haiku, que se informa al lado ([por qué](evaluation-plan.md#7-cómo-se-mide)), y sus avisos. Los dos modelos reciben el mismo texto: si algo quedó a la vista, se sabe antes de que salga del equipo.
 8. Se mide. Si la búsqueda en las grabaciones sale limpia, se publican junto con el reporte ([D26](minor-decisions.md#d26)).
 9. Se publica, salga como salga ([D101](minor-decisions.md#d101)).

@@ -3,8 +3,8 @@
 El centro del sistema: toma una nota y entrega el valor de los 7 criterios, con su cita, y el resultado del paciente. Los demás flujos usan lo que
 este deja guardado. Aquí está cada paso con sus criterios de aceptación; los porqués están en las [decisiones](../decisions.md).
 
-Los criterios de aceptación con código (R, CA, S) vienen de los [requisitos](../requirements.md) o de los [supuestos](../assumptions.md). Los demás son
-nuestros. Los límites con código U están en el [plan de evaluación](../evaluation-plan.md#8-todos-los-límites-en-una-tabla).
+Los criterios de aceptación con código (R, CA, S) vienen de los [requisitos](requirements.md) o de los [supuestos](../assumptions.md). Los demás son
+nuestros. Los límites con código U están en el [plan de evaluación](evaluation-plan.md#8-todos-los-límites-en-una-tabla).
 
 ## Vista general
 
@@ -215,7 +215,7 @@ meta está en el [roadmap](../roadmap.md#si-algo-falla).
 | `otro_estudio` | Según la tabla de situaciones y, si ya no participa, por el plazo de 6 meses |
 
 **Fechas.** Se leen dos formas: mes y año, o solo el año. Cada una es un período con su primer y su último día, y se decide solo si todo queda al mismo lado del límite: «marzo de 2020» cumple; «diciembre de 2025» no
-alcanza para saber, y queda `sin_info` ([requisitos, 10.2](../requirements.md#102-ante-la-duda)).
+alcanza para saber, y queda `sin_info` ([requisitos, 10.2](requirements.md#102-ante-la-duda)).
 
 **De la situación al valor:**
 
@@ -233,7 +233,7 @@ alcanza para saber, y queda `sin_info` ([requisitos, 10.2](../requirements.md#10
 Si la nota describe otra cosa, como una insulina suspendida o un embarazo anterior, el modelo debe responder `unclear`, y el criterio queda `sin_info`.
 
 - **Criterios de aceptación:**
-  - da el valor correcto en todos los casos de los [requisitos, sección 10.1](../requirements.md#101-lo-que-se-desprende-de-los-criterios), incluidos los
+  - da el valor correcto en todos los casos de los [requisitos, sección 10.1](requirements.md#101-lo-que-se-desprende-de-los-criterios), incluidos los
     límites exactos, y en los [casos límite](../assumptions.md#casos-límite);
   - si recibe varias lecturas de un criterio y todas dan el mismo valor, decide, con la cita que dio el modelo. Si no, `sin_info` dudoso, con la frase de todas (R5). Vale también si una lectura no alcanza para decidir, y
     entre una VFG y «insuficiencia renal grave»;
@@ -262,7 +262,7 @@ Los asigna el código, no el modelo. Los usan el aviso, el detalle y «datos que
 - **Propósito:** clasificar al paciente a partir de los 7 valores.
 - **Entra:** los 7 valores. **Sale:** posible candidato, no candidato o revisar, con los criterios que lo causaron.
 - **Criterios de aceptación:**
-  - aplica las tres reglas de los [requisitos, sección 4.3](../requirements.md#43-resultado-por-paciente), en ese orden (R4, R5);
+  - aplica las tres reglas de los [requisitos, sección 4.3](requirements.md#43-resultado-por-paciente), en ese orden (R4, R5);
   - da el resultado correcto en las 2.916 combinaciones posibles de valores;
   - una nota sin HbA1c y sin motivo de descarte queda en «revisar» (CA4);
   - una nota con uso de insulina queda en «no candidato» (CA5).
@@ -294,7 +294,7 @@ Los asigna el código, no el modelo. Los usan el aviso, el detalle y «datos que
 - **Errores:** usan un código fijo, nunca el mensaje original ni el valor recibido ([D69](minor-decisions.md#d69)). Una prueba pone un dato personal en una nota
   defectuosa y lo busca en toda la salida.
 - **Conteo previo:** evaluar tiene una opción que termina en el paso 3, sin enviar ni guardar nada, y muestra solo cuatro conteos: notas leídas, filas apartadas, notas con algún dato oculto y notas bloqueadas. Se
-  usa antes de medir ([plan, sección 7](../evaluation-plan.md#7-cómo-se-mide)).
+  usa antes de medir ([plan, sección 7](evaluation-plan.md#7-cómo-se-mide)).
 - **Cómo termina el comando:** con 0 si llegó al final, aunque haya notas no procesadas ([D6](../decisions.md#d6)); con 1 si se detuvo por el archivo de notas, el modelo, la grabación, la base o un error interno; con 2 si los argumentos no son
   válidos; con 130 si alguien lo corta, y entonces no queda nada de la corrida. Tampoco la grabación, si todavía estaba preguntando. Las notas no tienen un valor por defecto ([D18](minor-decisions.md#d18)). Lo demás sí: sin indicar nada se evalúa con el asistente, repitiendo la grabación publicada, así que un descuido no le pregunta a ningún
   modelo ([D140](minor-decisions.md#d140)). Si falta el modelo o la grabación no sirve, el error dice además qué hacer.

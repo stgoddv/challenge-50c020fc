@@ -68,9 +68,9 @@ def record(sent="Usa insulina.", answer="{}", note_ids=(ONE, OTHER)):
     )
 
 
-def find_row(recording, start, personal_data=None, run=RUN):
+def find_row(recording, start, personal_data=None, run=RUN, group=AnswerGroup.OWN):
     report = write_report(
-        AnswerGroup.OWN,
+        group,
         measure(run, ANSWERS, recording=recording, personal_data=personal_data),
     )
     [row] = [line for line in report.splitlines() if line.startswith(start)]
@@ -209,7 +209,7 @@ def test_the_time_is_next_to_the_results_and_the_tokens_in_the_detail():
     ],
 )
 def test_the_p95_needs_60_notes(note_count, shown):
-    """With fewer, it is almost the maximum."""
+    """With fewer, it is almost the maximum. Only two of the notes have an answer."""
     note_ids = [ONE, OTHER, *(f"NOTA-{number}" for number in range(201, 199 + note_count))]
     run = build_assistant_run(*(obtain(note_id, REVIEW) for note_id in note_ids))
     recording = record(note_ids=note_ids)
@@ -217,8 +217,17 @@ def test_the_p95_needs_60_notes(note_count, shown):
         replace(each, duration_ms=1000 * place)
         for place, each in enumerate(recording.exchanges, start=1)
     )
-    row = find_row(replace(recording, exchanges=exchanges), "| Tiempo", run=run)
-    assert row.endswith(shown)
+    recording = replace(recording, exchanges=exchanges)
+    assert find_row(recording, "| Tiempo", run=run).endswith(shown)
+    assert find_row(recording, "## El modelo", run=run) == "## El modelo"
+
+    official = {"run": run, "group": AnswerGroup.OFFICIAL}
+    assert find_row(recording, "| Tiempo", **official) == (
+        f"| Tiempo por nota, en segundos, de las {note_count} enviadas al modelo {shown}"
+    )
+    title = f"## El modelo, en las {note_count} notas enviadas"
+    assert find_row(recording, "## El modelo", **official) == title
+    assert "| **0 de 2, " in find_row(recording, "| **Resultados correctos**", **official)
 
 
 def test_what_the_verification_rejected_is_counted_without_judging_it():

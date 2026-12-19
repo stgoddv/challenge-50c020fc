@@ -21,6 +21,7 @@ from trial_screening.domain import DoctorResponse, Evaluator, Run
 from trial_screening.measurement.answers import Answers, read_csv_answers, read_own_answers
 from trial_screening.measurement.measuring import (
     MeasurementError,
+    MeasurementProblem,
     measure_run,
     require_comparable,
     require_repetitions,
@@ -224,6 +225,12 @@ def _define_measure(measure: argparse.ArgumentParser) -> None:
     # Not required here, because without it the command shows which runs there are.
     measure.add_argument("--run", type=int, metavar="N", help="la corrida que se mide")
     measure.add_argument(
+        "--official",
+        action="store_true",
+        help="compara con las respuestas oficiales, en vez de las nuestras. Es para la medición "
+        "final, con el código congelado",
+    )
+    measure.add_argument(
         "--compare-with",
         type=int,
         metavar="N",
@@ -336,7 +343,7 @@ def _measure(options: argparse.Namespace) -> int:
     if repetitions:
         others = [(run, _read_recording(run)) for run in repetitions.values()]
         require_repetitions((runs[0], recordings[0]), others)
-    group, answers, texts = _read_expected(runs[0])
+    group, answers, texts = _read_expected(runs[0], options.official)
     personal_data = options.personal_data and read_personal_data(options.personal_data, texts)
     measurements = [
         measure_run(
@@ -360,11 +367,16 @@ def _read_recording(run: Run) -> Recording | None:
     return read_recording(Path(run.recording_file)) if run.recording_file else None
 
 
-def _read_expected(run: Run) -> tuple[AnswerGroup, Answers, Mapping[str, str]]:
+def _read_expected(run: Run, is_official: bool) -> tuple[AnswerGroup, Answers, Mapping[str, str]]:
     """Reads the answers for the file of a run, and the text of the notes it should have read."""
     source = Path(run.source_file)
+    if is_official and source != OFFICIAL_NOTES:
+        raise MeasurementError(MeasurementProblem.OFFICIAL_NOTES_REQUIRED)
     if source == OFFICIAL_NOTES:
-        group, answers = AnswerGroup.UNLABELED, read_csv_answers(UNLABELED_ANSWERS)
+        if is_official:
+            group, answers = AnswerGroup.OFFICIAL, read_csv_answers(OFFICIAL_LABELS)
+        else:
+            group, answers = AnswerGroup.UNLABELED, read_csv_answers(UNLABELED_ANSWERS)
         # The run may have read only a part of this file. Our own files are always read whole.
         run_ids = {note.note_id for note in (*run.evaluations, *run.unprocessed)}
         batch = read_official_notes(source, OFFICIAL_LABELS, NoteSelection.ALL)

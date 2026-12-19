@@ -38,16 +38,16 @@ Se miden corridas del asistente y de la regla simple. El costo no se informa, po
 ## Paso 1. Cargar
 
 - **Entra:** los identificadores de las corridas y las respuestas esperadas. **Sale:** pares nota a nota, listos para comparar.
-- **De dónde salen las respuestas.** Se eligen según el archivo que leyó la corrida, sin preguntarlo:
+- **De dónde salen las respuestas.** Se eligen según el archivo que leyó la corrida. Las oficiales, además, hay que pedirlas ([D123](minor-decisions.md#d123)):
 
   | La corrida leyó | Se compara con |
   |---|---|
   | Un archivo de notas propias | La respuesta escrita junto a cada nota ([D121](minor-decisions.md#d121)) |
   | `notas_clinicas.csv` | Nuestras respuestas para las 30 notas sin etiqueta, en `data/expected/unlabeled-notes.csv` |
-  | `notas_clinicas.csv`, en la medición oficial | `etiquetas.csv`. **Todavía no se puede:** la opción se agrega justo antes de congelar ([D123](minor-decisions.md#d123)) |
+  | `notas_clinicas.csv`, y se mide con `--official` | `etiquetas.csv`. Es solo para la [medición oficial](#la-medición-oficial) |
 
 - **Criterios de aceptación:**
-  - medir contra las respuestas oficiales exigirá una opción explícita;
+  - medir contra las respuestas oficiales exige una opción explícita. Con una corrida de notas propias, se detiene (`official_notes_required`);
   - toda nota con respuesta esperada está en la corrida. Si falta, se informa y cuenta como error;
   - una nota «no procesada» cuenta como error y se informa aparte;
   - es el único lugar que lee las **respuestas** oficiales. Evaluar puede leer solo los códigos de nota, para elegir cuáles procesar;
@@ -126,6 +126,9 @@ En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya
   - incluye los aciertos por criterio;
   - incluye las notas correctas por completo y, por criterio, cuántos errores son inventados, omitidos, mal leídos o de una nota no procesada;
   - en la medición oficial, dice el margen de los conteos de aciertos y de descartes. Con las notas de desarrollo no, porque el sistema ya las conocía ([D132](minor-decisions.md#d132)). Nunca el de criterios ni citas;
+  - en la medición oficial, dice sobre cuántas notas es cada cifra, porque la corrida lee 60 y solo 30 tienen respuesta. Los resultados, los criterios, los errores, CA1, CA4 y CA5 son de las 30. CA2, CA3, CA6, el
+    tiempo, los tokens y lo que no aceptó la verificación son de todas las de la corrida. Una nota sin respuesta no cuenta como error ni como acierto, pero si no se procesó, se nombra;
+  - en la medición oficial, dice que la primera es a ciegas, salvo en NOTA-025 y NOTA-028;
   - informa el tiempo por nota, sin promedio: la primera respuesta, con el modelo recién cargado, tarda varias veces más y lo movería. Si el servicio es pagado, el costo por nota (RF11). El tiempo y los tokens suman todos los intentos;
   - cuenta, sin juzgarlos, los criterios que quedaron «no verificado». Sale de lo guardado, así que no ve un rechazo que no cambió el criterio: la fecha de una diabetes tipo 1, o un embarazo que no aplica;
   - lleva la fecha de la corrida, no la de hoy, para que medir dos veces dé el mismo texto. No reemplaza a uno anterior;

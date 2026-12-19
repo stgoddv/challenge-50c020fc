@@ -31,6 +31,7 @@ from trial_screening.domain import (
     Outcome,
     Quote,
     UnknownReason,
+    UnprocessedNote,
     UnprocessedReason,
     Value,
 )
@@ -41,7 +42,6 @@ from trial_screening.measurement.measuring import (
 )
 from trial_screening.measurement.report import (
     CONDITION_NAMES,
-    DEVELOPMENT_GROUPS,
     TITLES,
     WARNINGS,
     AnswerGroup,
@@ -131,7 +131,7 @@ def test_d20_our_own_cases_have_no_minimums_but_no_wrong_discard():
     ]
 
 
-def report_on_30_notes(**wrong):
+def report_on_30_notes(group=AnswerGroup.UNLABELED, **wrong):
     """Returns the report of 10 candidates and 20 others, where these go to review by error."""
     expected = [CANDIDATE] * 10 + [NOT_CANDIDATE] * 20
     answers = {f"NOTA-{number}": expect(each) for number, each in enumerate(expected, start=101)}
@@ -139,9 +139,10 @@ def report_on_30_notes(**wrong):
         *([REVIEW] * wrong["candidates"] + [CANDIDATE] * (10 - wrong["candidates"])),
         *([REVIEW] * wrong["others"] + [NOT_CANDIDATE] * (20 - wrong["others"])),
     ]
-    return report_on(answers, *map(obtain, answers, obtained))
+    return report_on(answers, *map(obtain, answers, obtained), group=group)
 
 
+@pytest.mark.parametrize("group", [AnswerGroup.OFFICIAL, AnswerGroup.UNLABELED])
 @pytest.mark.parametrize(
     ("candidates", "others", "correct", "detected"),
     [
@@ -168,10 +169,14 @@ def report_on_30_notes(**wrong):
         ),
     ],
 )
-def test_u1_and_u2_accept_the_minimum_and_nothing_below(candidates, others, correct, detected):
-    report = report_on_30_notes(candidates=candidates, others=others)
-    assert find_rows(report, "| **Resultados correctos**")[0].endswith(f"| {correct} |")
-    assert find_rows(report, "| Candidatos detectados")[0].endswith(f"| {detected} |")
+def test_u1_and_u2_accept_the_minimum_and_nothing_below(
+    group, candidates, others, correct, detected
+):
+    report = report_on_30_notes(group, candidates=candidates, others=others)
+    # The official group adds its margin after the figure.
+    end = "; entre " if group is AnswerGroup.OFFICIAL else " |"
+    assert f"| 27 o más (meta propia) | {correct}{end}" in report
+    assert f"| 9 o más (meta propia) | {detected}{end}" in report
 
 
 def test_ca1_and_u3_do_not_accept_a_single_discarded_patient():
@@ -183,24 +188,17 @@ def test_ca1_and_u3_do_not_accept_a_single_discarded_patient():
         assert find_rows(discarded, row)[0].endswith("| **1 de 1, fuera del límite** |")
 
 
-@pytest.fixture
-def new_notes(monkeypatch):
-    """Takes the notes of the report as new for the system, as those of the official measurement."""
-    monkeypatch.setattr("trial_screening.measurement.report.DEVELOPMENT_GROUPS", set())
+@pytest.mark.parametrize("group", AnswerGroup)
+def test_only_the_notes_that_the_system_had_not_seen_have_a_margin(group):
+    report = report_on_30_notes(group, candidates=0, others=0)
+    has_margin = group is AnswerGroup.OFFICIAL
+    assert ("Margen del 95 %" in report) == has_margin
+    assert ("al menos" in report) == has_margin
 
 
-def test_only_the_notes_that_the_system_had_not_seen_have_a_margin():
-    assert set(AnswerGroup) == DEVELOPMENT_GROUPS
-    report = report_on_30_notes(candidates=0, others=0)
-    assert "Margen del 95 %" not in report
-    assert "al menos" not in report
-
-
-def test_the_margin_is_next_to_the_right_and_the_discarded_and_rounds_to_the_careful_side(
-    new_notes,
-):
+def test_the_margin_is_next_to_the_right_and_the_discarded_and_rounds_to_the_careful_side():
     """Without rounding: 70.3 and 94.7 of 26, 59.6 and 98.2 of 9, and 25.9 of none of 10."""
-    report = report_on_30_notes(candidates=1, others=3)
+    report = report_on_30_notes(AnswerGroup.OFFICIAL, candidates=1, others=3)
     ends = {
         "| Candidatos descartados": "| 0 de 10; hasta 26 % |",
         "| **Resultados correctos**": "| **26 de 30, fuera del límite**; entre 70 % y 95 % |",
@@ -217,12 +215,74 @@ def test_the_margin_is_next_to_the_right_and_the_discarded_and_rounds_to_the_car
     ("count", "correct", "discarded"),
     [(6, "al menos 60 %", "hasta 40 %"), (30, "al menos 90 %", "hasta 10 %")],
 )
-def test_a_margin_never_promises_more_than_what_was_seen(new_notes, count, correct, discarded):
+def test_a_margin_never_promises_more_than_what_was_seen(count, correct, discarded):
     """Without rounding: 60.7 and 39.3 of 6, and 90.5 and 9.5 of 30."""
     answers = {f"NOTA-{number}": expect(REVIEW) for number in range(101, 101 + count)}
-    report = report_on(answers, *(obtain(note_id, REVIEW) for note_id in answers))
+    evaluations = [obtain(note_id, REVIEW) for note_id in answers]
+    report = report_on(answers, *evaluations, group=AnswerGroup.OFFICIAL)
     assert find_rows(report, "| **Resultados correctos**")[0].endswith(f"; {correct} |")
     assert find_rows(report, "| «Revisar» descartados")[0].endswith(f"; {discarded} |")
+
+
+# The official answers cover only some of the notes of the run.
+
+# The ten notes, and four more without an answer. Two of them failed, and one lost its id.
+WIDER_RUN = build_run(
+    *RUN.evaluations,
+    obtain("NOTA-201", CANDIDATE),
+    obtain("NOTA-202", REVIEW, hba1c=UNKNOWN),
+    unprocessed=(
+        *RUN.unprocessed,
+        UnprocessedNote(13, "NOTA-203", UnprocessedReason.NO_MODEL_ANSWER),
+        UnprocessedNote(14, None, UnprocessedReason.MALFORMED_ROW),
+    ),
+)
+
+
+def report_officially(run):
+    return write_report(AnswerGroup.OFFICIAL, measure(run, ANSWERS))
+
+
+def test_the_official_report_says_whose_answers_it_uses_and_which_are_not_blind():
+    report = report_officially(WIDER_RUN)
+    assert report.startswith("# Medición: 10 notas con respuesta oficial\n")
+    assert "La primera medición es a ciegas, salvo en NOTA-025 y NOTA-028:" in report
+    assert "con estas notas se construyó el sistema" not in report
+
+
+def test_the_notes_without_an_official_answer_change_no_figure_of_the_others():
+    alone, wider = (report_officially(run).split("\n## ") for run in (RUN, WIDER_RUN))
+    titles = ["Resultado", "Condiciones", "Esperado", "Aciertos", "Errores"]
+    assert [part.split()[0].rstrip(",") for part in wider[1:]] == titles
+    assert (wider[1], wider[3:]) == (alone[1], alone[3:])
+    for condition in ("| CA1.", "| CA4.", "| CA5."):
+        assert find_rows(wider[2], condition) == find_rows(alone[2], condition)
+    assert "| **4 de 10, fuera del límite**; entre 16 % y 69 % |" in wider[1]
+    assert "| Enviadas a «revisar» | Lo correcto: 2 de 10 | 3 |" in wider[1]
+    assert "Los resultados son solo de las 10 notas con respuesta oficial." in wider[1]
+
+
+def test_d91_the_official_report_says_on_how_many_notes_each_condition_is_checked():
+    """The two processed notes add 7 and 6 quotes to the 59 of the others."""
+    report = report_officially(WIDER_RUN)
+    assert "| 14, 10 con respuesta esperada, de `data/notas.csv` |" in report
+    assert (
+        "CA1, CA4 y CA5 se comprueban en las 10 notas con respuesta oficial. CA2, CA3 y CA6 no la "
+        "necesitan, y se comprueban en todas las procesadas: 11 en la corrida 1.\n"
+    ) in report
+    assert find_rows(report, "| CA2.")[0].endswith("| Se cumple, en 72 citas |")
+    assert "en las citas de 11 notas" in find_rows(report, "| CA3.")[0]
+
+
+def test_a_note_that_failed_and_has_no_official_answer_is_named_apart():
+    reasons = wording.UNPROCESSED_REASON_NAMES
+    assert (
+        "La corrida 1 no procesó otras notas, sin una respuesta con que compararlas: "
+        f"NOTA-203 ({reasons[UnprocessedReason.NO_MODEL_ANSWER]}), "
+        f"fila 14 ({reasons[UnprocessedReason.MALFORMED_ROW]}). "
+        "No cuentan como error ni como acierto."
+    ) in report_officially(WIDER_RUN)
+    assert "no procesó otras notas" not in report_officially(RUN)
 
 
 # What was not checked is never shown as if it held.

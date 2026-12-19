@@ -23,6 +23,7 @@ from trial_screening.notes.reading import (
 )
 
 DATA = Path(__file__).parent.parent / "data"
+OFFICIAL_LABELS = DATA / "official" / "etiquetas.csv"
 UNLABELED_ANSWERS = DATA / "expected" / "unlabeled-notes.csv"
 ADJUSTMENT_NOTES = DATA / "trap-cases" / "adjustment-notes.toml"
 
@@ -225,6 +226,30 @@ def test_the_unlabeled_answers_have_the_expected_outcomes():
         Outcome.NOT_CANDIDATE: 14,
         Outcome.REVIEW: 6,
     }
+
+
+def count_without_showing(path):
+    """Returns how many answers have each outcome, or why they cannot be read.
+
+    Nobody sees the official answers before measuring, and pytest shows the values of a failure.
+    """
+    try:
+        counts = count_outcomes(read_csv_answers(path))
+    except NoteFileError as error:
+        return str(error)
+    except Exception as error:
+        return type(error).__name__
+    return [counts[outcome] for outcome in Outcome]
+
+
+def test_ca1_the_official_answers_are_30_with_the_published_outcomes():
+    assert count_without_showing(OFFICIAL_LABELS) == [10, 14, 6]
+
+
+def test_d123_a_problem_with_the_official_answers_would_show_only_its_code(tmp_path):
+    path = tmp_path / "answers.csv"
+    path.write_text(to_csv(words(edad=PERSONAL_DATA)), encoding="utf-8")
+    assert count_without_showing(path) == "invalid_answer"
 
 
 @pytest.mark.parametrize(

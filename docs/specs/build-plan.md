@@ -49,7 +49,7 @@ Cada paso termina cuando se cumplen los criterios de aceptación de su documento
 - el reporte detecta fallas puestas a propósito: una cita alterada, un dato personal, un candidato descartado y, desde el paso 6, un aviso largo;
 - una prueba pone un dato personal en una nota defectuosa y no aparece en ninguna salida;
 - todas las combinaciones de valores y motivos caben en un aviso de 60 palabras. Es lo primero que se prueba en el paso 6;
-- las respuestas oficiales no se abren en esta etapa, y el comando de medir no las acepta ([D123](minor-decisions.md#d123)): se prueba con los casos de ajuste y las notas sin etiqueta.
+- las respuestas oficiales no se abren en esta etapa, y el comando de medir no las acepta hasta terminarla ([D123](minor-decisions.md#d123)): se prueba con los casos de ajuste y las notas sin etiqueta.
 
 El README se escribe a medida que se avanza. Si algo cambia lo diseñado, se ajusta `docs/` en el mismo PR.
 

@@ -1,7 +1,7 @@
 """Asks with retries, and keeps what was sent and answered to repeat a run without the model."""
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Set
 from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from pathlib import Path
@@ -106,14 +106,14 @@ def save_recording(path: Path, recording: Recording) -> None:
         raise RecordingError(RecordingProblem.NOT_WRITTEN) from None
 
 
-def load_recording(path: Path, fingerprint: str) -> Recording:
-    """Reads a recording that was made with these instructions, or raises RecordingError."""
+def load_recording(path: Path, fingerprints: Set[str]) -> Recording:
+    """Reads a recording made with what some model is asked today, or raises RecordingError."""
     try:
         recording = _read_recording(json.loads(path.read_bytes()))
     except (OSError, ValueError, TypeError, KeyError):
         # The original error repeats the path or what the file has.
         raise RecordingError(RecordingProblem.UNREADABLE) from None
-    if recording.fingerprint != fingerprint:
+    if recording.fingerprint not in fingerprints:
         raise RecordingError(RecordingProblem.OUTDATED)
     return recording
 

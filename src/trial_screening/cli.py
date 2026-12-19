@@ -3,11 +3,13 @@
 import argparse
 import sys
 from collections.abc import Mapping, Sequence
+from enum import StrEnum
 from pathlib import Path
 from typing import NoReturn
 
-from trial_screening.assistant.ollama import ModelError, ask_ollama, describe_model
-from trial_screening.assistant.recording import RecordingError
+from trial_screening.assistant import claude, ollama
+from trial_screening.assistant.ollama import ModelError
+from trial_screening.assistant.recording import RecordingError, RecordingProblem
 from trial_screening.domain import Evaluator, Run
 from trial_screening.measurement.answers import Answers, read_csv_answers, read_own_answers
 from trial_screening.measurement.measuring import (
@@ -38,11 +40,47 @@ OFFICIAL_LABELS = Path("data/official/etiquetas.csv")
 UNLABELED_ANSWERS = Path("data/expected/unlabeled-notes.csv")
 DATABASE = Path("output/results.db")
 RECORDINGS = Path("data/recorded")
+# The one of the main model. The one of Claude is next to it, as claude.json.
+PUBLISHED_RECORDING = RECORDINGS / "ollama.json"
 
 FAILED = 1
 INVALID_ARGUMENTS = 2
 # What a shell expects from a command stopped with Ctrl+C.
 INTERRUPTED = 130
+
+ASKING_OLLAMA = "Preguntando al modelo. La primera respuesta puede tardar minutos."
+ASKING_CLAUDE = (
+    "Preguntando a Claude. El texto de las notas, ya sin los datos personales que se ocultan, "
+    "sale de este equipo hacia un servicio externo."
+)
+OTHER_WAYS = "Para preguntarle a un modelo: --model ollama o --model claude."
+# What to do about a failure that whoever runs the command can solve, by its code.
+ADVICE: Mapping[str, str] = {
+    "model_not_ready": (
+        f"Con --model ollama: Ollama tiene que estar corriendo, con {ollama.MODEL} descargado.\n"
+        "Con --model claude: Claude Code tiene que estar instalado, y con la sesión de una "
+        "suscripción iniciada (claude auth login)."
+    ),
+    RecordingProblem.UNREADABLE: (
+        "La grabación no existe o no se puede leer. Sin --recording se usa "
+        f"{PUBLISHED_RECORDING.as_posix()}.\n{OTHER_WAYS}"
+    ),
+    RecordingProblem.OUTDATED: (
+        f"La grabación se hizo con otras instrucciones o con otro texto.\n{OTHER_WAYS}"
+    ),
+    RecordingProblem.INCOMPLETE: (
+        "La grabación no trae todas las notas pedidas. Otra se indica con --recording.\n"
+        f"{OTHER_WAYS}"
+    ),
+}
+
+
+class ModelSource(StrEnum):
+    """Where the answers of the model come from."""
+
+    RECORDING = "recording"
+    OLLAMA = "ollama"
+    CLAUDE = "claude"
 
 
 class ArgumentParser(argparse.ArgumentParser):
@@ -71,7 +109,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
 
 
 def _build_parser() -> ArgumentParser:
-    """Defines the command. Nothing has a default, so that an oversight is an error."""
+    """Defines the command. The notes have no default, so that an oversight does not mix them."""
     parser = ArgumentParser(prog="trial-screening")
     commands = parser.add_subparsers(required=True)
     _define_evaluate(
@@ -98,12 +136,13 @@ def _define_evaluate(evaluate: argparse.ArgumentParser) -> None:
         "--own-notes", type=Path, metavar="ARCHIVO", help="un archivo TOML de notas propias"
     )
 
-    action = evaluate.add_mutually_exclusive_group(required=True)
+    # Their defaults are not here: argparse would not notice one that is given with another option.
+    action = evaluate.add_mutually_exclusive_group()
     action.add_argument(
         "--evaluator",
         type=Evaluator,
         choices=list(Evaluator),
-        help="quién obtiene los datos de las notas",
+        help="quién obtiene los datos de las notas. Por defecto, assistant",
     )
     action.add_argument(
         "--count-only",
@@ -111,10 +150,17 @@ def _define_evaluate(evaluate: argparse.ArgumentParser) -> None:
         help="solo oculta y revisa los datos personales, y muestra conteos",
     )
     evaluate.add_argument(
+        "--model",
+        type=ModelSource,
+        choices=list(ModelSource),
+        help="de dónde salen las respuestas del asistente: una grabación, que es lo que se usa por "
+        "defecto; el modelo local; o Claude, con tu suscripción",
+    )
+    evaluate.add_argument(
         "--recording",
         type=Path,
         metavar="ARCHIVO",
-        help="con el asistente, usa las respuestas grabadas en vez de preguntar al modelo",
+        help=f"qué grabación usar, en vez de {PUBLISHED_RECORDING.as_posix()}",
     )
 
 
@@ -139,8 +185,14 @@ def _define_measure(measure: argparse.ArgumentParser) -> None:
 
 def _evaluate(options: argparse.Namespace) -> int:
     """Reads the chosen notes, and evaluates them or only counts their personal data."""
-    if options.recording and options.evaluator is not Evaluator.ASSISTANT:
-        options.reject_arguments("only the assistant uses a recording")
+    evaluator = options.evaluator or Evaluator.ASSISTANT
+    model = options.model or ModelSource.RECORDING
+    if (options.model or options.recording) and (
+        options.count_only or evaluator is not Evaluator.ASSISTANT
+    ):
+        options.reject_arguments("only the assistant uses a model")
+    if options.recording and model is not ModelSource.RECORDING:
+        options.reject_arguments("a model that is asked does not use a recording")
     if options.own_notes is None:
         source = OFFICIAL_NOTES
         batch = read_official_notes(source, OFFICIAL_LABELS, options.notes)
@@ -151,18 +203,25 @@ def _evaluate(options: argparse.Namespace) -> int:
     if options.count_only:
         _show_count(count_personal_data(batch))
         return 0
-    recording = options.recording
-    if options.evaluator is Evaluator.ASSISTANT and recording is None:
-        recording = _ask_model(batch)
-    _show_run(*run_screening(batch, source, options.evaluator, DATABASE, recording))
+    recording = None
+    if evaluator is Evaluator.ASSISTANT:
+        if model is ModelSource.RECORDING:
+            recording = options.recording or PUBLISHED_RECORDING
+        else:
+            recording = _ask_model(batch, model)
+    _show_run(*run_screening(batch, source, evaluator, DATABASE, recording))
     return 0
 
 
-def _ask_model(batch: NoteBatch) -> Path:
-    """Asks the model about the notes, and returns the file with its answers."""
-    model = describe_model()
-    print("Preguntando al modelo. La primera respuesta puede tardar minutos.", flush=True)
-    recording = record_answers(batch, ask_ollama, model, RECORDINGS)
+def _ask_model(batch: NoteBatch, source: ModelSource) -> Path:
+    """Asks a model about the notes, and returns the file with its answers."""
+    if source is ModelSource.CLAUDE:
+        client, ask, notice = claude, claude.ask_claude, ASKING_CLAUDE
+    else:
+        client, ask, notice = ollama, ollama.ask_ollama, ASKING_OLLAMA
+    model = client.describe_model()
+    print(notice, flush=True)
+    recording = record_answers(batch, ask, model, client.compute_fingerprint(), RECORDINGS)
     # Shown before evaluating: if that fails, the answers can be used again.
     print(f"Grabación: {recording.as_posix()}", flush=True)
     return recording
@@ -253,4 +312,6 @@ def _report_run_problem(code: str, saved_runs: Sequence[SavedRun], exit_code: in
 def _report_failure(code: str, exit_code: int = FAILED) -> int:
     """Shows the code of a failure, without its details, and returns the exit code."""
     print(f"Error: {code}", file=sys.stderr)
+    if code in ADVICE:
+        print(ADVICE[code], file=sys.stderr)
     return exit_code

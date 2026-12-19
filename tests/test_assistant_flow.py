@@ -17,6 +17,7 @@ from assistant_cases import (
     find,
 )
 from test_screening import batch_of, dump, get_criterion
+from trial_screening.assistant import claude, ollama
 from trial_screening.assistant.recording import RecordingError
 from trial_screening.domain import (
     Criterion,
@@ -44,7 +45,12 @@ def database(tmp_path):
 @pytest.fixture
 def record(tmp_path):
     """Asks an invented model about some notes, and returns the path of the recording."""
-    return lambda batch, ask: record_answers(batch, ask, MODEL_NAME, tmp_path / "recorded")
+
+    def record_batch(batch, ask, client=ollama):
+        fingerprint = client.compute_fingerprint()
+        return record_answers(batch, ask, MODEL_NAME, fingerprint, tmp_path / "recorded")
+
+    return record_batch
 
 
 @pytest.fixture
@@ -135,9 +141,17 @@ def test_d25_a_note_without_its_own_outcome_stops_the_run(record, evaluate, data
     assert not database.exists()
 
 
-def test_other_instructions_stop_the_run(record, evaluate, monkeypatch):
-    path = record(batch_of(CANDIDATE_TEXT), InventedModel())
-    monkeypatch.setattr("trial_screening.assistant.ollama.INSTRUCTIONS", "Copia los datos.")
+@pytest.mark.parametrize("client", [ollama, claude])
+def test_a_recording_of_any_of_the_models_serves(record, evaluate, client):
+    batch = batch_of(CANDIDATE_TEXT)
+    run = evaluate(batch, record(batch, InventedModel(), client))
+    assert [each.evaluation.outcome for each in run.evaluations] == [Outcome.CANDIDATE]
+
+
+@pytest.mark.parametrize("client", [ollama, claude])
+def test_other_instructions_stop_the_run(record, evaluate, monkeypatch, client):
+    path = record(batch_of(CANDIDATE_TEXT), InventedModel(), client)
+    monkeypatch.setattr(client, "INSTRUCTIONS", "Copia los datos.")
     with pytest.raises(RecordingError) as raised:
         evaluate(batch_of(CANDIDATE_TEXT), path)
     assert str(raised.value) == "outdated_recording"

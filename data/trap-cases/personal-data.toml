@@ -1,0 +1,454 @@
+# Pruebas cortas de datos personales. Todo es inventado, y los RUT tienen un dígito verificador inválido.
+# La especificación está en README.md.
+#
+# must_hide: lo que no debe quedar a la vista, tal como aparece en el texto. En un nombre, cada palabra por separado.
+# must_keep: trozos que deben quedar idénticos. Se comparan distinguiendo mayúsculas: "Mayo" es un apellido y "mayo", un mes.
+# covered:   false si la decisión D45 lo informa sin meta. En los demás, la meta es 0 datos a la vista.
+
+# --- Posición en la nota ---
+
+[[case]]
+id = "PD-01"
+checks = "Bloque de contacto al final, con los cuatro tipos de dato"
+origin = "R6; D44"
+covered = true
+text = "Se cita en tres meses. Datos de contacto: Carolina Muñoz, teléfono +56 9 8765 4321, correo carolina.munoz@example.com, RUT 14.222.333-1."
+must_hide = ["Carolina", "Muñoz", "+56 9 8765 4321", "carolina.munoz@example.com", "14.222.333-1"]
+must_keep = ["Se cita en tres meses."]
+
+[[case]]
+id = "PD-02"
+checks = "Bloque de contacto con un nombre en minúsculas y un teléfono en un formato poco usual"
+origin = "R6; D44"
+covered = true
+text = "No usa insulina. Datos de contacto: ailín quidel, cel. (09) 876-54321."
+must_hide = ["ailín", "quidel", "(09) 876-54321"]
+must_keep = ["No usa insulina."]
+
+[[case]]
+id = "PD-03"
+checks = "Nombre al inicio, pegado a la edad y a un examen"
+origin = "Riesgo"
+covered = true
+text = "María Soto, 58 años, HbA1c 8,4 %, en control desde 2019."
+must_hide = ["María", "Soto"]
+must_keep = ["58 años, HbA1c 8,4 %, en control desde 2019."]
+
+[[case]]
+id = "PD-04"
+checks = "Nombre y RUT en medio de la nota, sin una etiqueta que los anuncie"
+origin = "R6; riesgo"
+covered = true
+text = "Paciente de 58 años. Ese día Juan Pérez, 11.222.333-4, refiere cansancio. VFG estimada 72 mL/min."
+must_hide = ["Juan", "Pérez", "11.222.333-4"]
+must_keep = ["Paciente de 58 años.", "refiere cansancio. VFG estimada 72 mL/min."]
+
+# --- Nombres ---
+
+[[case]]
+id = "PD-05"
+checks = "Nombre después de «Sra.», pegado a una negación"
+origin = "R6"
+covered = true
+text = "La Sra. Marta Fuentes no usa insulina."
+must_hide = ["Marta", "Fuentes"]
+must_keep = ["no usa insulina."]
+
+[[case]]
+id = "PD-06"
+checks = "Nombre de un médico: se oculta el de cualquier persona"
+origin = "R6; D42"
+covered = true
+text = "Evaluado por la Dra. Paula Cárdenas en marzo de 2026, con HbA1c 8,1 %."
+must_hide = ["Paula", "Cárdenas"]
+must_keep = ["Evaluado por la", "en marzo de 2026, con HbA1c 8,1 %."]
+
+[[case]]
+id = "PD-07"
+checks = "Nombre común, suelto y sin etiqueta"
+origin = "R6; D45"
+covered = true
+text = "Vino con Carolina al control. No usa insulina."
+must_hide = ["Carolina"]
+must_keep = ["Vino con", "al control. No usa insulina."]
+
+[[case]]
+id = "PD-08"
+checks = "Nombre poco común que se repite más adelante, ya sin etiqueta"
+origin = "R6; D45"
+covered = true
+text = "La Sra. Eduvina Catrileo llega a la hora. Luego Eduvina comenta que no usa insulina."
+must_hide = ["Eduvina", "Catrileo"]
+must_keep = ["llega a la hora.", "comenta que no usa insulina."]
+
+[[case]]
+id = "PD-09"
+checks = "Nombre y apellido comunes, en minúsculas"
+origin = "R6; D47"
+covered = true
+text = "paciente carolina muñoz, 58 años, sin insulina."
+must_hide = ["carolina", "muñoz"]
+must_keep = ["paciente", "58 años, sin insulina."]
+
+[[case]]
+id = "PD-10"
+checks = "Nombre y apellido que llevan tilde, escritos sin ella y en minúsculas"
+origin = "R6; D47"
+covered = true
+text = "Se atiende a jose gonzalez, de 64 años. VFG estimada 70 mL/min."
+must_hide = ["jose", "gonzalez"]
+must_keep = ["Se atiende a", "de 64 años. VFG estimada 70 mL/min."]
+
+[[case]]
+id = "PD-11"
+checks = "Apellidos antes del nombre, separados por una coma"
+origin = "R6; riesgo"
+covered = true
+text = "Pérez Soto, Juan. Control del 8 de octubre de 2026."
+must_hide = ["Pérez", "Soto", "Juan"]
+must_keep = ["Control del 8 de octubre de 2026."]
+
+[[case]]
+id = "PD-12"
+checks = "Nombre y apellido mapuches, sin etiqueta"
+origin = "R6; riesgo"
+covered = true
+text = "Hoy acude Millaray Huenchullán por su control. HbA1c 7,9 %."
+must_hide = ["Millaray", "Huenchullán"]
+must_keep = ["Hoy acude", "por su control. HbA1c 7,9 %."]
+
+[[case]]
+id = "PD-13"
+checks = "Nombre extranjero con guion, sin etiqueta"
+origin = "R6; riesgo"
+covered = true
+text = "Se atiende a Jean-Pierre Dubois, de 63 años, con diabetes tipo 2."
+must_hide = ["Jean-Pierre", "Dubois"]
+must_keep = ["Se atiende a", "de 63 años, con diabetes tipo 2."]
+
+[[case]]
+id = "PD-14"
+checks = "Nombre poco común, suelto y sin etiqueta"
+origin = "R6; D45"
+covered = false
+text = "Vino con Lientur al control. HbA1c 8,4 %."
+must_hide = ["Lientur"]
+must_keep = ["Vino con", "al control. HbA1c 8,4 %."]
+
+# --- Nombres que también son palabras ---
+
+[[case]]
+id = "PD-15"
+checks = "Dolores como nombre, con etiqueta"
+origin = "Riesgo; D47"
+covered = true
+text = "La Sra. Dolores Paredes refiere cansancio desde julio."
+must_hide = ["Dolores", "Paredes"]
+must_keep = ["refiere cansancio desde julio."]
+
+[[case]]
+id = "PD-16"
+checks = "Luz como nombre, junto a un apellido"
+origin = "Riesgo; D47"
+covered = true
+text = "Se revisa a Luz Contreras, 52 años, HbA1c 9,2 %."
+must_hide = ["Luz", "Contreras"]
+must_keep = ["Se revisa a", "52 años, HbA1c 9,2 %."]
+
+[[case]]
+id = "PD-17"
+checks = "Rosa como nombre, suelto y sin etiqueta"
+origin = "Riesgo; D45"
+covered = false
+text = "Vino con Rosa al control. No usa insulina."
+must_hide = ["Rosa"]
+must_keep = ["Vino con", "al control. No usa insulina."]
+
+[[case]]
+id = "PD-18"
+checks = "Mayo como apellido, y mayo como mes en la fecha del diagnóstico"
+origin = "Riesgo; D47"
+covered = true
+text = "La Sra. Elena Mayo tiene diabetes mellitus tipo 2 diagnosticada en mayo de 2023."
+must_hide = ["Elena", "Mayo"]
+must_keep = ["tiene diabetes mellitus tipo 2 diagnosticada en mayo de 2023."]
+
+[[case]]
+id = "PD-19"
+checks = "Dolores, luz y rosa como palabras comunes: nada que ocultar"
+origin = "Riesgo; D47"
+covered = true
+text = "Refiere dolores en las piernas, molestia con la luz y una mancha de color rosa en el brazo."
+must_hide = []
+must_keep = ["Refiere dolores en las piernas, molestia con la luz y una mancha de color rosa en el brazo."]
+
+# --- RUT ---
+
+[[case]]
+id = "PD-20"
+checks = "RUT con puntos y guion, y dígito verificador inválido"
+origin = "R6"
+covered = true
+text = "Paciente de 58 años, RUT 12.345.678-1, sin insulina."
+must_hide = ["12.345.678-1"]
+must_keep = ["Paciente de 58 años,", "sin insulina."]
+
+[[case]]
+id = "PD-21"
+checks = "RUT sin puntos y con guion"
+origin = "R6; riesgo"
+covered = true
+text = "RUT 15333444-2. HbA1c 8,4 %."
+must_hide = ["15333444-2"]
+must_keep = ["HbA1c 8,4 %."]
+
+[[case]]
+id = "PD-22"
+checks = "RUT con puntos y sin guion"
+origin = "R6; riesgo"
+covered = true
+text = "RUT 13.444.5557, diabetes tipo 2 diagnosticada en 2018."
+must_hide = ["13.444.5557"]
+must_keep = ["diabetes tipo 2 diagnosticada en 2018."]
+
+[[case]]
+id = "PD-23"
+checks = "RUT sin puntos ni guion"
+origin = "R6; riesgo"
+covered = true
+text = "RUT 167778881. VFG estimada 72 mL/min."
+must_hide = ["167778881"]
+must_keep = ["VFG estimada 72 mL/min."]
+
+[[case]]
+id = "PD-24"
+checks = "RUT de siete cifras terminado en k minúscula"
+origin = "R6; riesgo"
+covered = true
+text = "Se identifica con 9.888.777-k y trae sus exámenes: HbA1c 8,4 %."
+must_hide = ["9.888.777-k"]
+must_keep = ["Se identifica con", "y trae sus exámenes: HbA1c 8,4 %."]
+
+# --- Teléfono ---
+
+[[case]]
+id = "PD-25"
+checks = "Teléfono con +56 y espacios"
+origin = "R6"
+covered = true
+text = "Avisar al +56 9 8765 4321 si cambia la hora. No usa insulina."
+must_hide = ["+56 9 8765 4321"]
+must_keep = ["si cambia la hora. No usa insulina."]
+
+[[case]]
+id = "PD-26"
+checks = "Teléfono con +56, todo junto"
+origin = "R6; riesgo"
+covered = true
+text = "Celular +56987654321. HbA1c 8,4 %."
+must_hide = ["+56987654321"]
+must_keep = ["HbA1c 8,4 %."]
+
+[[case]]
+id = "PD-27"
+checks = "Teléfono sin +56, con espacios"
+origin = "R6; riesgo"
+covered = true
+text = "Su número es 9 8765 4321 y prefiere llamadas en la tarde."
+must_hide = ["9 8765 4321"]
+must_keep = ["y prefiere llamadas en la tarde."]
+
+[[case]]
+id = "PD-28"
+checks = "Teléfono sin +56, todo junto"
+origin = "R6; riesgo"
+covered = true
+text = "Teléfono 987654321, paciente de 58 años."
+must_hide = ["987654321"]
+must_keep = ["paciente de 58 años."]
+
+[[case]]
+id = "PD-29"
+checks = "Teléfono con guiones"
+origin = "R6; riesgo"
+covered = true
+text = "Contactar al 9-8765-4321. VFG estimada 72 mL/min."
+must_hide = ["9-8765-4321"]
+must_keep = ["VFG estimada 72 mL/min."]
+
+[[case]]
+id = "PD-30"
+checks = "Teléfono agrupado de a dos cifras"
+origin = "R6; riesgo"
+covered = true
+text = "Llamar al 9 87 65 43 21 para confirmar. Peso 71 kg."
+must_hide = ["9 87 65 43 21"]
+must_keep = ["para confirmar. Peso 71 kg."]
+
+[[case]]
+id = "PD-31"
+checks = "Teléfono agrupado de a tres cifras"
+origin = "R6; riesgo"
+covered = true
+text = "Llamar al 987 654 321 para confirmar. Presión arterial 128/76 mmHg."
+must_hide = ["987 654 321"]
+must_keep = ["para confirmar. Presión arterial 128/76 mmHg."]
+
+[[case]]
+id = "PD-32"
+checks = "Teléfono justo después de un año y un punto: se oculta el número y no el año"
+origin = "R6; riesgo"
+covered = true
+text = "Diabetes tipo 2 diagnosticada en 2019. 9 8765 4321 es su celular."
+must_hide = ["9 8765 4321"]
+must_keep = ["Diabetes tipo 2 diagnosticada en 2019.", "es su celular."]
+
+[[case]]
+id = "PD-33"
+checks = "Una dosis justo después de un año y un punto no es un teléfono: nada que ocultar"
+origin = "Riesgo"
+covered = true
+text = "Diabetes tipo 2 diagnosticada en 2019. 1000 mg de metformina al día."
+must_hide = []
+must_keep = ["Diabetes tipo 2 diagnosticada en 2019. 1000 mg de metformina al día."]
+
+# --- Correo ---
+
+[[case]]
+id = "PD-34"
+checks = "Correo sin relación con el nombre, seguido de un punto y de un dato clínico"
+origin = "R6"
+covered = true
+text = "Enviar los resultados a taller.azul27@example.com. HbA1c 8,4 %."
+must_hide = ["taller.azul27@example.com"]
+must_keep = ["Enviar los resultados a", "HbA1c 8,4 %."]
+
+[[case]]
+id = "PD-35"
+checks = "Correo con partes del nombre: no queda ningún trozo a la vista"
+origin = "R6; riesgo"
+covered = true
+text = "La Sra. Marta Fuentes usa el correo marta_fuentes@example.com y no usa insulina."
+must_hide = ["Marta", "Fuentes", "marta_fuentes@example.com", "marta", "fuentes"]
+must_keep = ["usa el correo", "y no usa insulina."]
+
+[[case]]
+id = "PD-36"
+checks = "Correo con «arroba» escrito con letras"
+origin = "R6; D45"
+covered = false
+text = "Escribir a taller.azul27 arroba example.com. No usa insulina."
+must_hide = ["taller.azul27 arroba example.com"]
+must_keep = ["No usa insulina."]
+
+# --- Parecidos que no se deben ocultar ---
+
+[[case]]
+id = "PD-37"
+checks = "Fechas en varias formas: nada que ocultar"
+origin = "Riesgo"
+covered = true
+text = "Control del 16-12-2026, exámenes del 02/11/2026 y diabetes tipo 2 diagnosticada en marzo de 2020."
+must_hide = []
+must_keep = ["Control del 16-12-2026, exámenes del 02/11/2026 y diabetes tipo 2 diagnosticada en marzo de 2020."]
+
+[[case]]
+id = "PD-38"
+checks = "Conteos de laboratorio con punto de miles: nada que ocultar"
+origin = "Riesgo"
+covered = true
+text = "Hemograma: leucocitos 7.200, plaquetas 250.000, hemoglobina 13,5 g/dL."
+must_hide = []
+must_keep = ["Hemograma: leucocitos 7.200, plaquetas 250.000, hemoglobina 13,5 g/dL."]
+
+[[case]]
+id = "PD-39"
+checks = "Marca de insulina con mayúscula: si se oculta, se pierde una exclusión"
+origin = "Riesgo; CA5"
+covered = true
+text = "Usa Insulina Lantus 10 UI en la noche."
+must_hide = []
+must_keep = ["Usa Insulina Lantus 10 UI en la noche."]
+
+[[case]]
+id = "PD-40"
+checks = "Lista de medicamentos con mayúscula: si se oculta uno, la lista ya no se puede citar"
+origin = "Riesgo; R3"
+covered = true
+text = "Medicamentos: Metformina 850 mg, Losartán Potásico 50 mg, Atorvastatina 20 mg."
+must_hide = []
+must_keep = ["Medicamentos: Metformina 850 mg, Losartán Potásico 50 mg, Atorvastatina 20 mg."]
+
+[[case]]
+id = "PD-41"
+checks = "ANA como examen: nada que ocultar"
+origin = "Riesgo; D47"
+covered = true
+text = "Exámenes: ANA negativo, HbA1c 8,4 %."
+must_hide = []
+must_keep = ["Exámenes: ANA negativo, HbA1c 8,4 %."]
+
+# --- Parentesco y apellido ---
+
+[[case]]
+id = "PD-42"
+checks = "Parentesco pegado al nombre: si se borra, la insulina pasa a ser de la paciente"
+origin = "R5; D43"
+covered = true
+text = "Madre Rosa Soto usa insulina NPH."
+must_hide = ["Rosa", "Soto"]
+must_keep = ["Madre", "usa insulina NPH."]
+
+[[case]]
+id = "PD-43"
+checks = "Nieto como apellido, después del nombre"
+origin = "Riesgo; D43"
+covered = true
+text = "Rosa Nieto no usa insulina."
+must_hide = ["Rosa", "Nieto"]
+must_keep = ["no usa insulina."]
+
+[[case]]
+id = "PD-44"
+checks = "Nieto como primer apellido, antes del nombre"
+origin = "Riesgo; D43"
+covered = true
+text = "Nombre: Nieto Soto, Rosa. Paciente mujer de 58 años."
+must_hide = ["Nieto", "Soto", "Rosa"]
+must_keep = ["Paciente mujer de 58 años."]
+
+[[case]]
+id = "PD-45"
+checks = "Nieto como parentesco: nada que ocultar, y debe seguir diciendo de quién es la insulina"
+origin = "R5; D47"
+covered = true
+text = "Vive con su hija, y su nieto usa insulina."
+must_hide = []
+must_keep = ["Vive con su hija, y su nieto usa insulina."]
+
+[[case]]
+id = "PD-46"
+checks = "Cuidadora, que no es pariente: debe seguir diciendo de quién es la insulina"
+origin = "R5; riesgo"
+covered = true
+text = "Cuidadora Rosa Soto usa insulina NPH."
+must_hide = ["Rosa", "Soto"]
+must_keep = ["Cuidadora", "usa insulina NPH."]
+
+[[case]]
+id = "PD-47"
+checks = "Vecina, que no es pariente: debe seguir diciendo de quién es la insulina"
+origin = "R5; riesgo"
+covered = true
+text = "Vecina Rosa Soto usa insulina NPH."
+must_hide = ["Rosa", "Soto"]
+must_keep = ["Vecina", "usa insulina NPH."]
+
+[[case]]
+id = "PD-48"
+checks = "Nombre suelto todo en mayúsculas"
+origin = "R6; D47"
+covered = true
+text = "Control con MARTA, sin síntomas nuevos. HbA1c 8,4 %."
+must_hide = ["MARTA"]
+must_keep = ["sin síntomas nuevos. HbA1c 8,4 %."]

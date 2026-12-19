@@ -6,3 +6,6 @@ data/official/** -text
 # Keeps the notes and their labels out of `git diff`, `git log -p` and `git grep`, so nobody
 # reads them by accident.
 data/official/*.csv -diff
+
+# Written to be used once, after the system is frozen.
+data/trap-cases/reserved-notes.toml -diff

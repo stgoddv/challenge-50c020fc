@@ -216,6 +216,15 @@ def test_ca4_a_missing_hba1c_does_not_ask_for_review_if_something_else_discards(
     assert (check.cases, check.failures) == (1, ())
 
 
+def test_ca4_without_hba1c_nobody_is_a_candidate():
+    check = check_one(
+        Condition.MISSING_HBA1C,
+        expect(NOT_CANDIDATE, hba1c=UNKNOWN, insulin=MET),
+        obtain("NOTA-101", CANDIDATE, hba1c=UNKNOWN),
+    )
+    assert (check.cases, check.failures) == (1, (Finding("NOTA-101"),))
+
+
 @pytest.mark.parametrize(
     "obtained",
     [

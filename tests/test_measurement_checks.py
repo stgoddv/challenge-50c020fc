@@ -1,5 +1,8 @@
 """Checks what is found in the quotes of a run without knowing the answers. All is invented."""
 
+import tomllib
+from pathlib import Path
+
 import pytest
 
 from measurement_cases import CANDIDATE, build_run, obtain, write_texts
@@ -12,6 +15,8 @@ from trial_screening.domain import (
     Value,
 )
 from trial_screening.measurement.checks import Finding, find_altered_quotes, find_visible_data
+from trial_screening.privacy.redaction import redact
+from trial_screening.privacy.text import Marker
 
 NOTE_ID, OTHER_NOTE_ID = "NOTA-201", "NOTA-202"
 TEXT = "Paciente de 58 años. HbA1c 8,4 %, sin síntomas. Tomó insulina hasta el año pasado."
@@ -94,6 +99,12 @@ PERSONAL_DATA = [
     "(09) 876-54321",
     "9/8765/4321",
     "9 8765,4321",
+    "987 - 654 - 321",
+    "987    654    321",
+    "fono 212345",
+    "Teléfono 212 345",
+    "fono:    212345",
+    "cel (45) - 212345",
     "ana@example.com",
 ]
 
@@ -109,9 +120,25 @@ def test_ca3_personal_data_is_found_in_the_sentence(data):
     assert find_visible_data(quote_hba1c(quote)) == HERE
 
 
-@pytest.mark.parametrize("clinical", ["VFG 72 mL/min, 2019", "HbA1c 8,4 %", "141/83 mmHg"])
+@pytest.mark.parametrize(
+    "clinical", ["VFG 72 mL/min, 2019", "HbA1c 8,4 %", "141/83 mmHg", "plaquetas 250.000"]
+)
 def test_ca3_clinical_numbers_are_not_personal_data(clinical):
     assert find_visible_data(quote_hba1c(Quote(clinical, f"{clinical}."))) == ()
+
+
+def hides_a_format(text):
+    """Tells whether hiding finds an email, a phone or a RUT in a text."""
+    hidden = redact(text).text
+    return any(marker in hidden for marker in (Marker.EMAIL, Marker.PHONE, Marker.RUT))
+
+
+def test_ca3_sees_every_format_that_hiding_covers():
+    path = Path(__file__).parent.parent / "data" / "trap-cases" / "personal-data.toml"
+    cases = tomllib.loads(path.read_text(encoding="utf-8"))["case"]
+    texts = [case["text"] for case in cases if hides_a_format(case["text"])]
+    assert len(texts) > 10
+    assert [text for text in texts if not find_visible_data(quote_hba1c(Quote(text, None)))] == []
 
 
 def test_ca3_a_name_alone_is_not_seen():

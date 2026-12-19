@@ -235,12 +235,13 @@ def _check_no_personal_data(run: Run) -> Check:
 
 
 def _check_missing_hba1c(comparisons: Iterable[NoteComparison]) -> Check:
-    """A missing HbA1c stays unknown, and leaves in review a patient nothing else discards."""
+    """A missing HbA1c stays unknown and never makes a candidate: at best, a patient to review."""
     cases = [each for each in comparisons if _expects(each, Criterion.HBA1C, Value.UNKNOWN)]
     failures = [
         each
         for each in cases
         if not _has_right_value(each, Criterion.HBA1C)
+        or _get_outcome(each) is Outcome.CANDIDATE
         or (each.expected.outcome is Outcome.REVIEW and not _has_right_outcome(each))
     ]
     return _build_check(Condition.MISSING_HBA1C, cases, failures)

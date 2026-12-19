@@ -161,7 +161,8 @@ def _measure(options: argparse.Namespace) -> int:
         print(report, end="")
     else:
         save_report(options.report, report)
-        print(options.report)
+        # The whole path would show the user name of the computer.
+        print(options.report.name)
     return 0
 
 

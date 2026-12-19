@@ -2,8 +2,9 @@
 
 import re
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from enum import StrEnum
+from functools import partial
 from pathlib import Path
 
 from trial_screening.domain import Criterion, CriterionEvaluation, Outcome, Quote, Value
@@ -38,6 +39,7 @@ from trial_screening.study.wording import (
 
 VERSION_LENGTH = 12
 NO_CASES = "Sin casos"
+MARKDOWN_SIGN = re.compile(r"[\\`*_<!\[|~&]")
 
 CONDITION_NAMES = {
     Condition.CANDIDATES_KEPT: "CA1. Ningún candidato queda como «no candidato»",
@@ -114,8 +116,10 @@ def _write_introduction(group: AnswerGroup, measurements: Sequence[Measurement])
             f"No candidatos: {expected[Outcome.NOT_CANDIDATE]}. "
             f"Por revisar: {expected[Outcome.REVIEW]}.",
             f"> {WARNINGS[group]}",
+            "La regla simple busca palabras clave en la nota, sin un modelo de lenguaje. "
+            "Es la base contra la que se compara.",
             _write_table(
-                ("Corrida", "Quién respondió", "Fecha", "Versión", "Notas"),
+                ("Corrida", "Quién respondió", "Fecha", "Versión del código", "Notas"),
                 [_describe_run(measurement) for measurement in measurements],
             ),
         )
@@ -157,46 +161,40 @@ def _name_run(measurement: Measurement) -> str:
 
 def _write_results(group: AnswerGroup, measurements: Sequence[Measurement]) -> str:
     """Shows the main figures, with the discarded candidates first."""
-    has_minimums = group is AnswerGroup.UNLABELED
     counts = [count_outcomes(measurement.comparisons) for measurement in measurements]
-    rows = [
+    # The minimums only mean something for a group of 30 notes.
+    correct, detected = (
+        (MINIMUM_CORRECT, MINIMUM_DETECTED) if group is AnswerGroup.UNLABELED else (0, 0)
+    )
+    figures: tuple[tuple[str, str, Callable[[Counter], str]], ...] = (
         (
             "Candidatos descartados por error",
             f"{MAXIMUM_DISCARDED_CANDIDATES} (requisito)",
-            *(
-                _describe_discarded(each, Outcome.CANDIDATE, MAXIMUM_DISCARDED_CANDIDATES)
-                for each in counts
-            ),
+            partial(_describe_discarded, Outcome.CANDIDATE, MAXIMUM_DISCARDED_CANDIDATES),
         ),
         (
             "**Resultados correctos**",
-            _describe_minimum(MINIMUM_CORRECT, has_minimums),
-            *(_describe_correct(each, has_minimums) for each in counts),
+            _describe_minimum(correct),
+            partial(_describe_correct, correct),
         ),
         (
             "«Revisar» descartados por error",
             f"{MAXIMUM_DISCARDED_REVIEWS} (meta propia)",
-            *(
-                _describe_discarded(each, Outcome.REVIEW, MAXIMUM_DISCARDED_REVIEWS)
-                for each in counts
-            ),
+            partial(_describe_discarded, Outcome.REVIEW, MAXIMUM_DISCARDED_REVIEWS),
         ),
         (
             "Candidatos detectados",
-            _describe_minimum(MINIMUM_DETECTED, has_minimums),
-            *(_describe_detected(each, has_minimums) for each in counts),
+            _describe_minimum(detected),
+            partial(_describe_detected, detected),
         ),
-        (
-            "Marcados «posible candidato» que sí lo eran",
-            "—",
-            *(_describe_right_candidates(each) for each in counts),
-        ),
+        ("Marcados «posible candidato» que sí lo eran", "—", _describe_right_candidates),
         (
             "Enviadas a «revisar»",
-            f"Lo correcto: {_count_expected(counts[0], Outcome.REVIEW)}",
-            *(str(_count_obtained(each, Outcome.REVIEW)) for each in counts),
+            f"Lo correcto: {_count_expected(Outcome.REVIEW, counts[0])}",
+            lambda each: str(_count_obtained(Outcome.REVIEW, each)),
         ),
-    ]
+    )
+    rows = [(name, limit, *map(describe, counts)) for name, limit, describe in figures]
     columns = ("", "Debe ser", *_name_columns(measurements, "Quedó"))
     parts = ["## Resultado", _write_table(columns, rows)]
     if len(measurements) > 1:
@@ -204,48 +202,46 @@ def _write_results(group: AnswerGroup, measurements: Sequence[Measurement]) -> s
     return "\n\n".join(parts)
 
 
-def _describe_discarded(counts: Counter, expected: Outcome, maximum: int) -> str:
+def _describe_minimum(minimum: int) -> str:
+    """Returns a minimum of ours, if there is one."""
+    return f"{minimum} o más (meta propia)" if minimum else "—"
+
+
+def _describe_discarded(expected: Outcome, maximum: int, counts: Counter) -> str:
     """Returns how many notes that should not be discarded were, out of the processed ones."""
-    discarded = counts[expected, Outcome.NOT_CANDIDATE]
-    unprocessed = counts[expected, None]
-    processed = _count_expected(counts, expected) - unprocessed
+    discarded, unprocessed = counts[expected, Outcome.NOT_CANDIDATE], counts[expected, None]
+    processed = _count_expected(expected, counts) - unprocessed
     text = f"{discarded} de {processed}" if processed else NO_CASES
-    return _mark(text, discarded <= maximum) + _mention_unprocessed(unprocessed)
+    note = f"; {_count(unprocessed, 'no procesada', 'no procesadas')}" if unprocessed else ""
+    return _mark(text, discarded <= maximum) + note
 
 
-def _describe_minimum(minimum: int, has_minimums: bool) -> str:
-    """Returns a minimum of ours, which only means something for a group of 30 notes."""
-    return f"{minimum} o más (meta propia)" if has_minimums else "—"
-
-
-def _describe_correct(counts: Counter, has_minimums: bool) -> str:
+def _describe_correct(minimum: int, counts: Counter) -> str:
     """Returns how many notes have the expected outcome, always in bold."""
     correct = sum(counts[outcome, outcome] for outcome in Outcome)
     text = f"{correct} de {counts.total()}"
-    if has_minimums and correct < MINIMUM_CORRECT:
-        return _mark(text, False)
-    return f"**{text}**"
+    return f"**{text}**" if correct >= minimum else _mark(text, is_within_limit=False)
 
 
-def _describe_detected(counts: Counter, has_minimums: bool) -> str:
+def _describe_detected(minimum: int, counts: Counter) -> str:
     """Returns how many candidates were recognized as such."""
     detected = counts[Outcome.CANDIDATE, Outcome.CANDIDATE]
-    text = f"{detected} de {_count_expected(counts, Outcome.CANDIDATE)}"
-    return _mark(text, not has_minimums or detected >= MINIMUM_DETECTED)
+    text = f"{detected} de {_count_expected(Outcome.CANDIDATE, counts)}"
+    return _mark(text, detected >= minimum)
 
 
 def _describe_right_candidates(counts: Counter) -> str:
     """Returns how many of the notes marked as a candidate are one."""
-    marked = _count_obtained(counts, Outcome.CANDIDATE)
+    marked = _count_obtained(Outcome.CANDIDATE, counts)
     return f"{counts[Outcome.CANDIDATE, Outcome.CANDIDATE]} de {marked}" if marked else NO_CASES
 
 
-def _count_expected(counts: Counter, outcome: Outcome) -> int:
+def _count_expected(outcome: Outcome, counts: Counter) -> int:
     """Adds a row of the table: the notes that should have an outcome."""
     return sum(count for (expected, _), count in counts.items() if expected is outcome)
 
 
-def _count_obtained(counts: Counter, outcome: Outcome) -> int:
+def _count_obtained(outcome: Outcome, counts: Counter) -> int:
     """Adds a column of the table: the notes that were given an outcome."""
     return sum(count for (_, obtained), count in counts.items() if obtained is outcome)
 
@@ -265,62 +261,44 @@ def _write_only_correct(main: Measurement, other: Measurement) -> str:
 
 def _write_conditions(measurements: Sequence[Measurement]) -> str:
     """Shows whether each condition holds, on how many cases, and where it fails."""
-    unprocessed = [
-        count_outcomes(measurement.comparisons)[Outcome.CANDIDATE, None]
-        for measurement in measurements
-    ]
     rows = [
-        (
-            CONDITION_NAMES[checks[0].condition],
-            *map(_describe_check, checks, unprocessed),
-        )
+        (CONDITION_NAMES[checks[0].condition], *map(_describe_check, checks, measurements))
         for checks in zip(*(measurement.checks for measurement in measurements), strict=True)
     ]
     return "\n\n".join(
         (
             "## Condiciones obligatorias",
-            "Vienen de los requisitos. Si una no se cumple, el sistema no se acepta.",
+            "CA es un criterio de aceptación de los requisitos. "
+            "Si uno no se cumple, el sistema no se acepta.",
             _write_table(("Condición", *_name_columns(measurements, "Estado")), rows),
         )
     )
 
 
-def _describe_check(check: Check, unprocessed_candidates: int) -> str:
-    """Returns the state of a condition. Without cases it never says that it holds."""
+def _describe_check(check: Check, measurement: Measurement) -> str:
+    """Returns the state of a condition. What was not checked never counts as met."""
+    unchecked = 0
     if check.condition is Condition.CANDIDATES_KEPT:
-        return _describe_candidates_kept(check, unprocessed_candidates)
+        unchecked = count_outcomes(measurement.comparisons)[Outcome.CANDIDATE, None]
+    note = f"; {unchecked} sin comprobar" if unchecked else ""
+
     if check.failures:
-        return _describe_failures(check)
+        # A pattern cannot tell a phone from a date, so a person decides.
+        is_certain = check.condition is not Condition.NO_PERSONAL_DATA
+        problem = "No se cumple" if is_certain else "Por mirar a mano, posible dato personal"
+        return f"**{problem}: {', '.join(map(_describe_place, check.failures))}**{note}"
     if not check.cases:
-        return NO_CASES
+        return NO_CASES + note
+    if unchecked:
+        return f"Incompleta: sin falla en {check.cases} de {check.cases + unchecked}{note}"
     if check.condition is Condition.NO_PERSONAL_DATA:
-        # The rules do not see names, so this one never holds by itself.
+        # The patterns do not see names, so this one never holds by itself.
         return (
-            "Pendiente: no hay correos, teléfonos ni RUT en las citas de "
-            f"{_count_notes(check.cases)}, y falta que una persona busque nombres"
+            "Pendiente: no se ven correos, teléfonos ni RUT en las citas de "
+            f"{_count(check.cases, 'nota', 'notas')}, y falta que una persona busque nombres"
         )
-    if check.condition is Condition.LITERAL_QUOTES:
-        return f"Se cumple, en {check.cases} {'cita' if check.cases == 1 else 'citas'}"
-    return f"Se cumple, en {_count_notes(check.cases)}"
-
-
-def _describe_candidates_kept(check: Check, unprocessed: int) -> str:
-    """Returns the state of the first condition, with the candidates it could not be checked on."""
-    if check.failures:
-        text = _describe_failures(check)
-    elif not check.cases:
-        text = NO_CASES
-    elif unprocessed:
-        text = f"Se cumple, en {check.cases} de {check.cases + unprocessed}"
-    else:
-        text = f"Se cumple, en {_count_notes(check.cases)}"
-    return text + _mention_unprocessed(unprocessed)
-
-
-def _describe_failures(check: Check) -> str:
-    """Returns the notes where a condition fails, without what it found there."""
-    places = ", ".join(_describe_place(finding) for finding in check.failures)
-    return f"**No se cumple: {places}**"
+    words = ("cita", "citas") if check.condition is Condition.LITERAL_QUOTES else ("nota", "notas")
+    return f"Se cumple, en {_count(check.cases, *words)}"
 
 
 def _describe_place(finding: Finding) -> str:
@@ -474,9 +452,9 @@ def _describe_support(evaluation: CriterionEvaluation, hidden_reason: str | None
 
 
 def _write_quote(quote: Quote) -> str:
-    """Returns the sentence of a quote, or its fragment, without breaking the table."""
+    """Returns the sentence of a quote, or its fragment, so that Markdown shows it as it is."""
     text = re.sub(r"[\r\n]+", " ", quote.full_sentence or quote.fragment)
-    return f"«{text.replace('|', r'\|')}»"
+    return f"«{MARKDOWN_SIGN.sub(r'\\\g<0>', text)}»"
 
 
 # Pieces of text
@@ -499,13 +477,6 @@ def _mark(text: str, is_within_limit: bool) -> str:
     return text if is_within_limit else f"**{text}, fuera del límite**"
 
 
-def _mention_unprocessed(count: int) -> str:
-    """Returns how many notes were not processed, if there is any."""
-    if not count:
-        return ""
-    return f"; {count} {'no procesada' if count == 1 else 'no procesadas'}"
-
-
-def _count_notes(count: int) -> str:
-    """Returns a number of notes."""
-    return f"{count} {'nota' if count == 1 else 'notas'}"
+def _count(count: int, singular: str, plural: str) -> str:
+    """Returns a number with its word."""
+    return f"{count} {singular if count == 1 else plural}"

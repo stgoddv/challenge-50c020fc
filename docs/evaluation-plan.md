@@ -46,7 +46,7 @@ Los datos personales se comprueban de dos formas: con reglas, en las 60 notas, y
 que no sale de nuestras reglas y que prepara **una persona** después de las corridas y antes del reporte. La unidad es la nota con al menos un
 dato visible ◆. Si la lista falta, la condición figura como «pendiente», no como cumplida.
 
-Una condición que no se pudo comprobar en ninguna nota dice «sin casos», y un candidato que no se procesó no cuenta como conservado: se informa cuántos son ◆.
+Una condición que no se pudo comprobar en ninguna nota dice «sin casos», y si un candidato no se procesó, la suya figura como «incompleta», con cuántos faltan ◆.
 
 ## 4. Métrica principal ◆
 

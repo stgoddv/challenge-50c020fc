@@ -288,7 +288,7 @@ Los asigna el código, no el modelo. Los usan el aviso, el detalle y «datos que
 
 ## El flujo completo
 
-- **Meta con las 30 notas sin etiqueta:** la misma que en la medición oficial, 27 o más resultados correctos y ningún candidato descartado.
+- **Meta con las 30 notas sin etiqueta:** la misma que en la medición oficial, 27 o más resultados correctos, 9 o más candidatos detectados y ningún candidato descartado.
 - **Errores:** usan un código fijo, nunca el mensaje original ni el valor recibido ([D69](minor-decisions.md#d69)). Una prueba pone un dato personal en una nota
   defectuosa y lo busca en toda la salida.
 - **Conteo previo:** evaluar tiene una opción que termina en el paso 3, sin enviar ni guardar nada, y muestra solo cuatro conteos: notas leídas, filas apartadas, notas con algún dato oculto y notas bloqueadas. Se

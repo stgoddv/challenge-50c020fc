@@ -38,8 +38,8 @@ Construye lo que piden R1 a R8. CA1, CA7 y parte de CA3 solo se comprueban en la
 |---|---|---|---|
 | 1 | Lectura y ocultamiento | Leer las notas elegidas y ocultar los datos personales. Va primero: impide abrir por descuido las etiquetadas, y nada llega a un modelo sin pasar por aquí | R6 · HU4 · RF1, RF2 · CA3 |
 | 2 | Regla simple, base y comando de evaluar | Correr las notas de principio a fin sin modelo, y guardar los resultados. Incluye interpretar números y fechas, buscar citas, y el conteo previo, que se detiene antes de enviar | R1, R2, R4 · RF3, RF5 · CA4, CA5 |
-| 3 | Medir | Comparar una corrida con las respuestas esperadas y obtener el reporte | R8 · HU5 · RF10, RF11 |
-| 4 | Modelo, extracción y grabación | Obtener los datos con el modelo, y repetir una corrida sin él | R2 · RF3 |
+| 3 | Medir | Comparar una corrida con las respuestas esperadas y obtener el reporte | R8 · HU5 · RF10 |
+| 4 | Modelo, extracción y grabación | Obtener los datos con el modelo, y repetir una corrida sin él. El reporte informa el tiempo por nota, o el costo si el servicio es pagado | R2, R8 · RF3, RF11 |
 | 5 | Verificación | Aceptar solo lo que la nota respalda, y ajustar | R3, R5 · RF4 · CA2 |
 | 6 | Avisos y vistas | Generar avisos, leerlos, responderlos, y ver el detalle de un paciente y los datos que faltan. El reporte pasa a comprobar los avisos | R7 · HU1, HU2, HU3 · RF6 a RF9 · CA6 |
 
@@ -55,7 +55,7 @@ El README se escribe a medida que se avanza. Si algo cambia lo diseñado, se aju
 
 ### Ajustar el modelo
 
-Al cerrar el paso 5 se corren las 30 notas sin etiqueta y los casos de ajuste. La meta es la de la medición oficial: 27 de 30 resultados correctos y ningún paciente descartado por error.
+Al cerrar el paso 5 se corren las 30 notas sin etiqueta y los casos de ajuste. La meta es la de la medición oficial: 27 de 30 resultados correctos, 9 de 10 candidatos detectados y ningún paciente descartado por error.
 
 - Una **ronda** es mirar los errores, corregir y correr todo otra vez. Son dos ([D108](design/minor-decisions.md#d108)).
 - Si tras las dos no llega a 27 de 30, se agrega Haiku con `claude -p` ([D10](decisions.md#d10)).

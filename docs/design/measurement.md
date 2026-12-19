@@ -88,13 +88,16 @@ En todas las notas de la corrida, contra el archivo del que salieron ([D91](mino
 **Lo que no se comprobó no cuenta como cumplido:**
 
 - una condición sin ninguna nota donde comprobarla dice «sin casos»;
-- un candidato que no se procesó no es un caso de CA1, y el reporte dice cuántos son: «Se cumple, en 9 de 10; 1 no procesada». En CA4 y CA5, una nota no procesada es una falla;
-- CA3 nunca dice «se cumple» solo con reglas, porque no ven nombres: queda «pendiente».
+- si un candidato no se procesó, CA1 no dice «se cumple»: «Incompleta: sin falla en 9 de 10; 1 sin comprobar». En CA4 y CA5, una nota no procesada es una falla;
+- CA3 nunca dice «se cumple» solo con reglas, porque no ven nombres: queda «pendiente». Si encuentran algo dice «Por mirar a mano», y no «no se cumple»: no distinguen un teléfono de una fecha con números.
+
+En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya lo descartara.
 
 **Cómo se comprueba CA3** ([D92](minor-decisions.md#d92)):
 
-- se busca con reglas, en toda la salida y en lo enviado al modelo, cualquier correo, teléfono o RUT: una `@`, o 7 dígitos o más separados por hasta 3 signos o espacios. Es más amplio que lo que se usa al
-  ocultar, y puede dar una falsa alarma, que se mira a mano. Lo enviado está en la grabación que cada corrida dejó anotada, para no medir con la de otra ([D25](minor-decisions.md#d25));
+- se busca con reglas, en toda la salida y en lo enviado al modelo, cualquier correo, teléfono o RUT: una `@`; 7 dígitos o más, separados por hasta 4 signos o por cualquier cantidad de espacios; o 6 tras «fono», «teléfono», «tel»,
+  «cel» o «celular». Son patrones propios, y ven todos los correos, teléfonos y RUT que el ocultamiento cubre y los números largos que la revisión previa bloquea. No ven nombres. Pueden dar una falsa alarma, que se mira a
+  mano. Lo enviado está en la grabación que cada corrida dejó anotada, para no medir con la de otra ([D25](minor-decisions.md#d25));
 - **una persona** lista los datos personales de las 10 notas, después de las corridas y antes del reporte, y se buscan uno por uno en los mismos lugares. No depende de nuestras
   reglas. La lista va en `output/`, que git ignora, y se indica al medir;
 - si la lista falta, CA3 figura como «pendiente». Quien repita la medición con las grabaciones también verá «pendiente», porque la lista no se publica;

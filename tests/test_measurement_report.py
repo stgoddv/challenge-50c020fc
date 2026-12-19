@@ -49,6 +49,7 @@ from trial_screening.study import wording
 
 EXPECTED_REPORT = Path(__file__).parent / "expected-report.md"
 NOTE_ID = "NOTA-101"
+MARKDOWN = r"*8,4* _y_ <b> ![i](x) `c` \| ~~d~~ &lt;"
 
 
 def report_on(answers, *evaluations, texts=None, group=AnswerGroup.UNLABELED):
@@ -114,6 +115,42 @@ def test_d20_our_own_cases_have_no_minimums_but_no_wrong_discard():
     ]
 
 
+def report_on_30_notes(**wrong):
+    """Returns the report of 10 candidates and 20 others, where these go to review by error."""
+    expected = [CANDIDATE] * 10 + [NOT_CANDIDATE] * 20
+    answers = {f"NOTA-{number}": expect(each) for number, each in enumerate(expected, start=101)}
+    obtained = [
+        *([REVIEW] * wrong["candidates"] + [CANDIDATE] * (10 - wrong["candidates"])),
+        *([REVIEW] * wrong["others"] + [NOT_CANDIDATE] * (20 - wrong["others"])),
+    ]
+    return report_on(answers, *map(obtain, answers, obtained))
+
+
+@pytest.mark.parametrize(
+    ("candidates", "others", "correct", "detected"),
+    [
+        pytest.param(1, 2, "**27 de 30**", "9 de 10", id="both at the limit"),
+        pytest.param(1, 3, "**26 de 30, fuera del límite**", "9 de 10", id="one right less"),
+        pytest.param(
+            2, 1, "**27 de 30**", "**8 de 10, fuera del límite**", id="one candidate less"
+        ),
+    ],
+)
+def test_u1_and_u2_accept_the_minimum_and_nothing_below(candidates, others, correct, detected):
+    report = report_on_30_notes(candidates=candidates, others=others)
+    assert find_rows(report, "| **Resultados correctos**")[0].endswith(f"| {correct} |")
+    assert find_rows(report, "| Candidatos detectados")[0].endswith(f"| {detected} |")
+
+
+def test_ca1_and_u3_do_not_accept_a_single_discarded_patient():
+    answers = {NOTE_ID: expect(CANDIDATE), "NOTA-102": expect(REVIEW)}
+    kept = report_on(answers, obtain(NOTE_ID, CANDIDATE), obtain("NOTA-102", REVIEW))
+    discarded = report_on(answers, *(obtain(note_id, NOT_CANDIDATE) for note_id in answers))
+    for row in ("| Candidatos descartados", "| «Revisar» descartados"):
+        assert find_rows(kept, row)[0].endswith("| 0 de 1 |")
+        assert find_rows(discarded, row)[0].endswith("| **1 de 1, fuera del límite** |")
+
+
 # What was not checked is never shown as if it held.
 
 
@@ -121,7 +158,8 @@ def test_ca1_the_candidates_that_were_not_processed_are_told_apart():
     answers = {f"NOTA-{number}": expect(CANDIDATE) for number in range(101, 111)}
     evaluations = [obtain(note_id, CANDIDATE) for note_id in list(answers)[1:]]
     report = report_on(answers, *evaluations)
-    assert find_rows(report, "| CA1.")[0].endswith("| Se cumple, en 9 de 10; 1 no procesada |")
+    state = "| Incompleta: sin falla en 9 de 10; 1 sin comprobar |"
+    assert find_rows(report, "| CA1.")[0].endswith(state)
     assert find_rows(report, "| Candidatos descartados") == [
         "| Candidatos descartados por error | 0 (requisito) | 0 de 9; 1 no procesada |"
     ]
@@ -131,10 +169,17 @@ def test_ca1_the_candidates_that_were_not_processed_are_told_apart():
 def test_ca1_without_a_processed_candidate_there_are_no_cases():
     answers = {NOTE_ID: expect(CANDIDATE), "NOTA-102": expect(REVIEW, hba1c=UNKNOWN)}
     report = report_on(answers, obtain("NOTA-102", REVIEW, hba1c=UNKNOWN))
-    assert find_rows(report, "| CA1.")[0].endswith("| Sin casos; 1 no procesada |")
+    assert find_rows(report, "| CA1.")[0].endswith("| Sin casos; 1 sin comprobar |")
     assert find_rows(report, "| Candidatos descartados")[0].endswith(
         "| Sin casos; 1 no procesada |"
     )
+
+
+def test_ca1_a_discarded_candidate_weighs_more_than_one_not_processed():
+    answers = {NOTE_ID: expect(CANDIDATE), "NOTA-102": expect(CANDIDATE)}
+    report = report_on(answers, obtain(NOTE_ID, NOT_CANDIDATE, insulin=MET))
+    state = "| **No se cumple: NOTA-101**; 1 sin comprobar |"
+    assert find_rows(report, "| CA1.")[0].endswith(state)
 
 
 def test_a_condition_without_cases_does_not_hold():
@@ -192,10 +237,15 @@ def test_the_notes_without_an_expected_answer_are_declared():
             r"«a \| b c»",
             id="signs that would break the table",
         ),
+        pytest.param(
+            CriterionEvaluation(Criterion.HBA1C, Value.NOT_MET, (Quote(MARKDOWN, None),)),
+            r"«\*8,4\* \_y\_ \<b> \!\[i](x) \`c\` \\\| \~\~d\~\~ \&lt;»",
+            id="signs that Markdown would not show",
+        ),
     ],
 )
 def test_a_wrong_answer_shows_its_reason_and_its_quotes(evaluation, shown):
-    report = report_on_hba1c(evaluation, "HbA1c 8. HbA1c 11. a | b\r\nc")
+    report = report_on_hba1c(evaluation, "HbA1c 8. HbA1c 11. a | b\r\nc" + MARKDOWN)
     value = wording.VALUE_NAMES[evaluation.value]
     assert find_rows(report, "| HbA1c | cumple") == [f"| HbA1c | cumple | {value} | {shown} |"]
 
@@ -224,7 +274,8 @@ def test_ca3_a_quote_with_personal_data_is_not_copied():
     evaluation = CriterionEvaluation(Criterion.HBA1C, Value.NOT_MET, (Quote(text, None),))
     report = report_on_hba1c(evaluation, text)
     assert find_rows(report, "| CA2.")[0].endswith("| Se cumple, en 7 citas |")
-    assert find_rows(report, "| CA3.")[0].endswith("| **No se cumple: NOTA-101 (HbA1c)** |")
+    state = "| **Por mirar a mano, posible dato personal: NOTA-101 (HbA1c)** |"
+    assert find_rows(report, "| CA3.")[0].endswith(state)
     assert "| no cumple | cita no mostrada: posible dato personal |" in report
     assert "4321" not in report
 

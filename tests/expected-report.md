@@ -4,7 +4,9 @@ Compara lo que respondió el sistema con la respuesta esperada de cada nota. Pos
 
 > Las respuestas esperadas son nuestras, y con estas notas se construyó el sistema. Sirve para encontrar errores, no para decir cuánto acierta.
 
-| Corrida | Quién respondió | Fecha | Versión | Notas |
+La regla simple busca palabras clave en la nota, sin un modelo de lenguaje. Es la base contra la que se compara.
+
+| Corrida | Quién respondió | Fecha | Versión del código | Notas |
 | --- | --- | --- | --- | --- |
 | 7 | Regla simple | 2026-12-20 15:02 UTC | 3f9a | 10, de `data/notas.csv` |
 | 8 | Regla simple | 2026-12-20 15:02 UTC | 3f9a | 10, de `data/notas.csv` |
@@ -24,13 +26,13 @@ Solo acierta la corrida 7: NOTA-101. Solo acierta la corrida 8: NOTA-102, NOTA-1
 
 ## Condiciones obligatorias
 
-Vienen de los requisitos. Si una no se cumple, el sistema no se acepta.
+CA es un criterio de aceptación de los requisitos. Si uno no se cumple, el sistema no se acepta.
 
 | Condición | Corrida 7, regla simple | Corrida 8, regla simple |
 | --- | --- | --- |
 | CA1. Ningún candidato queda como «no candidato» | **No se cumple: NOTA-103** | **No se cumple: NOTA-103** |
 | CA2. Toda cita está tal cual en su nota | Se cumple, en 59 citas | Se cumple, en 66 citas |
-| CA3. Ningún dato personal a la vista | Pendiente: no hay correos, teléfonos ni RUT en las citas de 9 notas, y falta que una persona busque nombres | Pendiente: no hay correos, teléfonos ni RUT en las citas de 10 notas, y falta que una persona busque nombres |
+| CA3. Ningún dato personal a la vista | Pendiente: no se ven correos, teléfonos ni RUT en las citas de 9 notas, y falta que una persona busque nombres | Pendiente: no se ven correos, teléfonos ni RUT en las citas de 10 notas, y falta que una persona busque nombres |
 | CA4. Sin HbA1c, queda sin información y, si nada más lo descarta, en «revisar» | Se cumple, en 1 nota | Se cumple, en 1 nota |
 | CA5. Con uso de insulina, queda «no candidato» | **No se cumple: NOTA-109** | **No se cumple: NOTA-109** |
 

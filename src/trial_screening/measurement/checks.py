@@ -6,9 +6,12 @@ from dataclasses import dataclass
 
 from trial_screening.domain import Criterion, Quote, Run
 
-# Wider than the patterns that hide and review: it also joins digits across a comma or a line break.
-# A false alarm is looked at by a person, and a missed phone would go unnoticed.
-SEVEN_DIGITS = re.compile(r"\d(?:\W{0,3}\d){6,}")
+# Between them they see every phone and RUT that hiding covers, and every long number that the
+# review blocks. They are wide on purpose: a person looks at a false alarm, and nobody at a miss.
+LONG_NUMBER = re.compile(r"\d(?:(?:\s+|\W{0,4})\d){6,}")
+LABELED_PHONE = re.compile(
+    r"\b(?:fonos?|tel[eé]fonos?|tel|cel|celular)\W*\d(?:\W{0,4}\d){5,}", re.IGNORECASE
+)
 
 
 @dataclass(frozen=True)
@@ -45,8 +48,11 @@ def _is_literal(quote: Quote, text: str) -> bool:
 
 
 def _shows_data(quote: Quote) -> bool:
-    """Tells whether any part of a quote has an at sign or as many digits as a phone."""
-    return any("@" in part or SEVEN_DIGITS.search(part) for part in _get_parts(quote))
+    """Tells whether any part of a quote has an at sign or what looks like a phone or a RUT."""
+    return any(
+        "@" in part or LONG_NUMBER.search(part) or LABELED_PHONE.search(part)
+        for part in _get_parts(quote)
+    )
 
 
 def _get_parts(quote: Quote) -> tuple[str, ...]:

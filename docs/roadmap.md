@@ -58,10 +58,10 @@ El README se escribe a medida que se avanza. Si algo cambia lo diseñado, se aju
 Al cerrar el paso 5 se corren las 30 notas sin etiqueta y los casos de ajuste. La meta es la de la medición oficial: 27 de 30 resultados correctos, 9 de 10 candidatos detectados y ningún paciente descartado por error.
 
 - Una **ronda** es mirar los errores, corregir y correr todo otra vez. Son dos ([D108](design/minor-decisions.md#d108)).
-- Si tras las dos no llega a 27 de 30, se agrega Haiku con `claude -p` ([D10](decisions.md#d10)).
+- Si tras las dos no llega a 27 de 30, se prueba Haiku como modelo principal ([D10](decisions.md#d10)).
 - Si queda un descarte falso, la forma de escribir que lo causa pasa a «revisar», que es lo que pide R5.
 
-**Qué dio.** El 2026-12-19, con las primeras instrucciones y sin cambiar nada. No se usó ninguna de las dos rondas, y Haiku no hizo falta.
+**Qué dio.** El 2026-12-19, con las primeras instrucciones y sin cambiar nada. No se usó ninguna de las dos rondas, y Haiku no hizo falta para llegar a la meta: se agregó después, como una [opción](decisions.md#d10) para quien no puede correr el modelo local. Con Claude no se han corrido estas notas.
 
 | | 30 notas sin etiqueta | 14 casos de ajuste |
 |---|---|---|

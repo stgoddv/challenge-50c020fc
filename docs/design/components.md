@@ -12,7 +12,7 @@ Las partes del código, qué hace cada una y quién puede usar a quién. Los dia
 | | Avisos | `alerts` | [Redacta avisos](alerts.md) y registra la respuesta del médico |
 | | Consultas | `queries` | [Muestra lo guardado](queries.md) |
 | | Medición | `measurement` | [Compara corridas](measurement.md) con las respuestas esperadas y comprueba las condiciones |
-| Obtener los datos de la nota | Asistente | `assistant` | Extrae los datos con el modelo, graba las respuestas y las [verifica](verification.md). Incluye el cliente del modelo |
+| Obtener los datos de la nota | Asistente | `assistant` | Extrae los datos con el modelo, graba las respuestas y las [verifica](verification.md). Incluye los clientes de los dos modelos |
 | | Regla simple | `keyword_rule` | Los obtiene con palabras clave, para comparar |
 | Compartidos | Lectura y citas | `notes` | Lee notas, las divide en frases, busca citas en ellas e interpreta números y fechas |
 | | Privacidad | `privacy` | Oculta datos personales, y autoriza o bloquea un texto |
@@ -132,7 +132,7 @@ formato de las marcas, y nada más, para no mostrar una frase que traiga una. Ad
 - la Regla simple no usa la verificación del Asistente;
 - solo Medición lee las respuestas esperadas. Al evaluar se leen solo los códigos de nota del archivo oficial;
 - solo los Comandos usan Medición, y Medición no usa lo que comprueba: ni Privacidad, ni la búsqueda de citas, ni la Regla simple, ni Elegibilidad;
-- solo el cliente del modelo usa la red, y no sale del equipo;
+- solo los clientes de los modelos pueden sacar una nota del programa. El local no sale del equipo; el de Claude sí, y se usa solo si alguien lo pide;
 - la revisión previa al envío no usa los patrones ni las listas del paso que oculta: comparten solo el formato de las marcas, el tipo del texto ocultado y la función que quita mayúsculas y tildes.
 
 ## Garantías que da la estructura
@@ -141,8 +141,8 @@ Python no impide todo. La última columna dice qué pasa de verdad si alguien se
 
 | Garantía | Origen | Cómo se asegura | Si alguien se equivoca |
 |---|---|---|---|
-| El modelo no recibe un texto sin revisar | R6 | El cliente recibe un texto autorizado, un tipo propio que solo crea Privacidad. Los nombres ocultados van aparte | Pasar texto común, o la nota entera, falla al ejecutar |
-| La nota no sale del equipo | R6 | El cliente llama a una dirección fija del propio equipo, sin proxy ni redirecciones ([D127](minor-decisions.md#d127)) | Lo detecta una prueba, con otro servidor que no debe recibir nada |
+| Ningún modelo recibe un texto sin revisar | R6 | Cada cliente recibe un texto autorizado, un tipo propio que solo crea Privacidad. Los nombres ocultados van aparte | Pasar texto común, o la nota entera, falla al ejecutar |
+| La nota no sale del equipo, salvo que se pida Claude | R6 | El cliente local llama a una dirección fija del propio equipo, sin proxy ni redirecciones ([D127](minor-decisions.md#d127)). Claude no es el valor por defecto ([D140](minor-decisions.md#d140)) | Lo detecta una prueba, con otro servidor que no debe recibir nada. Otra comprueba que sin `--model` no se llame a ningún modelo |
 | Repetir una corrida da lo mismo | RNF5 | Hay un solo camino para evaluar, que lee la grabación ([D125](minor-decisions.md#d125)) | Si la grabación es de otras instrucciones o de otro texto, o le falta una nota, la corrida se detiene |
 | Toda cita guardada es literal y sin marcas | R3, CA2 | Una sola comprobación, común al Asistente y la Regla simple | El criterio queda «no verificado» ([D55](minor-decisions.md#d55)), y Medición lo vuelve a comprobar con otro código |
 | Una falla no se vuelve «no candidato» | R5 | «No procesada» es otro tipo y otra tabla, sin campo de resultado. La evaluación exige los 7 criterios | Falla al ejecutar |
@@ -158,24 +158,24 @@ Python no impide todo. La última columna dice qué pasa de verdad si alguien se
 **Al construir,** un descuido fácil: las librerías de validación y de línea de comandos repiten por defecto el valor recibido en sus errores, y hay que desactivarlo. Además, una prueba recorre los 7 criterios y
 falla si a uno le falta su entrada en alguna tabla.
 
-## El cliente del modelo
+## Los clientes de los modelos
 
-Una función, `ask_ollama`: recibe el texto autorizado y devuelve la respuesta y sus tokens. Está en un archivo propio con otras dos, que dicen qué modelo responde y qué huella tiene lo que se le pide. Otro canal sería otro
-archivo con las mismas tres ([D24](minor-decisions.md#d24)), y en las pruebas se pasa una función inventada. El comando se la entrega a Evaluación.
+Hay dos, `ollama` y `claude`, cada uno en su archivo y con tres funciones: una pregunta, que recibe el texto autorizado y devuelve la respuesta y sus tokens, y las otras dicen qué modelo responde y qué huella tiene lo que se le
+pide ([D24](minor-decisions.md#d24)). El comando elige uno con `--model` ([D140](minor-decisions.md#d140)) y se lo entrega a Evaluación. En las pruebas se pasa una función inventada.
 
-- **Dentro de ese archivo:** cómo se llama, los parámetros, el nombre del modelo, cómo se leen los tokens y la traducción de sus errores.
-- **Fuera, igual para todos:** el formato de la respuesta y su validación, los reintentos, la verificación y qué hacer si falla.
-- **Antes de preguntar** se comprueba que el modelo esté instalado. Así no queda una corrida con todas las notas sin procesar.
-- **Si se agrega `claude -p`,** qué apagar y en qué se diferencia de una API está en [pruebas de acceso](../research/model-access-tests.md).
+- **Dentro de cada archivo:** cómo se llama, los parámetros, el nombre del modelo, cómo se leen los tokens y la traducción de sus errores.
+- **Igual para los dos:** las instrucciones, que el de Claude toma del local; el formato de la respuesta y su validación, los reintentos, la verificación y qué hacer si falla.
+- **Antes de preguntar** se comprueba que el modelo esté instalado o, con Claude, que haya una sesión de suscripción ([D143](minor-decisions.md#d143)). Así no queda una corrida con todas las notas sin procesar.
+- **Qué se aísla en Claude** está en [D142](minor-decisions.md#d142). Qué no se puede, en los [límites](../design.md#límites-conocidos) y en las [pruebas de acceso](../research/model-access-tests.md#claude--p-dentro-del-sistema).
 
 ## La grabación
 
 Una corrida con el modelo tiene dos partes: preguntar y grabar, y después evaluar leyendo ese archivo. Repetirla es saltarse la primera ([D125](minor-decisions.md#d125)).
 
-- **Dónde:** un archivo JSON nuevo por corrida en `data/recorded/`, con su fecha y hora UTC como nombre. Nunca reemplaza otro. Git lo ignora hasta revisarlo ([D26](minor-decisions.md#d26)). Las notas etiquetadas se graban recién en la primera
+- **Dónde:** un archivo JSON nuevo por corrida en `data/recorded/`, con su fecha y hora UTC como nombre. Nunca reemplaza otro. Git lo ignora hasta revisarlo ([D26](minor-decisions.md#d26)). Una publicada tiene un nombre fijo, `ollama.json` o `claude.json` ([D141](minor-decisions.md#d141)). Las notas etiquetadas se graban recién en la primera
   medición.
-- **Qué trae:** el modelo, la huella de lo que se le pide y, por nota, el texto enviado, la respuesta tal como llegó o el motivo de la falla, y los tokens y el tiempo de todos los intentos ([D25](minor-decisions.md#d25)).
-- **Qué no trae:** las instrucciones, que están en git; las notas bloqueadas, que no se envían; ni los intentos que fallaron antes de una respuesta.
+- **Qué trae,** igual para los dos modelos: cuál respondió, la huella de lo que se le pide y, por nota, el texto enviado, la respuesta o el motivo de la falla, y los tokens y el tiempo de todos los intentos ([D25](minor-decisions.md#d25)).
+- **Qué no trae:** nada de la cuenta ni de la sesión de Claude; las instrucciones, que están en git; las notas bloqueadas, que no se envían; ni los intentos que fallaron antes de una respuesta.
 - **Retirar una nota,** si en lo enviado aparece un dato personal: una persona deja en ella `"sent_text": null`, `"answer": null` y `"failure": "possible_personal_data"`. Los tres van juntos: si queda alguno sin cambiar, el archivo no se
   puede usar (`unreadable_recording`). Con el texto todavía ahí, se publicaría el dato.
 - **Cuándo no sirve:** si cambiaron las instrucciones, el formato, los parámetros o el texto de la nota, o si falta una. Sí sirve para evaluar solo una parte de sus notas.

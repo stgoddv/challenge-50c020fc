@@ -1,6 +1,6 @@
 # Dos formas de usar un modelo sin pagar por llamada
 
-Prueba del 2026-12-18. Seis llamadas con notas inventadas, tres por canal: cinco extraen datos y una de `claude -p` solo mira qué contexto agrega. Además, la lectura de la documentación oficial. Comprueba que funciona y cuánto tarda; **no mide calidad.**
+Prueba del 2026-12-18. Seis llamadas con notas inventadas, tres por canal: cinco extraen datos y una de `claude -p` solo mira qué contexto agrega. Además, la lectura de la documentación oficial. Comprueba que funciona y cuánto tarda; **no mide calidad.** Después se agregó una prueba de cada camino ya dentro del sistema: [`gemma`](#con-las-instrucciones-definitivas) y [Claude](#claude--p-dentro-del-sistema).
 
 ## Pregunta
 
@@ -46,6 +46,34 @@ claude -p --safe-mode --model haiku --tools "" --system-prompt-file <instruccion
 
 `haiku` es un alias. En el sistema va el nombre completo del modelo, para que no cambie entre dos corridas.
 
+### `claude -p` dentro del sistema
+
+Prueba del 2026-12-19, con las mismas instrucciones y el mismo formato que `gemma`, y Claude Code 2.1.299. Nueve llamadas con notas inventadas: siete piden los datos, una de ellas sin aislar y otra con Sonnet, y dos piden un
+formato imposible.
+
+| Punto | Resultado |
+|---|---|
+| Forma | Las siete respuestas cumplen el esquema |
+| Tiempo | 3,9 a 5,6 s por nota, de punta a punta. Sonnet, 5,5 s en su única llamada |
+| Tokens | 3.525 a 3.583 de entrada y 525 a 946 de salida, con el razonamiento incluido. `gemma` usa unos 1.150 de entrada para lo mismo, pero cuenta los tokens de otra forma: no se sabe cuánto es contexto de Claude Code |
+| Costo equivalente | Entre US$0,0006 y US$0,0011 por nota, según la herramienta. Con la suscripción no se cobra: gasta cupo |
+| Repetición | La misma nota dos veces: respuesta idéntica, letra por letra, pero con 308 y 401 tokens de razonamiento. Son solo dos llamadas, y nada asegura que sea siempre así |
+| Aislamiento | Con una orden absurda en un `CLAUDE.md`, en la carpeta donde corre y en la de arriba, la respuesta no cambió. **Sin aislar, la misma orden sí la cambió:** la edad vino como «BANANA AZUL» |
+| Qué queda cargado | Ningún servidor, y una sola herramienta, la que entrega la respuesta. Sí aparecen dos plugins y 17 skills que vienen con Claude Code; apagar esas skills no cambió los tokens |
+| Clave de API en el entorno | Con una inventada, la llamada funcionó igual: no se usó |
+| Sesión | No quedó ninguna carpeta de sesión. Si Claude Code anota algo en su propia configuración no se revisó, porque ahí están los datos de la cuenta |
+| Formato imposible | Una vez informó que se acabaron los intentos, y entonces no dice qué modelo fue. La otra respondió solo con texto. Las dos cuentan como respuesta inválida ([D144](../design/minor-decisions.md#d144)) |
+
+El comando quedó con estas opciones, además de `--model` y `--json-schema`:
+
+```
+claude --print --safe-mode --restricted --strict-mcp-config --no-session-persistence --tools "" --effort medium \
+  --output-format json --system-prompt-file instructions.md
+```
+
+`--restricted` se agregó porque `--safe-mode` deja vigentes los ajustes del usuario, que pueden traer variables o un programa que entrega una clave
+([opciones](https://code.claude.com/docs/en/cli-reference)). Pide la versión 2.1.248 o superior.
+
 ## `gemma4:e4b` en el equipo propio
 
 Ollama 0.40.21, GPU NVIDIA RTX 3060 de portátil con 6 GB y 32 GB de RAM. Temperatura 0, sin razonamiento, contexto de 4.096 y el esquema también dentro de las instrucciones.
@@ -87,10 +115,10 @@ Seis notas prueban la forma, no el acierto. Y esas seis ya no son nuevas para es
 
 ## Qué decidimos
 
-- Se parte solo con `gemma4:e4b`. `claude -p` se agrega si no alcanza ([D10](../decisions.md#d10)).
-- `claude -p` sería para ajustar y medir en el equipo propio. Para usuarios iría Bedrock.
-- Si se agrega, su adaptador quita `ANTHROPIC_API_KEY` del entorno, porque con ella cobraría por API; apaga los reintentos (`MAX_STRUCTURED_OUTPUT_RETRIES=1` y `CLAUDE_CODE_MAX_RETRIES`), la segunda llamada
-  (`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`) y las actualizaciones (`DISABLE_AUTOUPDATER=1`); manda la nota por la entrada estándar, y suma los tokens de caché, que llegan aparte.
+- El modelo principal es `gemma4:e4b`. Se partió solo con él, y `claude -p` se agregó como una opción para quien no puede correrlo ([D10](../decisions.md#d10)).
+- `claude -p` es para uso individual, en el equipo propio. Para un producto iría Bedrock.
+- Su cliente quita del entorno las claves y todo lo que cambie quién responde ([D143](../design/minor-decisions.md#d143)); apaga los reintentos (`MAX_STRUCTURED_OUTPUT_RETRIES=1` y `CLAUDE_CODE_MAX_RETRIES=0`), y la segunda llamada y las
+  actualizaciones (`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`); manda la nota por la entrada estándar, y suma los tokens de caché, que llegan aparte.
 - Si el modelo dice que el dato no está, se ignora lo demás ([D34](../design/minor-decisions.md#d34)).
 - Se fijó un contexto de 8.192 para `gemma`, mayor que el de la prueba ([D33](../design/minor-decisions.md#d33)).
 
@@ -98,5 +126,5 @@ Seis notas prueban la forma, no el acierto. Y esas seis ya no son nuevas para es
 
 - Seis llamadas prueban que el camino existe, no que los modelos acierten.
 - Los tiempos son de este equipo. Los de `claude -p`, con una nota mucho más corta que las reales.
-- Que el contexto agregado no altere las respuestas no se comprobó.
-- Que `--safe-mode` no cargue archivos locales se deduce del conteo de tokens.
+- Que el contexto que agrega Claude Code no altere las respuestas no se comprobó.
+- Que no se carguen las instrucciones de quien lo corre se comprobó con una sola orden, en un equipo y en una versión de Claude Code.

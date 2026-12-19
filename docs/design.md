@@ -27,7 +27,7 @@ flowchart LR
     REPORTS["<b>Reportes</b><br/>[Archivos]<br/>Uno por medición oficial"]
     NOTES["<b>Notas clínicas</b><br/>[CSV]<br/>Simula la ficha clínica"]
     ANSWERS["<b>Respuestas esperadas</b><br/>[CSV y TOML]<br/>Las oficiales y las nuestras"]
-    MODEL["<b>Modelo de lenguaje</b><br/>[Ollama o grabación]<br/>Extrae los datos de la nota"]
+    MODEL["<b>Modelo de lenguaje</b><br/>[Grabación, Ollama o Claude]<br/>Extrae los datos de la nota"]
 
     DOCTOR -->|"lee sus avisos<br/>y responde"| APP
     TEAM -->|"evalúa, mide y ve<br/>qué datos faltan"| APP
@@ -111,7 +111,7 @@ Una base SQLite con 7 tablas: corridas, evaluaciones, criterios, citas, notas no
 
 | Por dónde podría salir un dato personal | Qué lo impide |
 |---|---|
-| Lo que se envía al modelo | Se oculta en el propio equipo, y una segunda revisión con otras reglas autoriza o bloquea ([D7](decisions.md#d7), [D8](decisions.md#d8)). El modelo corre en el mismo equipo, en una dirección fija ([D127](design/minor-decisions.md#d127)) |
+| Lo que se envía al modelo | Se oculta en el propio equipo, y una segunda revisión con otras reglas autoriza o bloquea ([D7](decisions.md#d7), [D8](decisions.md#d8)). El modelo local corre en el mismo equipo, en una dirección fija ([D127](design/minor-decisions.md#d127)). Con Claude, el texto ya oculto sale a un proveedor, solo si se pide y con un aviso antes ([D142](design/minor-decisions.md#d142)) |
 | Las citas guardadas y los avisos | No se acepta una cita con una marca, y la misma revisión las comprueba antes de guardar |
 | La base de datos | No guarda la nota. Guarda frases citadas, ya revisadas |
 | Los mensajes de error | Usan un código fijo y nunca repiten lo recibido ([D69](design/minor-decisions.md#d69)) |
@@ -131,7 +131,8 @@ acceso, así que quién pregunta se declara y se da por cierto.
 | El modelo no responde, o responde con un formato inválido | Hasta dos reintentos ([D40](design/minor-decisions.md#d40)). Si persiste, «no procesada» |
 | El modelo entrega un dato que la nota no respalda | El criterio queda sin información, y el paciente, en «revisar», salvo que otro criterio lo descarte |
 | Un aviso no se puede generar | No se guarda a medias, y los demás siguen |
-| El modelo no está instalado o no corre | El comando se detiene antes de preguntar |
+| El modelo no está instalado o no corre, o Claude no tiene la sesión de una suscripción | El comando se detiene antes de preguntar, y dice qué falta |
+| No hay una grabación publicada, o no trae una nota pedida | El comando se detiene, y dice cómo preguntarle a un modelo ([D141](design/minor-decisions.md#d141)) |
 | La corrida se corta, o la base falla | No queda nada de ella, y se corre otra vez ([D122](design/minor-decisions.md#d122)). Si el modelo ya había respondido todo, se repite desde la grabación ([D125](design/minor-decisions.md#d125)) |
 
 ## Límites conocidos
@@ -144,6 +145,10 @@ Los del método, que no se resuelven programando más. Lo que sí falta corregir
 | Que la cita respalde el dato lo deciden dos lectores, y pueden equivocarse igual | Toda cita es literal (R3, CA2) | Se mide, y ante la duda, «revisar». Está escrito [qué queda abierto](design/verification.md#qué-queda-abierto) |
 | Una nota clara queda en «revisar» si usa una forma que el código no lee, como «DM2» o «hace 5 años» | No se descarta a nadie por eso | Es un resultado declarado. Se amplía solo si un caso lo pide ([posibles reglas](roadmap.md#posibles-reglas-si-aparecen-casos)) |
 | Un nombre puede no detectarse si es poco común o también es una palabra, cuando va suelto y sin etiqueta, o en minúsculas | Correos, teléfonos y RUT en los formatos cubiertos, y todo lo que sigue a «Datos de contacto:» | Se declaran los formatos cubiertos y se informa lo que escapa en las pruebas |
+| Con Claude, la nota sale a un proveedor, que la guarda según la cuenta: [30 días, o 5 años si su dueño permite usar sus datos para mejorar los modelos](https://code.claude.com/docs/en/data-usage) | Sale ya oculta, y solo si se pide con `--model claude` (R6) | Vale porque las notas son ficticias ([S18](assumptions.md#s18)). Con el modelo local o una grabación no sale nada |
+| Claude Code agrega contexto propio a cada pregunta, y no dice cuál. En un equipo administrado siguen rigiendo los ajustes de la organización | No entra nada de quien lo corre: ni sus instrucciones, ni su memoria, ni sus herramientas ([D142](design/minor-decisions.md#d142)) | Se declara. Puede cambiar con una versión nueva de Claude Code, y la huella de la grabación no lo nota |
+| La respuesta de Claude no se puede fijar: no hay temperatura ni semilla, y su razonamiento no se apaga | Una grabación da siempre lo mismo (RNF5) | Para comparar corridas se usa la grabación. Con el modelo local, la misma pregunta dio siempre la misma respuesta |
+| La opción de Claude es para uso individual, con la suscripción de cada uno | Nadie usa la cuenta de otro, y no se cobra por llamada ([D143](design/minor-decisions.md#d143)) | Las [condiciones](https://code.claude.com/docs/en/legal-and-compliance) piden una clave de API o un proveedor de nube para un producto que usan otros: es camino a producción |
 | Solo se ocultan los cuatro tipos de dato que nombra R6 | Nombres de cualquier persona, teléfonos, correos y RUT | En las 30 notas sin etiqueta no aparecen otros ([S19](assumptions.md#s19)) |
 | Una marca de insulina sin la palabra «insulina», como «Lantus», puede dar un candidato falso si el modelo no la reconoce ([T4](process/technical-debt.md#t4)) | Un uso escrito con esa palabra excluye, con su frase (CA5), salvo que un «sin» o un «no» de otra cosa vaya antes en el mismo tramo | CA5 se mide en todas las notas que correspondan y en los casos propios |
 | Un descarte no lo revisa nadie, salvo que el médico abra el detalle | «Mis avisos» dice cuántos hubo, y sus códigos | En un uso real, una persona revisaría una muestra ([S17](assumptions.md#s17)) |

@@ -12,7 +12,7 @@ Las partes del código, qué hace cada una y quién puede usar a quién. Los dia
 | | Avisos | `alerts` | [Redacta avisos](alerts.md) y registra la respuesta del médico |
 | | Consultas | `queries` | [Muestra lo guardado](queries.md) |
 | | Medición | `measurement` | [Compara corridas](measurement.md) con las respuestas esperadas y comprueba las condiciones |
-| Obtener los datos de la nota | Asistente | `assistant` | Extrae los datos con el modelo y los [verifica](verification.md). Incluye el cliente del modelo |
+| Obtener los datos de la nota | Asistente | `assistant` | Extrae los datos con el modelo, graba las respuestas y las [verifica](verification.md). Incluye el cliente del modelo |
 | | Regla simple | `keyword_rule` | Los obtiene con palabras clave, para comparar |
 | Compartidos | Lectura y citas | `notes` | Lee notas, las divide en frases, busca citas en ellas e interpreta números y fechas |
 | | Privacidad | `privacy` | Oculta datos personales, y autoriza o bloquea un texto |
@@ -132,7 +132,7 @@ formato de las marcas, y nada más, para no mostrar una frase que traiga una. Ad
 - la Regla simple no usa la verificación del Asistente;
 - solo Medición lee las respuestas esperadas. Al evaluar se leen solo los códigos de nota del archivo oficial;
 - solo los Comandos usan Medición, y Medición no usa lo que comprueba: ni Privacidad, ni la búsqueda de citas, ni la Regla simple, ni Elegibilidad;
-- solo el cliente del modelo sale a la red;
+- solo el cliente del modelo usa la red, y no sale del equipo;
 - la revisión previa al envío no usa los patrones ni las listas del paso que oculta: comparten solo el formato de las marcas, el tipo del texto ocultado y la función que quita mayúsculas y tildes.
 
 ## Garantías que da la estructura
@@ -141,7 +141,9 @@ Python no impide todo. La última columna dice qué pasa de verdad si alguien se
 
 | Garantía | Origen | Cómo se asegura | Si alguien se equivoca |
 |---|---|---|---|
-| El modelo no recibe un texto sin revisar | R6 | El cliente recibe un texto autorizado, un tipo propio que solo crea Privacidad. Los nombres ocultados van aparte | Pasar texto común falla al ejecutar |
+| El modelo no recibe un texto sin revisar | R6 | El cliente recibe un texto autorizado, un tipo propio que solo crea Privacidad. Los nombres ocultados van aparte | Pasar texto común, o la nota entera, falla al ejecutar |
+| La nota no sale del equipo | R6 | El cliente llama a una dirección fija del propio equipo, sin proxy ni redirecciones ([D127](minor-decisions.md#d127)) | Lo detecta una prueba, con otro servidor que no debe recibir nada |
+| Repetir una corrida da lo mismo | RNF5 | Hay un solo camino para evaluar, que lee la grabación ([D125](minor-decisions.md#d125)) | Si la grabación es de otras instrucciones o de otro texto, o le falta una nota, la corrida se detiene |
 | Toda cita guardada es literal y sin marcas | R3, CA2 | Una sola comprobación, común al Asistente y la Regla simple | El criterio queda «no verificado» ([D55](minor-decisions.md#d55)), y Medición lo vuelve a comprobar con otro código |
 | Una falla no se vuelve «no candidato» | R5 | «No procesada» es otro tipo y otra tabla, sin campo de resultado. La evaluación exige los 7 criterios | Falla al ejecutar |
 | Ninguna nota se pierde | Nuestro | Cada nota da una evaluación o una «no procesada», y las filas apartadas se suman | Lo detecta una prueba |
@@ -158,20 +160,23 @@ falla si a uno le falta su entrada en alguna tabla.
 
 ## El cliente del modelo
 
-Una interfaz, `ModelClient`: recibe las instrucciones, el texto autorizado y el formato, y devuelve la respuesta, los tokens y el tiempo. Cada canal tiene su propia clase
-([D24](minor-decisions.md#d24)).
+Una función, `ask_ollama`: recibe el texto autorizado y devuelve la respuesta y sus tokens. Está en un archivo propio con otras dos, que dicen qué modelo responde y qué huella tiene lo que se le pide. Otro canal sería otro
+archivo con las mismas tres ([D24](minor-decisions.md#d24)), y en las pruebas se pasa una función inventada. El comando se la entrega a Evaluación.
 
-| Adaptador | Para qué |
-|---|---|
-| Ollama | El modelo local ([D10](../decisions.md#d10)) |
-| Grabación | Repite respuestas reales guardadas ([D11](../decisions.md#d11), [D25](minor-decisions.md#d25)) |
-| Respuestas inventadas | Solo en las pruebas, para simular fallas |
-
-- **Dentro de cada clase:** cómo se llama, cómo se pide el formato, el nombre del modelo, cómo se leen los tokens y la traducción de sus errores.
-- **Fuera, igual para todas:** instrucciones con el esquema, validación, verificación, reintentos y qué hacer si falla.
+- **Dentro de ese archivo:** cómo se llama, los parámetros, el nombre del modelo, cómo se leen los tokens y la traducción de sus errores.
+- **Fuera, igual para todos:** el formato de la respuesta y su validación, los reintentos, la verificación y qué hacer si falla.
+- **Antes de preguntar** se comprueba que el modelo esté instalado. Así no queda una corrida con todas las notas sin procesar.
 - **Si se agrega `claude -p`,** qué apagar y en qué se diferencia de una API está en [pruebas de acceso](../research/model-access-tests.md).
-- **Grabar:** cada corrida con el modelo deja un archivo en `data/recorded/`, con lo enviado y el desenlace de cada nota ([D25](minor-decisions.md#d25)). Git lo ignora hasta revisarlo ([D26](minor-decisions.md#d26)). Las
-  notas etiquetadas se graban recién en la primera medición.
+
+## La grabación
+
+Una corrida con el modelo tiene dos partes: preguntar y grabar, y después evaluar leyendo ese archivo. Repetirla es saltarse la primera ([D125](minor-decisions.md#d125)).
+
+- **Dónde:** un archivo JSON nuevo por corrida en `data/recorded/`, con su fecha y hora UTC como nombre. Nunca reemplaza otro. Git lo ignora hasta revisarlo ([D26](minor-decisions.md#d26)). Las notas etiquetadas se graban recién en la primera
+  medición.
+- **Qué trae:** el modelo, la huella de lo que se le pide y, por nota, el texto enviado, la respuesta tal como llegó o el motivo de la falla, y los tokens y el tiempo de todos los intentos ([D25](minor-decisions.md#d25)).
+- **Qué no trae:** las instrucciones, que están en git; las notas bloqueadas, que no se envían; ni los intentos que fallaron antes de una respuesta.
+- **Cuándo no sirve:** si cambiaron las instrucciones, el formato, los parámetros o el texto de la nota, o si falta una. Sí sirve para evaluar solo una parte de sus notas.
 
 ## Por dónde entra el usuario
 

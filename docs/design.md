@@ -2,7 +2,7 @@
 
 Cómo funciona el asistente, en pocas páginas. Cada sección enlaza al documento con el detalle.
 
-**Estado:** diseño aprobado. Está programado el recorrido completo con la regla simple: leer, ocultar, obtener los datos, evaluar, decidir, guardar y medir. La verificación de las respuestas del modelo está programada, pero el comando todavía no la usa. Faltan el modelo, los avisos y las consultas.
+**Estado:** diseño aprobado. Está programado el recorrido completo, con el asistente y con la regla simple: leer, ocultar, obtener los datos, evaluar, decidir, guardar y medir. Faltan ajustar el modelo, los avisos y las consultas.
 
 ## La idea
 
@@ -97,8 +97,8 @@ La regla simple recorre el mismo camino y reemplaza solo la extracción y la ver
 
 ## Las partes del código
 
-Trece componentes: los comandos, uno por flujo, dos formas de obtener los datos (el asistente y la regla simple), cuatro compartidos y dos de base. Solo hay dos interfaces, donde algo se reemplaza de
-verdad: cómo se obtienen los datos y el cliente del modelo ([D11](decisions.md#d11)). Los diagramas, las reglas de dependencia y las garantías están en [components.md](design/components.md).
+Trece componentes: los comandos, uno por flujo, dos formas de obtener los datos (el asistente y la regla simple), cuatro compartidos y dos de base. Solo dos piezas se reemplazan de
+verdad: cómo se obtienen los datos y la función que pregunta al modelo ([D11](decisions.md#d11)). Los diagramas, las reglas de dependencia y las garantías están en [components.md](design/components.md).
 
 ## Qué se guarda
 
@@ -109,7 +109,7 @@ Una base SQLite con 7 tablas: corridas, evaluaciones, criterios, citas, notas no
 
 | Por dónde podría salir un dato personal | Qué lo impide |
 |---|---|
-| Lo que se envía al modelo | Se oculta en el propio equipo, y una segunda revisión con otras reglas autoriza o bloquea ([D7](decisions.md#d7), [D8](decisions.md#d8)) |
+| Lo que se envía al modelo | Se oculta en el propio equipo, y una segunda revisión con otras reglas autoriza o bloquea ([D7](decisions.md#d7), [D8](decisions.md#d8)). El modelo corre en el mismo equipo, en una dirección fija ([D127](design/minor-decisions.md#d127)) |
 | Las citas guardadas y los avisos | No se acepta una cita con una marca, y la misma revisión las comprueba antes de guardar |
 | La base de datos | No guarda la nota. Guarda frases citadas, ya revisadas |
 | Los mensajes de error | Usan un código fijo y nunca repiten lo recibido ([D69](design/minor-decisions.md#d69)) |
@@ -129,7 +129,8 @@ acceso, así que quién pregunta se declara y se da por cierto.
 | El modelo no responde, o responde con un formato inválido | Hasta dos reintentos ([D40](design/minor-decisions.md#d40)). Si persiste, «no procesada» |
 | El modelo entrega un dato que la nota no respalda | El criterio queda sin información, y el paciente, en «revisar», salvo que otro criterio lo descarte |
 | Un aviso no se puede generar | No se guarda a medias, y los demás siguen |
-| La corrida se corta | No queda nada de ella, y se corre otra vez ([D122](design/minor-decisions.md#d122)) |
+| El modelo no está instalado o no corre | El comando se detiene antes de preguntar |
+| La corrida se corta, o la base falla | No queda nada de ella, y se corre otra vez ([D122](design/minor-decisions.md#d122)). Si el modelo ya había respondido todo, se repite desde la grabación ([D125](design/minor-decisions.md#d125)) |
 
 ## Límites conocidos
 

@@ -11,7 +11,7 @@ Primero el recorrido completo con la regla simple, después el modelo, y la medi
 | 4 | [Mejoras opcionales](#4-mejoras-opcionales) | No hay fin: se toman por relevancia |
 | 5 | [Camino a producción](#5-camino-a-producción) | Solo se describe |
 
-**Estado:** etapa 0 terminada, y programadas las reglas que evalúan y deciden, y los pasos 1 a 3 del MVP. Del paso 5 está la verificación, probada con respuestas escritas a mano: el comando todavía no la usa, porque falta el modelo. Va antes que él para que nunca se acepte una respuesta sin comprobarla.
+**Estado:** etapa 0 terminada, y programadas las reglas que evalúan y deciden, y los pasos 1 a 3 del MVP. Del paso 4 falta que el reporte informe el tiempo y busque datos personales en la grabación. Del paso 5 falta el ajuste: la verificación se programó antes que el modelo, para que nunca se aceptara una respuesta sin comprobarla.
 
 ## 0. Base
 

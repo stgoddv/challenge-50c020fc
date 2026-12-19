@@ -272,6 +272,7 @@ class Evaluation:
 class Evaluator(StrEnum):
     """What obtained the facts of the notes."""
 
+    ASSISTANT = "assistant"
     KEYWORD_RULE = "keyword_rule"
 
 
@@ -296,6 +297,16 @@ class Run:
     version: str
     evaluations: tuple[NoteEvaluation, ...]
     unprocessed: tuple[UnprocessedNote, ...]
+    model: str | None = None
+    recording_file: str | None = None
+
+    def __post_init__(self) -> None:
+        """Rejects a run that does not say where its answers come from."""
+        uses_model = self.evaluator is Evaluator.ASSISTANT
+        if uses_model != (self.model is not None) or uses_model != (
+            self.recording_file is not None
+        ):
+            raise ValueError("a run of the assistant, and only that one, has a model and a file")
 
 
 def check_unknown(

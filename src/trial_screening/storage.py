@@ -29,11 +29,15 @@ from trial_screening.domain import (
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
     id INTEGER PRIMARY KEY,
-    evaluator TEXT NOT NULL CHECK (evaluator IN ('keyword_rule')),
+    evaluator TEXT NOT NULL CHECK (evaluator IN ('assistant', 'keyword_rule')),
     source_file TEXT NOT NULL CHECK (source_file <> ''),
     notes_fingerprint TEXT NOT NULL CHECK (notes_fingerprint <> ''),
     started_at TEXT NOT NULL,
-    version TEXT NOT NULL CHECK (version <> '')
+    version TEXT NOT NULL CHECK (version <> ''),
+    model TEXT CHECK (model <> ''),
+    recording_file TEXT CHECK (recording_file <> ''),
+    CHECK ((evaluator = 'assistant') = (model IS NOT NULL)),
+    CHECK ((evaluator = 'assistant') = (recording_file IS NOT NULL))
 ) STRICT;
 
 CREATE TABLE IF NOT EXISTS evaluations (
@@ -193,6 +197,8 @@ def _insert_run(connection: sqlite3.Connection, run: Run) -> int:
         notes_fingerprint=run.notes_fingerprint,
         started_at=run.started_at.astimezone(UTC).isoformat(),
         version=run.version,
+        model=run.model,
+        recording_file=run.recording_file,
     )
     for evaluation in run.evaluations:
         _insert_evaluation(connection, run_id, evaluation)
@@ -265,6 +271,8 @@ def _read_run(connection: sqlite3.Connection, run_id: int) -> Run | None:
         notes_fingerprint=run["notes_fingerprint"],
         started_at=datetime.fromisoformat(run["started_at"]),
         version=run["version"],
+        model=run["model"],
+        recording_file=run["recording_file"],
         evaluations=tuple(_read_evaluation(connection, row) for row in evaluations),
         unprocessed=tuple(
             UnprocessedNote(row["row_number"], row["note_id"], UnprocessedReason(row["reason"]))

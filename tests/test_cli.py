@@ -1,10 +1,14 @@
 """Checks what the command accepts, what it prints and how it ends. All the notes are invented."""
 
+import socket
 import sqlite3
 from contextlib import closing
 
 import pytest
 
+from assistant_cases import CANDIDATE_TEXT, InventedModel, answer_with, find
+from trial_screening.assistant import ollama
+from trial_screening.assistant.ollama import ModelError
 from trial_screening.cli import main
 from trial_screening.domain import Evaluator
 from trial_screening.screening import FACT_FINDERS
@@ -28,6 +32,8 @@ texto = "Usa insulina."
 """
 EVALUATE_UNLABELED = ["evaluate", "--notes", "unlabeled", "--evaluator", "keyword_rule"]
 EVALUATE_OWN = ["evaluate", "--own-notes", "own.toml", "--evaluator", "keyword_rule"]
+ASK_ABOUT_UNLABELED = ["evaluate", "--notes", "unlabeled", "--evaluator", "assistant"]
+ASK_ABOUT_OWN = ["evaluate", "--own-notes", "own.toml", "--evaluator", "assistant"]
 
 
 @pytest.fixture
@@ -91,6 +97,11 @@ def test_counting_shows_only_counts_and_saves_nothing(project, capsys):
             ["evaluate", "--notes", PERSONAL_DATA, "--count-only"], id="d69: another selection"
         ),
         pytest.param([*EVALUATE_OWN, PERSONAL_DATA], id="d69: one argument more"),
+        pytest.param([*EVALUATE_OWN, "--recording", PERSONAL_DATA], id="rule with a recording"),
+        pytest.param(
+            ["evaluate", "--notes", "unlabeled", "--count-only", "--recording", "a.json"],
+            id="count with a recording",
+        ),
     ],
 )
 def test_invalid_arguments_stop_without_repeating_them(project, capsys, arguments):
@@ -157,3 +168,139 @@ def test_d69_a_name_in_a_note_does_not_appear_in_any_output(project, capsys, mon
     assert "NOTA-101: internal_error" in output.out
     assert "Rosa" not in everything
     assert "Soto" not in everything
+
+
+# The assistant, with an invented model
+
+
+@pytest.fixture
+def replace_model(monkeypatch):
+    """Puts an invented model, installed and running, in the place of the real one."""
+
+    def replace(model):
+        monkeypatch.setattr("trial_screening.cli.describe_model", lambda: "invented:1b@0123")
+        monkeypatch.setattr("trial_screening.cli.ask_ollama", model)
+        return model
+
+    return replace
+
+
+@pytest.fixture
+def stop_ollama(monkeypatch):
+    """Sends the calls to a port where nothing listens."""
+    with closing(socket.socket()) as free:
+        free.bind(("127.0.0.1", 0))
+        monkeypatch.setattr(ollama, "PORT", free.getsockname()[1])
+        yield
+
+
+def find_recordings(project):
+    return list((project / "data" / "recorded").glob("*"))
+
+
+def test_the_assistant_asks_records_and_evaluates(project, capsys, replace_model):
+    replace_model(InventedModel({"insulina": answer_with(insulin=find("usa insulina", "uses"))}))
+    assert main(ASK_ABOUT_UNLABELED) == 0
+    [recording] = find_recordings(project)
+    assert capsys.readouterr().out == (
+        "Preguntando al modelo. La primera respuesta puede tardar minutos.\n"
+        f"Grabación: data/recorded/{recording.name}\n"
+        "Corrida 1, asistente: 1 nota evaluada y 2 no procesadas.\n"
+        "  fila 4: malformed_row\n"
+        "  fila 2, NOTA-102: possible_personal_data\n"
+    )
+    assert f"data/recorded/{recording.name}" in dump(project)
+
+
+def test_a_recorded_run_is_repeated_without_the_model(project, capsys, replace_model, monkeypatch):
+    replace_model(InventedModel({"insulina": answer_with()}))
+    main(ASK_ABOUT_OWN)
+    [recording] = find_recordings(project)
+    capsys.readouterr()
+    for name in ("describe_model", "ask_ollama"):
+        monkeypatch.setattr(f"trial_screening.cli.{name}", None)
+    assert main([*ASK_ABOUT_OWN, "--recording", str(recording)]) == 0
+    assert capsys.readouterr().out == "Corrida 2, asistente: 1 nota evaluada y 0 no procesadas.\n"
+    assert find_recordings(project) == [recording]
+
+
+def test_without_the_model_the_command_stops_before_asking(project, capsys, stop_ollama):
+    assert main(ASK_ABOUT_OWN) == 1
+    output = capsys.readouterr()
+    assert (output.out, output.err) == ("", "Error: model_not_ready\n")
+    assert find_recordings(project) == []
+    assert not (project / "output").exists()
+
+
+def test_an_interrupted_question_leaves_nothing(project, capsys, replace_model):
+    def interrupt(text):
+        raise KeyboardInterrupt
+
+    replace_model(interrupt)
+    assert main(ASK_ABOUT_OWN) == 130
+    assert capsys.readouterr().err == "Error: interrupted\n"
+    assert find_recordings(project) == []
+    assert not (project / "output").exists()
+
+
+def test_a_recording_that_cannot_be_used_shows_only_a_code(project, capsys):
+    (project / "broken.json").write_text(f'{{"model": "{PERSONAL_DATA}"}}', encoding="utf-8")
+    assert main([*ASK_ABOUT_OWN, "--recording", "broken.json"]) == 1
+    output = capsys.readouterr()
+    assert (output.out, output.err) == ("", "Error: unreadable_recording\n")
+    assert not (project / "output").exists()
+
+
+def test_d69_a_name_that_the_model_writes_does_not_appear_in_any_output(
+    project, capsys, replace_model
+):
+    """It writes the name in a fragment, in an answer with another form and in its failure."""
+
+    def fail(text):
+        raise ModelError from RuntimeError(PERSONAL_DATA)
+
+    in_a_fragment = answer_with(insulin=find(f"{PERSONAL_DATA} usa insulina", "uses"))
+    for model in (
+        InventedModel({"insulina": in_a_fragment}),
+        InventedModel({"insulina": PERSONAL_DATA}),
+        fail,
+    ):
+        replace_model(model)
+        # A recording is named with its second.
+        for recording in find_recordings(project):
+            recording.unlink()
+        assert main(ASK_ABOUT_OWN) == 0
+
+    output = capsys.readouterr()
+    everything = output.out + output.err + dump(project)
+    assert "CASO-001: invalid_model_answer" in output.out
+    assert "CASO-001: no_model_answer" in output.out
+    assert "Rosa" not in everything
+    assert "Soto" not in everything
+
+
+def test_a_run_of_the_assistant_is_measured_next_to_the_keyword_rule(
+    project, capsys, replace_model
+):
+    expected = """
+[note.expected]
+resultado = "candidato"
+edad = "cumple"
+diagnostico = "cumple"
+hba1c = "cumple"
+embarazo = "no_aplica"
+renal = "no_cumple"
+insulina = "no_cumple"
+otro_estudio = "no_cumple"
+"""
+    note = OWN_NOTE.replace("Usa insulina.", CANDIDATE_TEXT) + expected
+    (project / "own.toml").write_text(note, encoding="utf-8")
+    replace_model(InventedModel())
+    main(ASK_ABOUT_OWN)
+    main(EVALUATE_OWN)
+    capsys.readouterr()
+    assert main(["measure", "--run", "1", "--compare-with", "2"]) == 0
+    report = capsys.readouterr().out
+    assert "Corrida 1, asistente" in report
+    assert "Corrida 2, regla simple" in report
+    assert "| **1 de 1** | **1 de 1** |" in report

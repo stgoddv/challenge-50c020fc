@@ -36,7 +36,7 @@ OUTCOME_BY_WORD = {
 
 # The words for the reader
 
-EVALUATOR_NAMES = {Evaluator.KEYWORD_RULE: "regla simple"}
+EVALUATOR_NAMES = {Evaluator.ASSISTANT: "asistente", Evaluator.KEYWORD_RULE: "regla simple"}
 CRITERION_NAMES = {
     Criterion.AGE: "Edad",
     Criterion.DIAGNOSIS: "Diagnóstico",

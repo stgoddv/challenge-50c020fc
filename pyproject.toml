@@ -11,6 +11,8 @@ trial-screening = "trial_screening.cli:main"
 
 [dependency-groups]
 dev = ["pytest", "ruff"]
+# Only for the web app. The program and its tests do not need it.
+webapp = ["streamlit>=1.68,<2"]
 
 [build-system]
 requires = ["uv_build>=0.13.12,<0.14"]
@@ -18,6 +20,7 @@ build-backend = "uv_build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests", "webapp"]
 # They need a model installed. To run them: pytest -m ollama, or pytest -m claude
 addopts = "-m 'not ollama and not claude'"
 markers = [
@@ -27,7 +30,7 @@ markers = [
 
 [tool.ruff]
 line-length = 100
-src = ["src", "tests"]
+src = ["src", "tests", "webapp"]
 extend-exclude = ["tmp", "data"]
 
 [tool.ruff.lint]
@@ -36,3 +39,4 @@ select = ["E", "F", "I", "B", "UP", "N", "D1", "SIM"]
 [tool.ruff.lint.per-file-ignores]
 # Test names already say what each test checks.
 "tests/**" = ["D1"]
+"webapp/tests/**" = ["D1"]

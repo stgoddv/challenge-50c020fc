@@ -227,53 +227,28 @@ def _name_run(measurement: Measurement) -> str:
 
 def _write_results(group: AnswerGroup, measurements: Sequence[Measurement]) -> str:
     """Shows the main figures, with the discarded candidates first."""
-    counts = [count_outcomes(measurement.comparisons) for measurement in measurements]
     # The minimums are for a group of 30 notes with 10 candidates.
     has_minimums = group is not AnswerGroup.OWN
-    correct, detected = (MINIMUM_CORRECT, MINIMUM_DETECTED) if has_minimums else (0, 0)
+    minimum_correct = MINIMUM_CORRECT if has_minimums else 0
+    minimum_detected = MINIMUM_DETECTED if has_minimums else 0
+    reviews = _count_expected(Outcome.REVIEW, count_outcomes(measurements[0].comparisons))
+    names_and_limits = (
+        ("Candidatos descartados por error", f"{MAXIMUM_DISCARDED_CANDIDATES} (requisito)"),
+        ("**Resultados correctos**", _describe_minimum(minimum_correct)),
+        ("Correctas por completo, con los 7 criterios", "—"),
+        ("«Revisar» descartados por error", f"{MAXIMUM_DISCARDED_REVIEWS} (meta propia)"),
+        ("Candidatos detectados", _describe_minimum(minimum_detected)),
+        ("Marcados «posible candidato» que sí lo eran", "—"),
+        ("Enviadas a «revisar»", f"Lo correcto: {reviews}"),
+    )
     margin = _omit_margin if group in DEVELOPMENT_GROUPS else _describe_margin
+    figures_by_run = [
+        _list_figures(measurement, minimum_correct, minimum_detected, margin)
+        for measurement in measurements
+    ]
     rows = [
-        (
-            "Candidatos descartados por error",
-            f"{MAXIMUM_DISCARDED_CANDIDATES} (requisito)",
-            *(
-                _describe_discarded(Outcome.CANDIDATE, MAXIMUM_DISCARDED_CANDIDATES, margin, each)
-                for each in counts
-            ),
-        ),
-        (
-            "**Resultados correctos**",
-            _describe_minimum(correct),
-            *(_describe_correct(correct, margin, each) for each in counts),
-        ),
-        (
-            "Correctas por completo, con los 7 criterios",
-            "—",
-            *(_describe_fully_correct(margin, measurement) for measurement in measurements),
-        ),
-        (
-            "«Revisar» descartados por error",
-            f"{MAXIMUM_DISCARDED_REVIEWS} (meta propia)",
-            *(
-                _describe_discarded(Outcome.REVIEW, MAXIMUM_DISCARDED_REVIEWS, margin, each)
-                for each in counts
-            ),
-        ),
-        (
-            "Candidatos detectados",
-            _describe_minimum(detected),
-            *(_describe_detected(detected, margin, each) for each in counts),
-        ),
-        (
-            "Marcados «posible candidato» que sí lo eran",
-            "—",
-            *map(_describe_right_candidates, counts),
-        ),
-        (
-            "Enviadas a «revisar»",
-            f"Lo correcto: {_count_expected(Outcome.REVIEW, counts[0])}",
-            *(str(_count_obtained(Outcome.REVIEW, each)) for each in counts),
-        ),
+        (*name_and_limit, *figures)
+        for name_and_limit, *figures in zip(names_and_limits, *figures_by_run, strict=True)
     ]
     # Only the main run can be of the assistant.
     if measurements[0].exchanges:
@@ -285,6 +260,22 @@ def _write_results(group: AnswerGroup, measurements: Sequence[Measurement]) -> s
     if len(measurements) > 1:
         parts.append(_write_only_correct(*measurements))
     return "\n\n".join(parts)
+
+
+def _list_figures(
+    measurement: Measurement, minimum_correct: int, minimum_detected: int, margin: Margin
+) -> tuple[str, ...]:
+    """Returns the column of a run, in the order of the rows of the table."""
+    counts = count_outcomes(measurement.comparisons)
+    return (
+        _describe_discarded(Outcome.CANDIDATE, MAXIMUM_DISCARDED_CANDIDATES, margin, counts),
+        _describe_correct(minimum_correct, margin, counts),
+        _describe_fully_correct(margin, measurement),
+        _describe_discarded(Outcome.REVIEW, MAXIMUM_DISCARDED_REVIEWS, margin, counts),
+        _describe_detected(minimum_detected, margin, counts),
+        _describe_right_candidates(counts),
+        str(_count_obtained(Outcome.REVIEW, counts)),
+    )
 
 
 def _describe_minimum(minimum: int) -> str:

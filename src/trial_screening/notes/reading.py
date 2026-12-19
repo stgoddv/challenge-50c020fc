@@ -53,6 +53,7 @@ class NoteFileProblem(StrEnum):
     REPEATED_PATIENT = "repeated_patient"
     NO_LABELS = "no_labels"
     LABEL_WITHOUT_NOTE = "label_without_note"
+    INVALID_ANSWER = "invalid_answer"
 
 
 class NoteFileError(Exception):
@@ -86,6 +87,11 @@ def read_official_notes(notes_path: Path, labels_path: Path, selection: NoteSele
 
 def read_own_notes(path: Path) -> NoteBatch:
     """Reads a whole TOML file of our own notes, ignoring their expected answers."""
+    return _group(_read_rows(read_own_rows(path), OWN_NOTE_ID))
+
+
+def read_own_rows(path: Path) -> list[Row]:
+    """Returns every note of a TOML file as it is written, with its expected answer."""
     try:
         rows = tomllib.loads(_read_text(path)).get("note")
     except tomllib.TOMLDecodeError:
@@ -93,20 +99,10 @@ def read_own_notes(path: Path) -> NoteBatch:
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
         raise NoteFileError(NoteFileProblem.INVALID_FORMAT)
     _reject_repeated(rows)
-    return _group(_read_rows(rows, OWN_NOTE_ID))
+    return rows
 
 
-def _read_text(path: Path) -> str:
-    """Returns the content of a file, with its line breaks as they are."""
-    try:
-        with path.open(encoding="utf-8-sig", newline="") as file:
-            return file.read()
-    except (OSError, UnicodeDecodeError):
-        # The original error repeats the path or the bytes of the notes.
-        raise NoteFileError(NoteFileProblem.UNREADABLE) from None
-
-
-def _read_csv_records(path: Path) -> tuple[list[str], list[list[str]]]:
+def read_csv_records(path: Path) -> tuple[list[str], list[list[str]]]:
     """Returns the header and the records of a CSV file, without its blank lines."""
     lines = io.StringIO(_read_text(path), newline="")
     try:
@@ -119,9 +115,19 @@ def _read_csv_records(path: Path) -> tuple[list[str], list[list[str]]]:
     return records[0], records[1:]
 
 
+def _read_text(path: Path) -> str:
+    """Returns the content of a file, with its line breaks as they are."""
+    try:
+        with path.open(encoding="utf-8-sig", newline="") as file:
+            return file.read()
+    except (OSError, UnicodeDecodeError):
+        # The original error repeats the path or the bytes of the notes.
+        raise NoteFileError(NoteFileProblem.UNREADABLE) from None
+
+
 def _read_csv_rows(path: Path) -> list[Row]:
     """Returns each record by column. One with the wrong length keeps only its id."""
-    header, records = _read_csv_records(path)
+    header, records = read_csv_records(path)
     if not set(REQUIRED_COLUMNS) <= set(header):
         raise NoteFileError(NoteFileProblem.MISSING_COLUMN)
     rows = []
@@ -136,7 +142,7 @@ def _read_csv_rows(path: Path) -> list[Row]:
 
 def _read_labeled_ids(path: Path) -> set[str]:
     """Returns the note ids of the official answers. Nothing else leaves this function."""
-    header, records = _read_csv_records(path)
+    header, records = read_csv_records(path)
     if NOTE_ID not in header:
         raise NoteFileError(NoteFileProblem.MISSING_COLUMN)
     if any(len(record) != len(header) for record in records):

@@ -3,7 +3,7 @@
 Lee una nota clínica ficticia, evalúa los criterios del estudio EST-01 con la frase exacta que los respalda y avisa al médico cuando el paciente podría ser candidato. La decisión siempre
 es del médico.
 
-> En construcción: están programadas las reglas que evalúan los criterios y deciden. Falta el resto, y todavía no hay mediciones.
+> En construcción: están programadas la lectura de las notas, la protección de los datos personales y las reglas que evalúan los criterios y deciden. Falta el resto, y todavía no hay mediciones.
 
 ## Documentación
 

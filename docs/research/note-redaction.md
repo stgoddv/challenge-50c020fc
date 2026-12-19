@@ -120,7 +120,8 @@ lo que rompe la cita literal ([ClinicalNLP 2024](https://aclanthology.org/2024.c
 - **Minúsculas desde el inicio.** La investigación las dejaba para una etapa posterior. Se adelantaron porque cada médico y cada sistema escribe distinto.
 - **Bloque «Datos de contacto:» completo.** La investigación proponía tomar el nombre hasta la primera coma. Se oculta todo lo que sigue, para no depender de
   reconocer cada dato.
-- **La lista de nombres se queda,** aunque aporte poco en la medición: es barata y cubre el nombre suelto. Una capa se quita si oculta información clínica.
+- **La lista de nombres se queda,** aunque aporte poco en la medición: es barata y cubre el nombre suelto. Una capa se quita si oculta información clínica. Los nombres
+  de pila vienen de una fuente abierta. Los apellidos, unos 40, los escribimos nosotros, porque no encontramos una lista con licencia abierta ([D47](../design/minor-decisions.md#d47)).
 - **Sin coincidencia aproximada** por ahora. Si los errores de tipeo causan filtraciones, se usaría solo junto a una etiqueta o contra un nombre ya hallado,
   con 6 letras o más.
 - **Meta de cero filtraciones solo para lo cubierto.** Un nombre poco común, suelto y sin etiqueta, o un «arroba» escrito con letras, se informan sin meta.
@@ -199,7 +200,7 @@ Son un boceto. Al ejecutarlos sobre cadenas inventadas aparecieron fallas por co
 | Mes que es apellido | Rosa Mayo y «mayo 2023» | Ocultar el nombre y conservar la fecha |
 | Enfermedad o examen con apellido | Linfoma de Hodgkin, escala de Gleason | Conservar |
 | Medicamentos con mayúscula | Etopósido y Cisplatino; Insulina Lantus | Conservar |
-| Nombre en minúsculas | juan pérez | Ocultar si está en la lista, con etiqueta o en el bloque |
+| Nombre en minúsculas | juan pérez | Ocultar si está en la lista o en el bloque. Con una etiqueta no basta ([D43](../design/minor-decisions.md#d43)) |
 | Un solo nombre | «Marta refiere» | Ocultar cada parte de un nombre ya hallado |
 | Familiar o acompañante | «su hija Marta Leiva» | Ocultar el nombre y conservar el parentesco |
 | Parentesco que también es apellido | Nieto, Primo, Sobrino | Ocultar con etiqueta o en pareja; los demás parentescos, negaciones y verbos nunca se ocultan |
@@ -219,7 +220,10 @@ que falla detiene la nota.
 - La segunda revisión se prueba aparte, con notas sin ocultar. Si no, la primera taparía sus fallas.
 - Vigilar copias laterales: caché, trazas, depuración HTTP, archivos temporales y resultados de pruebas.
 
-Para la lista de nombres: [apellidos más inscritos](https://www.t13.cl/noticia/nacional/gonzalez-munoz-rojas-100-apellidos-mas-inscritos-ultima-decada-chile-8-4-2024)
+**Lista que se usa:** los nombres de pila salen del conjunto [guaguas](https://github.com/rivaquiroga/guaguas), con las inscripciones del Registro Civil de 1920 a 2021 y licencia CC0. Los 300 más
+frecuentes entre 1936 y 2008 suman 78,6 % de las inscripciones de esos años, antes de quitar los que se confunden con una palabra, una sigla o una enfermedad.
+
+Para la medición de arriba se usaron otras fuentes, que no declaran una licencia abierta: [apellidos más inscritos](https://www.t13.cl/noticia/nacional/gonzalez-munoz-rojas-100-apellidos-mas-inscritos-ultima-decada-chile-8-4-2024)
 y [nombres más inscritos en 2024](https://www.elmostrador.cl/datos-utiles/2024/12/12/100-nombres-mas-inscritos-en-chile-durante-el-2024-segun-el-registro-civil/).
 La segunda solo refleja inscripciones de 2024: la medición sumó unos 40 nombres de adultos. No se confirmó si el Registro Civil ofrece listas completas ni con qué licencia.
 

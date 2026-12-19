@@ -11,7 +11,7 @@ Primero el recorrido completo con la regla simple, después el modelo, y la medi
 | 4 | [Mejoras opcionales](#4-mejoras-opcionales) | No hay fin: se toman por relevancia |
 | 5 | [Camino a producción](#5-camino-a-producción) | Solo se describe |
 
-**Estado:** etapa 0 terminada, y programadas las reglas que evalúan y deciden, y la lectura y el ocultamiento (paso 1 del MVP).
+**Estado:** etapa 0 terminada, y programadas las reglas que evalúan y deciden, y los pasos 1 y 2 del MVP.
 
 ## 0. Base
 

@@ -6,6 +6,9 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []
 
+[project.scripts]
+trial-screening = "trial_screening.cli:main"
+
 [dependency-groups]
 dev = ["pytest", "ruff"]
 

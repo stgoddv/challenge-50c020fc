@@ -2,7 +2,7 @@
 
 Cómo funciona el asistente, en pocas páginas. Cada sección enlaza al documento con el detalle.
 
-**Estado:** diseño aprobado. Están programadas las reglas que evalúan los criterios y deciden. No hay mediciones.
+**Estado:** diseño aprobado. Está programado el recorrido completo con la regla simple: leer, ocultar, obtener los datos, evaluar, decidir y guardar. Faltan la medición, el modelo con su verificación, los avisos y las consultas.
 
 ## La idea
 

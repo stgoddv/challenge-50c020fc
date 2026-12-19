@@ -290,4 +290,6 @@ Los asigna el código, no el modelo. Los usan el aviso, el detalle y «datos que
   defectuosa y lo busca en toda la salida.
 - **Conteo previo:** evaluar tiene una opción que termina en el paso 3, sin enviar ni guardar nada, y muestra solo cinco conteos: notas leídas, filas apartadas, notas con algún dato oculto, notas con contacto, correo,
   teléfono o RUT, y notas bloqueadas. Se usa antes de medir ([plan, sección 7](../evaluation-plan.md#7-cómo-se-mide)).
+- **Cómo termina el comando:** con 0 si llegó al final, aunque haya notas no procesadas ([D6](../decisions.md#d6)); con 1 si se detuvo por el archivo de notas, la base o un error interno; con 2 si los argumentos no son
+  válidos. Nada tiene un valor por defecto: hay que decir qué notas y con quién evaluarlas, o que solo se cuenten.
 - **El texto original** no se guarda ni aparece en errores o registros ([D46](minor-decisions.md#d46)).

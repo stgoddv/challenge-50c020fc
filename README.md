@@ -3,19 +3,35 @@
 Lee una nota clínica ficticia, evalúa los criterios del estudio EST-01 con la frase exacta que los respalda y avisa al médico cuando el paciente podría ser candidato. La decisión siempre
 es del médico.
 
-> En construcción: están programadas la lectura de las notas, la protección de los datos personales y las reglas que evalúan los criterios y deciden. Falta el resto, y todavía no hay mediciones.
+> En construcción: las notas se evalúan de principio a fin con una regla simple de palabras clave, que servirá de comparación. Faltan el asistente con un modelo de lenguaje, los avisos al médico y las consultas, y
+> todavía no hay mediciones.
 
 ## Documentación
 
 - **[Índice](docs/README.md),** en orden de lectura. Para empezar: [diseño](docs/design.md) y [decisiones](docs/decisions.md).
 - Lo que los requisitos no dicen, como qué cuenta como duda, está en [supuestos](docs/assumptions.md), con la pregunta y a quién se le haría.
 
-## Cómo correr las pruebas
+## Cómo evaluar las notas
 
-Con [uv](https://docs.astral.sh/uv/) 0.13.12 o superior:
+Con [uv](https://docs.astral.sh/uv/) 0.13.12 o superior, desde la carpeta del proyecto:
 
 ```bash
-uv sync
+uv run trial-screening evaluate --notes unlabeled --evaluator keyword_rule
+```
+
+```text
+Corrida 1, con la regla simple: 30 notas evaluadas y 0 no procesadas.
+```
+
+Cada corrida se guarda en `output/results.db`, con los 7 criterios de cada nota, su cita y el resultado. Las 30 notas con respuesta oficial se reservan para medir, por eso el ejemplo usa las que no la tienen. También se
+puede:
+
+- evaluar un archivo propio, con `--own-notes data/trap-cases/adjustment-notes.toml` en lugar de `--notes`;
+- ver cuántas notas traen datos personales, sin evaluar ni guardar nada, con `--count-only` en lugar de `--evaluator`.
+
+## Cómo correr las pruebas
+
+```bash
 uv run pytest
 ```
 

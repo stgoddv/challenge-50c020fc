@@ -1,8 +1,8 @@
 # Requisitos: asistente de estudios clínicos EST-01
 
 Este documento reúne todo lo necesario para entender qué debe hacer el sistema, sin consultar otra fuente. Las historias,
-las reglas R1-R8 y los criterios CA1-CA7 son los textos originales del encargo. Describe qué se pide, no cómo se
-construye. Lo que el encargo no aclara está en la sección 10.3, como pregunta abierta.
+las reglas R1-R8 y los criterios CA1-CA7 son los textos originales. Describe qué se pide, no cómo se construye. Lo que no
+aclaran está en la sección 10.3, como pregunta abierta.
 
 ## 1. El problema
 
@@ -63,7 +63,7 @@ Los identificadores son los nombres de columna de `etiquetas.csv`.
 | `sin_info` | El dato no está en la nota. No es lo mismo que `no_cumple` |
 | `no_aplica` | Solo para `embarazo`, si es hombre o tiene más de 50 años |
 
-R2 nombra tres valores; `no_aplica` viene de las etiquetas oficiales.
+R2 nombra tres valores; `no_aplica` viene de los criterios y las etiquetas oficiales.
 
 ### 4.3 Resultado por paciente
 
@@ -129,7 +129,7 @@ Columnas de `notas_clinicas.csv`:
 | `paciente_id` | `PAC-###`. Es el único identificador del paciente que se puede mostrar |
 | `tipo_identificador` | 7 = número de historia clínica |
 | `sexo_biologico_codigo` | 1 hombre, 2 mujer. La lista oficial incluye además 3 intersexual, 93 no informado y 99 desconocido |
-| `medico_id` | `MED-##`, el médico tratante |
+| `medico_id` | `MED-##`. El paquete no dice qué médico es; se toma como el tratante ([S12](assumptions.md#s12)) |
 | `texto` | La nota, de 80 a 200 palabras. Su fecha va escrita en palabras dentro del texto |
 
 **Datos personales:** 10 notas traen nombre, teléfono, correo o RUT inventados. Los RUT tienen el dígito verificador
@@ -170,7 +170,7 @@ inválido a propósito.
 | `edad` | 40 y 75 años exactos | `cumple` |
 | `diagnostico` | Diabetes tipo 1 | `no_cumple` |
 | `diagnostico` | Tipo 2 sin fecha de diagnóstico | `sin_info` |
-| `diagnostico` | Noviembre de 2025 o antes; enero de 2026 o después | `cumple`; `no_cumple` |
+| `diagnostico` | Noviembre de 2025 o antes; de enero de 2026 a la fecha de referencia | `cumple`; `no_cumple` |
 | `hba1c` | 7,5 % y 10,0 % exactos | `cumple` |
 | `embarazo` | Mujer de 50 años | Sí aplica |
 | `embarazo` | Mujer de 50 años o menos, sin mención en la nota | `sin_info` |
@@ -178,7 +178,7 @@ inválido a propósito.
 | `insulina` | Lista de medicamentos sin insulina | `no_cumple` |
 | `insulina` | Sin lista de medicamentos y sin mención | `sin_info` |
 | `otro_estudio` | Participa actualmente | `cumple` |
-| `otro_estudio` | Terminó en mayo de 2026 o antes; en julio de 2026 o después | `no_cumple`; `cumple` |
+| `otro_estudio` | Terminó en mayo de 2026 o antes; de julio de 2026 a la fecha de referencia | `no_cumple`; `cumple` |
 
 ### 10.2 Ante la duda
 
@@ -187,21 +187,23 @@ diagnóstico de diciembre de 2025 o un estudio terminado en junio de 2026 no se 
 
 ### 10.3 Preguntas abiertas
 
-El encargo no las responde. Se resuelven en el diseño.
+Los requisitos no las responden. Cada una se resuelve con un supuesto.
 
-| # | Pregunta |
-|---|---|
-| P1 | R2 pide una cita para cada criterio. ¿Qué se muestra cuando el dato no está en la nota o el criterio no aplica? |
-| P2 | La nota trae la edad del día del control. ¿Se usa esa o la que tendría en la fecha de referencia? |
-| P3 | R7 pide decir qué criterios «faltan», pero a un posible candidato no le falta ninguno. ¿Se avisa también en los casos «revisar»? |
-| P4 | HU1 pide la evidencia en el aviso y R7 lo limita a 60 palabras. ¿Van las citas dentro del aviso? |
-| P5 | ¿Cómo llega el aviso al médico y cómo registra su respuesta? |
+| # | Pregunta | Se resuelve en |
+|---|---|---|
+| P1 | R2 pide una cita para cada criterio. ¿Qué se muestra cuando el dato no está en la nota o el criterio no aplica? | [S1](assumptions.md#s1) |
+| P2 | La nota trae la edad del día del control. ¿Se usa esa o la que tendría en la fecha de referencia? | [S2](assumptions.md#s2) |
+| P3 | R7 pide decir qué criterios «faltan», pero a un posible candidato no le falta ninguno. ¿Se avisa también en los casos «revisar»? | [S3](assumptions.md#s3) |
+| P4 | HU1 pide la evidencia en el aviso y R7 lo limita a 60 palabras. ¿Van las citas dentro del aviso? | [S4](assumptions.md#s4) |
+| P5 | ¿Cómo llega el aviso al médico y cómo registra su respuesta? | [S5](assumptions.md#s5) y [S13](assumptions.md#s13) |
+| P6 | R7 pide registrar la respuesta del médico. ¿Quién más debería poder verla? | [S14](assumptions.md#s14) |
+| P7 | HU2 pide el detalle de un paciente solo para el médico. ¿Lo ve también el equipo científico? | [S15](assumptions.md#s15) |
 
 ## 11. Alcance
 
 **Se hace:** RF1 a RF11.
 
-**Opcional, valorado por el encargo:**
+**Opcional:**
 
 - codificar el diagnóstico con CIE-10 (diabetes tipo 2: E11);
 - análisis de errores por criterio;
@@ -215,7 +217,7 @@ El encargo no las responde. Se resuelven en el diseño.
 - contactar al paciente;
 - interfaz elaborada (basta notebook, CLI o API).
 
-## 12. Qué se entrega
+## 12. Entregables
 
 - Código del asistente y de la evaluación (notebook o script reproducible).
 - Tabla de resultados y ejemplos de errores.

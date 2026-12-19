@@ -142,7 +142,7 @@ Si chocan, manda la primera. Se informan también recall y precision clásicos.
 | `diagnostico` | El tipo de diabetes y, por separado, su fecha |
 | `hba1c` | El valor |
 | `embarazo` | Una situación |
-| `renal` | El valor de la VFG, o si la nota afirma o niega «insuficiencia renal grave» |
+| `renal` | El valor de la VFG, o si la nota afirma «insuficiencia renal grave» o niega que haya insuficiencia renal |
 | `insulina` | Una situación |
 | `otro_estudio` | Una situación y, si terminó, la fecha |
 
@@ -202,8 +202,7 @@ Si el modelo toma el número o la fecha equivocados, la verificación ya lo dete
   reintenta.
 - **Cierre, común con la regla simple:** que la cita esté en la nota original y no traiga marcas se comprueba al final, fuera de la verificación del
   asistente ([D54](minor-decisions.md#d54)). Solo este cierre lee el texto original.
-- **Qué no hace:** no corrige ni completa datos, y no aplica umbrales del estudio. Si quedan varias lecturas válidas, las entrega todas, con cuál dio el modelo y
-  cuál es la más reciente.
+- **Qué no hace:** no corrige ni completa datos, y no aplica umbrales del estudio. Si quedan varias lecturas válidas, las entrega todas, con cuál dio el modelo.
 - **Origen:** R2, R3, R5, CA2, RF4.
 
 ## Paso 6. Evaluar criterios
@@ -217,15 +216,15 @@ Si el modelo toma el número o la fecha equivocados, la verificación ya lo dete
 | `edad` | 40 ≤ edad ≤ 75 |
 | `diagnostico` | Es tipo 2 y pasó 1 año o más hasta la fecha de referencia. Tipo 1 es `no_cumple`, sin mirar la fecha |
 | `hba1c` | 7,5 ≤ valor ≤ 10 |
-| `embarazo` | No aplica si **consta** que es hombre o que tiene más de 50 años. Si no, según la tabla de situaciones |
-| `renal` | VFG < 30, o la nota afirma «insuficiencia renal grave». Negarla con esas mismas palabras es `no_cumple` |
+| `embarazo` | No aplica si **consta** que es hombre o que tiene más de 50 años: todas las edades de la nota, y ninguna que pueda ser de otra persona. Si no, según la tabla de situaciones. |
+| `renal` | VFG < 30, o la nota afirma «insuficiencia renal grave». Negarla, o decir «sin insuficiencia renal», es `no_cumple` ([L5](../assumptions.md#casos-límite)) |
 | `insulina` | Según la tabla de situaciones |
 | `otro_estudio` | Según la tabla de situaciones y, si terminó, por el plazo de 6 meses |
 
 **Números y fechas usan una sola regla:** el texto se convierte en un intervalo, y se decide solo si todo queda al mismo lado del límite. «Desde 2020» cumple;
 «diciembre de 2025» no alcanza para saber, y queda `sin_info`.
 
-**Formas de fecha que se leen:** mes y año; solo año; «desde» un año; «hace N años» o meses; «de N años de evolución».
+**Formas de fecha que se leen:** mes y año; solo año; «desde» un año; «hace N años» o meses; «de N años de evolución». Las dos últimas se leen como «pasaron N o más» ([S9](../assumptions.md#s9)).
 
 **De la situación al valor:**
 
@@ -255,10 +254,10 @@ Si el modelo toma el número o la fecha equivocados, la verificación ya lo dete
 
 - **Criterios de aceptación:**
   - da el valor correcto en todos los casos de los [requisitos, sección 10.1](../requirements.md#101-lo-que-se-desprende-de-los-criterios), incluidos los
-    límites exactos, y en los [casos límite](../assumptions.md#casos-límite) L1 a L27;
-  - si recibe varias lecturas de un criterio y todas dan el mismo valor, decide. Si no, en HbA1c y VFG usa la más
-    reciente, siempre que se sepa cuál es y sea la que dio el modelo. En todo otro caso, `sin_info`;
-  - una lectura marcada como «no puede descartar» da `sin_info` si su valor descartaría al paciente;
+    límites exactos, y en los [casos límite](../assumptions.md#casos-límite) L1 a L28;
+  - si recibe varias lecturas de un criterio y todas dan el mismo valor, decide. Si no, `sin_info` (R5). Vale también entre una VFG y lo que la nota afirma de la función renal;
+  - una pista que no basta por sí sola no debilita a una lectura clara que dice lo mismo: «insuficiencia renal grave, en diálisis» excluye, y «función renal normal» no impide usar una VFG de 72;
+  - una lectura marcada como «no puede descartar» da `sin_info` si su valor descartaría al paciente, salvo que otra lectura sin esa marca diga lo mismo (CA5);
   - un dato rechazado, ausente o confuso da `sin_info`;
   - `no_aplica` aparece solo en `embarazo` y muestra el motivo: sexo o edad (S1);
   - todo `sin_info` lleva su motivo, según la tabla de abajo;
@@ -275,11 +274,13 @@ Los asigna el código, no el modelo. Los usan el aviso, el detalle y «datos que
 |---|---|---|---|
 | La nota no lo menciona | no está | No hay | Falta el dato |
 | Tipo de diabetes sin fecha; diabetes sin tipo; estudio sin fecha de término | incompleto | Sí | Falta esa parte, con su nombre |
-| Plazo que no alcanza para decidir («diciembre de 2025», «hace 1 año») | incompleto | Sí | Falta la fecha precisa |
-| Solo un valor previo; una pista sin el número («en diálisis») | incompleto | Sí | Falta el valor actual, o la VFG |
+| Plazo que no alcanza para decidir («diciembre de 2025», otro estudio «hace 6 meses») | incompleto | Sí | Falta la fecha precisa |
+| Solo valores previos; una pista sin el número («en diálisis», «función renal normal», «insuficiencia renal» sin «grave») | incompleto | Sí | Falta el valor actual, o la VFG |
+| Solo un embarazo anterior | incompleto | Sí | Falta saber si hay uno actual |
+| Un número que no alcanza para decidir («VFG > 20») | incompleto | Sí | Falta el valor exacto |
 | Respuesta confusa del modelo, con una cita del criterio; dos valores sin saber cuál es el último; contradicción en la nota | dudoso | Sí; en una contradicción, las dos | Hay que confirmarlo |
-| Otra unidad, valor imposible o fecha futura | dudoso | Sí | Hay que confirmarlo |
-| El modelo y el código no coinciden porque la nota trae otra mención del criterio («Lantus», o el modelo dice «no está») | dudoso | Sí, la que encontró el código, salvo que traiga una marca | Hay que confirmarlo |
+| Otra unidad, valor imposible o fecha futura; prediabetes o diabetes gestacional; una mención que no puede descartar | dudoso | Sí | Hay que confirmarlo |
+| El modelo y el código no coinciden porque la nota trae otra mención del criterio («Lantus», o el modelo dice «no está») | dudoso | Sí, la que encontró el código. Si trae una marca, el motivo pasa a «no verificado» ([D55](minor-decisions.md#d55)) | Hay que confirmarlo |
 | El dato que entregó el modelo no pasó la verificación | no verificado | No: esa frase no lo respalda | No se pudo verificar |
 
 ## Paso 7. Decidir

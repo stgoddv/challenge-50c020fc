@@ -100,7 +100,7 @@ de lo que recomendaba la investigación:
 | Vara para descartar | Más exigente que para aceptar un dato | La misma para todos ([D52](../design/minor-decisions.md#d52)) | La duda ya termina en «revisar». Exigir más puede mandar descartes claros a «revisar» |
 | Segunda lectura con otro modelo | Como segunda fase, si se rechaza más del 10 % de los datos correctos | Solo si las pruebas la piden: un descarte falso que las reglas no resuelven, o demasiados datos buenos rechazados | Con 7 datos por nota, un 10 % ya afectaría a cerca de la mitad de las notas. La meta es por nota: máximo 1 cambia de resultado |
 | Reintento | Uno, por fallas de forma de la cita | Ninguno por la verificación. Solo se reintenta si el servicio no responde o la respuesta no cumple el esquema | Con número de frase la cita existe; si no respalda, reintentar invita a ajustarla |
-| «Hace N años» | Calcularlo solo si hay fecha de la nota | Se lee como «pasó más de N − 1», porque puede estar redondeado y la nota es anterior a la fecha de referencia ([S9](../assumptions.md#s9), [D5](../decisions.md#d5)) | Permite decidir casos claros sin inventar un mes |
+| «Hace N años» | Calcularlo solo si hay fecha de la nota | Se lee como «pasaron N o más», porque la nota es anterior a la fecha de referencia y desde entonces solo pasó más tiempo ([S9](../assumptions.md#s9), [D5](../decisions.md#d5)) | Permite decidir casos claros sin inventar un mes |
 
 Se mantuvo: mostrar siempre el tramo copiado de la nota y nunca el texto del modelo; comparar textos exactos y no similitud; que el verificador acepte o rechace, pero no
 corrija ni conozca los umbrales; no convertir unidades; y que la segunda lectura, si llega, sea a ciegas.

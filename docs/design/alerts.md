@@ -51,7 +51,7 @@ que hace ([D70](minor-decisions.md#d70)).
 
 | Resultado | ¿Aviso? | Por qué |
 |---|---|---|
-| Posible candidato | Sí | Lo pide R7 |
+| Posible candidato | Sí | Lo pide HU1 |
 | Revisar | Sí, diciendo qué falta | S3 |
 | No candidato | No | No hay nada que evaluar ([D71](minor-decisions.md#d71)) |
 | No procesada | No | No tiene resultado; la mira alguien técnico |

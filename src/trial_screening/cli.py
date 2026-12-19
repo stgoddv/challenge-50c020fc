@@ -56,7 +56,7 @@ OFFICIAL_LABELS = Path("data/official/etiquetas.csv")
 UNLABELED_ANSWERS = Path("data/expected/unlabeled-notes.csv")
 DATABASE = Path("output/results.db")
 RECORDINGS = Path("data/recorded")
-# The one of the main model. The one of Claude is next to it, as claude.json.
+# The answers of the local model, which is the main one. Those of Claude go in claude.json.
 PUBLISHED_RECORDING = RECORDINGS / "ollama.json"
 
 FAILED = 1
@@ -189,7 +189,8 @@ def _define_evaluate(evaluate: argparse.ArgumentParser) -> None:
         "--own-notes", type=Path, metavar="ARCHIVO", help="un archivo TOML de notas propias"
     )
 
-    # Their defaults are not here: argparse would not notice one that is given with another option.
+    # Their defaults are in _evaluate. With one here, argparse would take an option given with that
+    # same value as not given, and would accept it next to one that excludes it.
     action = evaluate.add_mutually_exclusive_group()
     action.add_argument(
         "--evaluator",

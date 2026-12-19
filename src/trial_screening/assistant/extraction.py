@@ -40,6 +40,7 @@ class Extraction:
     study_date: ExtractedFact
 
 
+# The order of the members of each one is also asked: changing it makes the recordings useless.
 CHOICES: Mapping[str, type[StrEnum]] = {
     "diabetes_type": DiabetesType,
     "pregnancy": PregnancyStatus,

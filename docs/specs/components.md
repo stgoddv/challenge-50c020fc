@@ -21,7 +21,7 @@ Las partes del código, qué hace cada una y quién puede usar a quién. Los dia
 | Base | Tipos comunes | `domain` | Qué es cada cosa: nota, cita, evaluación, resultado |
 | | Estudio | `study` | Criterios, umbrales, tabla de nombres y textos en español |
 
-En el código van en inglés; en los documentos, con sus nombres en español. Hoy son 33 módulos, y se divide el que crezca.
+En el código van en inglés; en los documentos, con sus nombres en español. Se divide el módulo que crezca.
 
 ## Con qué criterio se separó
 
@@ -36,6 +36,35 @@ Un componente se separa si cambia por un motivo propio, si se describe en una fr
 - **Los textos en español van en un solo módulo,** porque los comparten avisos, consultas y reporte.
 - **La tabla de nombres va en Estudio,** porque dice cómo se nombra cada criterio. La usan la verificación y las instrucciones del modelo ([D49](minor-decisions.md#d49)), y Avisos, para saber si
   una cita dice de qué criterio es.
+
+## Si quieres cambiar algo
+
+El orden para leer los archivos de `assistant`, `measurement`, `privacy` y `notes` está en el `__init__.py` de cada carpeta. Las rutas son dentro de `src/trial_screening/`.
+
+| Si quieres cambiar… | Abre… | Ten en cuenta |
+|---|---|---|
+| Un umbral del estudio, como la edad o la HbA1c | `study/thresholds.py` | Sale de los [requisitos](requirements.md#41-criterios) |
+| Cómo se evalúa un criterio o se clasifica al paciente | `eligibility.py` | |
+| Cómo se nombra un criterio en la nota | `study/names.py` | El nombre va también en las instrucciones del modelo: una prueba falla si falta. **Invalida las grabaciones** |
+| Las instrucciones del modelo | `assistant/instructions.md` | **Invalida las grabaciones** |
+| El modelo o sus parámetros | `assistant/ollama.py` o `assistant/claude.py` | **Invalida las grabaciones** de ese modelo |
+| Qué se acepta de lo que responde el modelo | `assistant/verification.py` y `assistant/mentions.py` | Las reglas están en [Verificar una cita](verification.md#las-reglas) |
+| Una palabra o un nombre que se oculta, o que nunca se oculta | `privacy/vocabulary.py` y `privacy/common_names.txt` | Invalida una grabación si cambia el texto enviado de alguna de sus notas |
+| Un texto del aviso | `alerts.py` | La medición tiene su propia copia de los títulos, en `measurement/alert_checks.py`: una prueba falla si difieren |
+| Los nombres en español de criterios, valores y resultados | `study/wording.py` | Los usan los avisos, las consultas y el reporte |
+| Una medida, una condición o una meta | `measurement/measuring.py`, y su texto en `measurement/report.py` | El reporte completo de ejemplo está en `tests/expected-report.md` |
+
+**Qué invalida una grabación.** Se puede repetir solo si hoy se pediría exactamente lo mismo. Deja de servir si cambia:
+
+- cualquier carácter de las instrucciones, el modelo o sus parámetros, aunque solo cambie su orden;
+- las marcas que rodean la nota en el mensaje, `<nota>` y `</nota>`, en `write_message` de `assistant/model.py`;
+- el nombre o el orden de los campos de la respuesta, en `assistant/extraction.py`;
+- las palabras de una lista cerrada **o su orden:** `DiabetesType`, `PregnancyStatus`, `InsulinUse` y `ParticipationStatus`, en `domain.py`, y `FactStatus`, en `assistant/extraction.py`. Es fácil no verlo, porque ordenar una lista
+  parece inofensivo;
+- el texto de una nota después de ocultar sus datos personales.
+
+Una prueba avisa de los cuatro primeros casos, y una grabación que no sirve detiene la corrida ([La grabación](#la-grabación)). Mover código o cambiar la verificación, los criterios, los avisos o el reporte no la invalida. Pero cualquier
+cambio en `src/`, incluso un comentario, es otra versión del código, y dos corridas de versiones distintas no se comparan ([D124](minor-decisions.md#d124)).
 
 ## Evaluar notas
 
@@ -167,7 +196,7 @@ Hay dos, `ollama` y `claude`, cada uno en su archivo y con tres funciones: una p
 pide ([D24](minor-decisions.md#d24)). El comando elige uno con `--model` ([D140](minor-decisions.md#d140)) y se lo entrega a Evaluación. En las pruebas se pasa una función inventada.
 
 - **Dentro de cada archivo:** cómo se llama, los parámetros, el nombre del modelo, cómo se leen los tokens y la traducción de sus errores.
-- **Igual para los dos:** las instrucciones, que el de Claude toma del local; el formato de la respuesta y su validación, los reintentos, la verificación y qué hacer si falla.
+- **Igual para los dos:** las instrucciones, el mensaje con la nota, la respuesta y el error, que están en `assistant/model.py`; el formato que se pide y su validación, los reintentos, la verificación y qué hacer si falla.
 - **Antes de preguntar** se comprueba que el modelo esté instalado o, con Claude, que haya una sesión de suscripción ([D143](minor-decisions.md#d143)). Si no, se detiene ahí. No comprueba todo: con Claude, si falta cupo o conexión, o si Claude Code es una versión antigua, todas las notas quedan «no procesadas» por `no_model_answer`.
 - **Qué se aísla en Claude** está en [D142](minor-decisions.md#d142). Qué no se puede, en los [límites](known-limits.md#límites-del-método) y en las [pruebas de acceso](../research/model-access-tests.md#claude--p-dentro-del-sistema).
 

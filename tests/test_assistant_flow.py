@@ -148,6 +148,14 @@ def test_a_recording_of_any_of_the_models_serves(record, evaluate, client):
     assert [each.evaluation.outcome for each in run.evaluations] == [Outcome.CANDIDATE]
 
 
+@pytest.mark.parametrize(
+    ("client", "fingerprint"), [(ollama, "2bd6b45855620eac"), (claude, "89baf3c8e0452df5")]
+)
+def test_what_is_asked_changes_only_on_purpose(client, fingerprint):
+    """If it did, ask again, publish the new recording and write its fingerprint here."""
+    assert client.compute_fingerprint().startswith(fingerprint)
+
+
 @pytest.mark.parametrize("client", [ollama, claude])
 def test_other_instructions_stop_the_run(record, evaluate, monkeypatch, client):
     path = record(batch_of(CANDIDATE_TEXT), InventedModel(), client)

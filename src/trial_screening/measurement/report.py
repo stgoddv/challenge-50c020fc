@@ -87,7 +87,7 @@ MISTAKE_NAMES = {
     ValueMistake.UNPROCESSED: ("no procesado", "no procesados"),
 }
 
-# Says how far a count could be from the real rate.
+# Receives a count and its total, and returns how far the real rate could be, as text.
 type Margin = Callable[[int, int], str]
 
 
@@ -113,8 +113,8 @@ WARNINGS = {
     ),
 }
 
-# The system was built with these notes, and a margin speaks of notes that it had not seen. A group
-# that is not here has one.
+# The groups without a margin. A margin estimates how the system does with notes it has not seen,
+# and it was built with these.
 DEVELOPMENT_GROUPS = {AnswerGroup.UNLABELED, AnswerGroup.OWN}
 
 
@@ -187,7 +187,7 @@ def _explain_keyword_rule(measurements: Sequence[Measurement]) -> Iterator[str]:
 
 
 def _describe_run(measurement: Measurement) -> tuple[str, ...]:
-    """Returns what identifies a run. The date is its own, so measuring again changes nothing."""
+    """Returns what identifies a run."""
     run = measurement.run
     note_count = len(run.evaluations) + len(run.unprocessed)
     answered = sum(
@@ -198,6 +198,7 @@ def _describe_run(measurement: Measurement) -> tuple[str, ...]:
     return (
         str(measurement.run_id),
         _name_evaluator(run),
+        # When it was evaluated, not today: measuring again has to give the same report.
         f"{run.started_at:%Y-%m-%d %H:%M} UTC",
         run.version[:VERSION_LENGTH],
         f"{note_count}{with_answer}, de `{run.source_file}`",

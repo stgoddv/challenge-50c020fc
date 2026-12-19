@@ -203,7 +203,7 @@ class Reading[Content]:
 
 @dataclass(frozen=True)
 class Readings[Content]:
-    """The mentions of one criterion that bring its fact. Reported is the one to show."""
+    """The mentions of one criterion that bring its fact. The reader sees the one in "reported"."""
 
     mentions: tuple[Reading[Content], ...]
     reported: int = 0

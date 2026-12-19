@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+# The default rules only know the API keys.
+[[rules]]
+id = "anthropic-oauth-token"
+description = "Claude subscription token"
+regex = '''sk-ant-o[a-z]{2}\d{2}-[\w-]{20,}'''
+keywords = ["sk-ant-o"]

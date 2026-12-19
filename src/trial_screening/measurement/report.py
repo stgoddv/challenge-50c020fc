@@ -2,11 +2,21 @@
 
 import re
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from dataclasses import replace
 from enum import StrEnum
+from math import ceil, floor
 from pathlib import Path
 
-from trial_screening.domain import Criterion, CriterionEvaluation, Outcome, Quote, Run, Value
+from trial_screening.domain import (
+    Criterion,
+    CriterionEvaluation,
+    Evaluator,
+    Outcome,
+    Quote,
+    Run,
+    Value,
+)
 from trial_screening.measurement.checks import Finding, RecordedText
 from trial_screening.measurement.estimates import compute_percentile, compute_rate_interval
 from trial_screening.measurement.measuring import (
@@ -46,6 +56,7 @@ VERSION_LENGTH = 12
 NO_CASES = "Sin casos"
 # With fewer, the p95 is almost the maximum.
 MINIMUM_NOTES_FOR_P95 = 60
+PERCENTILE_NAMES = {50: "mediana", 95: "95 % de las notas, hasta", 100: "máximo"}
 MARKDOWN_SIGN = re.compile(r"[\\`*_<!\[|~&]")
 
 CONDITION_NAMES = {
@@ -98,6 +109,10 @@ WARNINGS = {
     ),
 }
 
+# The system was built with these notes, and a margin speaks of notes that it had not seen. A group
+# that is not here has one.
+DEVELOPMENT_GROUPS = {AnswerGroup.UNLABELED, AnswerGroup.OWN}
+
 
 def write_report(
     group: AnswerGroup,
@@ -106,6 +121,9 @@ def write_report(
     repetitions: Mapping[int, Run] | None = None,
 ) -> str:
     """Returns the report of a run, next to another one and with its repetitions if given."""
+    if other is not None:
+        # Both used the same list, but only the assistant tells where something was hidden.
+        other = replace(other, unlisted=main.unlisted)
     measurements = (main,) if other is None else (main, other)
     sections = (
         _write_introduction(group, measurements),
@@ -147,14 +165,21 @@ def _write_introduction(group: AnswerGroup, measurements: Sequence[Measurement])
             f"No candidatos: {expected[Outcome.NOT_CANDIDATE]}. "
             f"Por revisar: {expected[Outcome.REVIEW]}.",
             f"> {WARNINGS[group]}",
-            "La regla simple busca palabras clave en la nota, sin un modelo de lenguaje. "
-            "Es la base contra la que se compara.",
+            *_explain_keyword_rule(measurements),
             _write_table(
                 ("Corrida", "Quién respondió", "Fecha", "Versión del código", "Notas"),
                 [_describe_run(measurement) for measurement in measurements],
             ),
         )
     )
+
+
+def _explain_keyword_rule(measurements: Sequence[Measurement]) -> Iterator[str]:
+    """Says what the keyword rule is, if it is in the report."""
+    if any(each.run.evaluator is Evaluator.KEYWORD_RULE for each in measurements):
+        text = "La regla simple busca palabras clave en la nota, sin un modelo de lenguaje."
+        is_compared = len(measurements) > 1
+        yield f"{text} Es la base contra la que se compara." if is_compared else text
 
 
 def _describe_run(measurement: Measurement) -> tuple[str, ...]:
@@ -199,11 +224,10 @@ def _name_run(measurement: Measurement) -> str:
 def _write_results(group: AnswerGroup, measurements: Sequence[Measurement]) -> str:
     """Shows the main figures, with the discarded candidates first."""
     counts = [count_outcomes(measurement.comparisons) for measurement in measurements]
-    # The minimums and the margins only mean something for a group of 30 notes: our own cases
-    # were chosen for being difficult.
-    correct, detected, margin = 0, 0, _omit_margin
-    if group is AnswerGroup.UNLABELED:
-        correct, detected, margin = MINIMUM_CORRECT, MINIMUM_DETECTED, _describe_margin
+    # The minimums are for a group of 30 notes with 10 candidates.
+    has_minimums = group is not AnswerGroup.OWN
+    correct, detected = (MINIMUM_CORRECT, MINIMUM_DETECTED) if has_minimums else (0, 0)
+    margin = _omit_margin if group in DEVELOPMENT_GROUPS else _describe_margin
     rows = [
         (
             "Candidatos descartados por error",
@@ -252,12 +276,8 @@ def _write_results(group: AnswerGroup, measurements: Sequence[Measurement]) -> s
         rows.append(_write_time(measurements))
     columns = ("", "Debe ser", *_name_columns(measurements, "Quedó"))
     parts = ["## Resultado", _write_table(columns, rows)]
-    if group is AnswerGroup.UNLABELED:
-        parts.append(
-            "Los porcentajes son el margen por medir pocas notas: entre qué valores podría estar "
-            "la cifra real, si las demás notas se parecieran a estas (intervalo de Wilson del 95 % "
-            "o, sin ninguna falla, el límite exacto)."
-        )
+    if group not in DEVELOPMENT_GROUPS:
+        parts.append("Margen del 95 %, por medir pocas notas.")
     if len(measurements) > 1:
         parts.append(_write_only_correct(*measurements))
     return "\n\n".join(parts)
@@ -305,10 +325,11 @@ def _describe_detected(minimum: int, margin: Margin, counts: Counter) -> str:
 
 
 def _describe_margin(successes: int, total: int) -> str:
-    """Returns the real rates that are compatible with a count, as whole percentages."""
+    """Returns the real rates that are compatible with a count. Rounding never narrows them."""
     if not total:
         return ""
-    low, high = (f"{rate * 100:.0f} %" for rate in compute_rate_interval(successes, total))
+    lowest, highest = compute_rate_interval(successes, total)
+    low, high = f"{floor(lowest * 100)} %", f"{ceil(highest * 100)} %"
     if successes == 0:
         return f"; hasta {high}"
     return f"; al menos {low}" if successes == total else f"; entre {low} y {high}"
@@ -372,7 +393,7 @@ def _write_time(measurements: Sequence[Measurement]) -> tuple[str, ...]:
     """Returns the row with how long the model took. An average would hide the slow first note."""
     has_enough_notes = len(measurements[0].exchanges) >= MINIMUM_NOTES_FOR_P95
     percents = (50, 95, 100) if has_enough_notes else (50, 100)
-    names = " / ".join("máximo" if percent == 100 else f"p{percent}" for percent in percents)
+    names = " / ".join(PERCENTILE_NAMES[percent] for percent in percents)
     cells = (_describe_time(measurement, percents) for measurement in measurements)
     return (f"Tiempo por nota, en segundos ({names})", "—", *cells)
 
@@ -399,7 +420,7 @@ def _write_model(measurement: Measurement) -> str:
     seconds = sum(each.duration_ms for each in exchanges) / 1000
     return (
         "## El modelo\n\n"
-        f"- Tokens por nota (p50): {sent} de entrada y {written} de salida. "
+        f"- Tokens por nota (mediana): {sent} de entrada y {written} de salida. "
         f"Tiempo total: {seconds:.0f} s.\n"
         f"- La verificación {_describe_unverified(measurement.run)}"
     )
@@ -541,9 +562,9 @@ def _write_criteria(measurements: Sequence[Measurement]) -> str:
     ]
     rows.append(
         (
-            "**Errores de los 7**",
+            "**Total de errores**",
             *(_describe_mistakes(Criterion, each) or "Ninguno" for each in measurements),
-            *(str(sum(expected[criterion, value] for criterion in Criterion)) for value in Value),
+            *[""] * len(Value),
         )
     )
     value_names = [f"Se esperaba «{VALUE_NAMES[value]}»" for value in Value]

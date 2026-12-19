@@ -41,6 +41,7 @@ from trial_screening.measurement.measuring import (
 )
 from trial_screening.measurement.report import (
     CONDITION_NAMES,
+    DEVELOPMENT_GROUPS,
     TITLES,
     WARNINGS,
     AnswerGroup,
@@ -147,22 +148,22 @@ def report_on_30_notes(**wrong):
         pytest.param(
             1,
             2,
-            "**27 de 30**; entre 74 % y 97 %",
-            "9 de 10; entre 60 % y 98 %",
+            "**27 de 30**",
+            "9 de 10",
             id="both at the limit",
         ),
         pytest.param(
             1,
             3,
-            "**26 de 30, fuera del límite**; entre 70 % y 95 %",
-            "9 de 10; entre 60 % y 98 %",
+            "**26 de 30, fuera del límite**",
+            "9 de 10",
             id="one right less",
         ),
         pytest.param(
             2,
             1,
-            "**27 de 30**; entre 74 % y 97 %",
-            "**8 de 10, fuera del límite**; entre 49 % y 94 %",
+            "**27 de 30**",
+            "**8 de 10, fuera del límite**",
             id="one candidate less",
         ),
     ],
@@ -178,10 +179,50 @@ def test_ca1_and_u3_do_not_accept_a_single_discarded_patient():
     kept = report_on(answers, obtain(NOTE_ID, CANDIDATE), obtain("NOTA-102", REVIEW))
     discarded = report_on(answers, *(obtain(note_id, NOT_CANDIDATE) for note_id in answers))
     for row in ("| Candidatos descartados", "| «Revisar» descartados"):
-        assert find_rows(kept, row)[0].endswith("| 0 de 1; hasta 95 % |")
-        assert find_rows(discarded, row)[0].endswith(
-            "| **1 de 1, fuera del límite**; al menos 5 % |"
-        )
+        assert find_rows(kept, row)[0].endswith("| 0 de 1 |")
+        assert find_rows(discarded, row)[0].endswith("| **1 de 1, fuera del límite** |")
+
+
+@pytest.fixture
+def new_notes(monkeypatch):
+    """Takes the notes of the report as new for the system, as those of the official measurement."""
+    monkeypatch.setattr("trial_screening.measurement.report.DEVELOPMENT_GROUPS", set())
+
+
+def test_only_the_notes_that_the_system_had_not_seen_have_a_margin():
+    assert set(AnswerGroup) == DEVELOPMENT_GROUPS
+    report = report_on_30_notes(candidates=0, others=0)
+    assert "Margen del 95 %" not in report
+    assert "al menos" not in report
+
+
+def test_the_margin_is_next_to_the_right_and_the_discarded_and_rounds_to_the_careful_side(
+    new_notes,
+):
+    """Without rounding: 70.3 and 94.7 of 26, 59.6 and 98.2 of 9, and 25.9 of none of 10."""
+    report = report_on_30_notes(candidates=1, others=3)
+    ends = {
+        "| Candidatos descartados": "| 0 de 10; hasta 26 % |",
+        "| **Resultados correctos**": "| **26 de 30, fuera del límite**; entre 70 % y 95 % |",
+        "| Correctas por completo": "| 26 de 30; entre 70 % y 95 % |",
+        "| Candidatos detectados": "| 9 de 10; entre 59 % y 99 % |",
+        "| Marcados «posible": "| 9 de 9 |",
+    }
+    for start, end in ends.items():
+        assert find_rows(report, start)[0].endswith(end)
+    assert "\nMargen del 95 %, por medir pocas notas.\n" in report
+
+
+@pytest.mark.parametrize(
+    ("count", "correct", "discarded"),
+    [(6, "al menos 60 %", "hasta 40 %"), (30, "al menos 90 %", "hasta 10 %")],
+)
+def test_a_margin_never_promises_more_than_what_was_seen(new_notes, count, correct, discarded):
+    """Without rounding: 60.7 and 39.3 of 6, and 90.5 and 9.5 of 30."""
+    answers = {f"NOTA-{number}": expect(REVIEW) for number in range(101, 101 + count)}
+    report = report_on(answers, *(obtain(note_id, REVIEW) for note_id in answers))
+    assert find_rows(report, "| **Resultados correctos**")[0].endswith(f"; {correct} |")
+    assert find_rows(report, "| «Revisar» descartados")[0].endswith(f"; {discarded} |")
 
 
 # What was not checked is never shown as if it held.
@@ -194,7 +235,7 @@ def test_ca1_the_candidates_that_were_not_processed_are_told_apart():
     state = "| Incompleta: sin falla en 9 de 10; 1 sin comprobar |"
     assert find_rows(report, "| CA1.")[0].endswith(state)
     assert find_rows(report, "| Candidatos descartados") == [
-        "| Candidatos descartados por error | 0 (requisito) | 0 de 9; hasta 28 %; 1 no procesada |"
+        "| Candidatos descartados por error | 0 (requisito) | 0 de 9; 1 no procesada |"
     ]
     assert "se esperaba «posible candidato» y no se procesó\n\nNo está en la corrida." in report
 

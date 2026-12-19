@@ -72,7 +72,7 @@ Al cerrar el paso 5 se corren las 30 notas sin etiqueta y los casos de ajuste. L
 | Notas no procesadas, asistente | 0 | 0 |
 | Correctas por completo, asistente | 30 | 14 |
 | Correctas por completo, regla simple | 30 | 12 |
-| Tiempo por nota, p50 y máximo | 5,7 y 6,3 s | 6,0 y 16,0 s |
+| Tiempo por nota, mediana y máximo | 5,7 y 6,3 s | 6,0 y 16,0 s |
 
 **Qué no demuestra.** No dice cuánto acierta el asistente con notas nuevas:
 

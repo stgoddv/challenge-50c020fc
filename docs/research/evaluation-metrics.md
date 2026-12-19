@@ -67,14 +67,14 @@ especificidad, F1, valor predictivo negativo y MCC. Referencias, no comparables 
 | Resultado | Compatible con una tasa real de |
 |---|---|
 | 27 de 30 | 74 % a 97 % |
-| 28 de 30 | 79 % a 98 % |
-| 29 de 30 | 83 % a 99 % |
+| 28 de 30 | 78 % a 99 % |
+| 29 de 30 | 83 % a 100 % |
 | 30 de 30 | al menos 90 % |
-| 9 de 10 candidatos detectados | 60 % a 98 % |
+| 9 de 10 candidatos detectados | 59 % a 99 % |
 | 0 de 10 candidatos descartados | hasta 26 % de descartes |
-| 0 de 6 «revisar» descartados | hasta 39 % de descartes |
+| 0 de 6 «revisar» descartados | hasta 40 % de descartes |
 
-Donde hubo alguna falla son intervalos de Wilson del 95 %; donde no hubo ninguna, límites exactos del 95 %, de un lado ([D132](../design/minor-decisions.md#d132)).
+Donde hubo alguna falla son intervalos de Wilson del 95 %; donde no hubo ninguna, límites exactos del 95 %, de un lado. Todos, redondeados hacia afuera ([D132](../design/minor-decisions.md#d132)).
 
 Los límites del plan (27 de 30, 9 de 10 y 0 de 6) atrapan un sistema malo, pero no demuestran que uno sea bueno:
 
@@ -199,7 +199,7 @@ nunca sumados; y una frase sobre las alternativas: «No usamos F1 porque no dist
 | Pares con un solo cambio | Par resuelto: las dos versiones correctas. Aparte, los pares con la misma respuesta en ambas | Quien responde siempre lo mismo acierta la mitad de las notas y ningún par cuando el cambio altera la respuesta ([contrast sets][12]) |
 | Notas en «revisar» | Siempre junto al 6 correcto | Menos no es mejor: 3 de 30 puede significar que inventó datos |
 | Costo por nota | Total gastado, con reintentos y fallas, dividido por las notas intentadas | Lo fallido también se paga |
-| Tiempo por nota | p50 y máximo; el p95, desde 60 notas | Con 30, el p95 es el penúltimo valor |
+| Tiempo por nota | Mediana y máximo; el p95, desde 60 notas | Con 30, el p95 es el penúltimo valor |
 
 ### Sistemas para probar la evaluación
 

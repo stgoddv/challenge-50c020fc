@@ -69,7 +69,7 @@ mejor nota ([comparación](research/evaluation-metrics.md)). Tampoco un costo po
 | **U2.** Al menos 9 de los 10 candidatos detectados | Sin esto, un sistema podría mandar 3 candidatos a «revisar» y aprobar |
 | **U3.** Ninguno de los 6 «revisar» queda como «no candidato» | Es el segundo error más grave, y R5 prefiere «revisar» ante la duda |
 
-Junto a cada conteo de notas va su margen: el límite exacto si no hubo ninguna falla, y el intervalo de Wilson en los demás casos, los dos al 95 %. No cambia si un límite se cumple, que se decide con el conteo ◆.
+En la medición oficial, junto a los conteos de aciertos y de descartes va su margen: el límite exacto si no hubo ninguna falla, y el intervalo de Wilson en los demás casos, los dos al 95 %. No cambia si un límite se cumple, que se decide con el conteo ◆.
 
 Estos límites aceptan hasta 3 avisos equivocados de 13 y rechazan a un sistema con 4 revisiones de más, que es un error menos grave. Lo
 aceptamos para no agregar reglas. No cumplir un límite nuestro no es lo mismo que no cumplir un requisito: se informan por separado ◆.
@@ -89,7 +89,7 @@ Sin límite: ayudan a entender el resultado, no a aprobarlo. La lista quedó esc
 | Notas enviadas a «revisar», de 30; lo correcto son 6 ◆ | Ver si la cautela es excesiva, o si falta |
 | Notas con el mismo resultado en las 3 corridas, de 30 ◆ | Saber si el resultado cambia al repetir |
 | Citas que respaldan su criterio: las de las notas con error y las que descartan, leídas por una persona después de medir ◆ | Una frase puede ser literal y no tener relación |
-| Tiempo por nota, si el modelo es local: p50 y máximo, y el p95 desde 60 notas ◆. Costo por nota, si el servicio es pagado | R8 |
+| Tiempo por nota, si el modelo es local: mediana y máximo, y el valor que cubre el 95 % de las notas (p95) desde 60 ◆. Costo por nota, si el servicio es pagado | R8 |
 | Tokens por nota, en el detalle ◆ | Estimar el costo si un día se usa un servicio pagado |
 | Criterios que quedaron sin información porque la verificación no aceptó el dato, en el detalle ◆ | Cuánto interviene la verificación. El conteo no dice si hizo bien: puede haber evitado un error o perdido un acierto |
 
@@ -187,7 +187,7 @@ parecidas.
 - Con 30 notas, las cifras tienen un margen amplio: 27 aciertos de 30 son compatibles con una tasa real entre 74 % y 97 % (intervalo de Wilson del
   95 %).
 - 0 candidatos perdidos de 10 no significa riesgo cero: la tasa real podría llegar a cerca de 26 % (límite superior del 95 %, de un lado).
-- 0 «revisar» descartados de 6 tampoco: la tasa real podría llegar a 39 %.
+- 0 «revisar» descartados de 6 tampoco: la tasa real podría llegar a 40 %.
 - Aquí 1 de cada 3 notas es de un candidato. En la práctica serían menos, y habría más avisos equivocados por cada acierto.
 - Son notas ficticias y parecidas entre sí, también a las usadas para desarrollar. Por eso los márgenes anteriores son optimistas, y el resultado no
   se puede trasladar a notas reales.
@@ -206,7 +206,7 @@ Para poder decir «se pierde menos del 5 % de los candidatos», con 95 % de conf
 
 - 124 candidatos son unas 370 notas si 1 de cada 3 es candidato, como aquí, y unas 2.500 si lo es 1 de cada 20 (124 ÷ 0,05). Conviene juntar candidatos ya confirmados por el equipo del estudio, y medir aparte los avisos con la
   proporción real.
-- Para vigilar en uso, revisar a mano 299 descartados al azar: si ninguno era candidato, menos de 1 % de los descartes es un error (0,99²⁹⁹ = 0,0495).
+- Para vigilar en uso, revisar a mano 299 descartados al azar: si ninguno era candidato, se puede decir con 95 % de confianza que menos de 1 % de los descartes es un error (0,99²⁹⁹ = 0,0495).
 - Harían falta notas reales, de varios médicos y centros, y dos personas con formación clínica que las etiqueten por separado.
 
 Todo supone notas independientes. Si se parecen entre sí, se necesitan más.

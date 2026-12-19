@@ -106,7 +106,7 @@ En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya
 - cada línea de la lista es un código de nota, una coma y un dato, copiado tal como está en la nota: `CASO-001,Rosa Soto`. Sin el trato («Sra.»), que está en muchas notas. Se busca solo en lo que salió de esa nota, entero y
   también cada una de sus palabras de 3 letras o más, porque un apellido suelto también identifica. Uno más corto va en su propia línea. Si un dato no está en su nota, completo, la medición se detiene: mal escrito no aparecería en ningún lado, y CA3 se daría por cumplida. El reporte dice cuántos datos se buscaron, y nunca cuáles;
 - si lo enviado no es igual al original, en esa nota se ocultó algo, y tiene que estar en la lista. Si falta, CA3 queda «incompleta» y dice qué nota es. No ve un dato que falte en una nota que sí está: para eso se muestra la cifra. La
-  regla simple no envía nada, así que en su columna no se puede saber;
+  regla simple no envía nada: su columna usa lo que se supo por el asistente, y medida sola no se puede saber;
 - si la lista falta, CA3 figura como «pendiente». Quien repita la medición con las grabaciones también verá «pendiente», porque la lista no se publica;
 - no la hace un agente ni un modelo como juez: serían un modelo externo leyendo los datos, que es lo que R6 prohíbe.
 
@@ -124,7 +124,7 @@ En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya
   - ordena los errores del más grave al menos grave, como en el [plan](../evaluation-plan.md#2-qué-error-es-peor), con la cita y el motivo, para elegir los 3 que se explican (CA7);
   - incluye los aciertos por criterio;
   - incluye las notas correctas por completo y, por criterio, cuántos errores son inventados, omitidos, mal leídos o de una nota no procesada;
-  - en un grupo de 30 notas, dice el margen de cada conteo de notas ([D132](minor-decisions.md#d132)). Nunca el de criterios ni citas;
+  - en la medición oficial, dice el margen de los conteos de aciertos y de descartes. Con las notas de desarrollo no, porque el sistema ya las conocía ([D132](minor-decisions.md#d132)). Nunca el de criterios ni citas;
   - informa el tiempo por nota, sin promedio: la primera respuesta, con el modelo recién cargado, tarda varias veces más y lo movería. Si el servicio es pagado, el costo por nota (RF11). El tiempo y los tokens suman todos los intentos;
   - cuenta, sin juzgarlos, los criterios que quedaron «no verificado». Sale de lo guardado, así que no ve un rechazo que no cambió el criterio: la fecha de una diabetes tipo 1, o un embarazo que no aplica;
   - lleva la fecha de la corrida, no la de hoy, para que medir dos veces dé el mismo texto. No reemplaza a uno anterior;

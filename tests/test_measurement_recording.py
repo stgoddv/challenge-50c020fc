@@ -159,6 +159,15 @@ def test_ca3_is_incomplete_if_the_list_lacks_a_note_where_something_was_hidden()
     assert row.endswith("| Incompleta: se ocultó algo en NOTA-102, y no está en la lista |")
 
 
+def test_ca3_the_list_that_lacks_a_note_lacks_it_for_both_runs():
+    listed = {ONE: (NAME,)}
+    assistant = measure(RUN, ANSWERS, recording=record(), personal_data=listed)
+    rule = measure(build_run(*RUN.evaluations), ANSWERS, run_id=2, personal_data=listed)
+    report = write_report(AnswerGroup.OWN, assistant, rule)
+    [row] = [line for line in report.splitlines() if line.startswith("| CA3.")]
+    assert row.count("Incompleta: se ocultó algo en NOTA-102") == 2
+
+
 def test_ca3_a_note_where_nothing_was_hidden_does_not_have_to_be_listed():
     recording = record(note_ids=(ONE, OTHER))
     intact = replace(recording.exchanges[1], sent_text=write_texts([OTHER])[OTHER])
@@ -185,18 +194,18 @@ def test_the_time_is_next_to_the_results_and_the_tokens_in_the_detail():
     slow = replace(recording.exchanges[0], duration_ms=22_600, input_tokens=2150, output_tokens=9)
     recording = replace(recording, exchanges=(slow, *recording.exchanges[1:]))
     assert find_row(recording, "| Tiempo", run=run) == (
-        "| Tiempo por nota, en segundos (p50 / máximo) | — | 8,0 / 22,6 |"
+        "| Tiempo por nota, en segundos (mediana / máximo) | — | 8,0 / 22,6 |"
     )
     assert find_row(recording, "- Tokens", run=run) == (
-        "- Tokens por nota (p50): 1.000 de entrada y 400 de salida. Tiempo total: 37 s."
+        "- Tokens por nota (mediana): 1.000 de entrada y 400 de salida. Tiempo total: 37 s."
     )
 
 
 @pytest.mark.parametrize(
     ("note_count", "shown"),
     [
-        (59, "(p50 / máximo) | — | 30,0 / 59,0 |"),
-        (60, "(p50 / p95 / máximo) | — | 30,0 / 57,0 / 60,0 |"),
+        (59, "(mediana / máximo) | — | 30,0 / 59,0 |"),
+        (60, "(mediana / 95 % de las notas, hasta / máximo) | — | 30,0 / 57,0 / 60,0 |"),
     ],
 )
 def test_the_p95_needs_60_notes(note_count, shown):
@@ -241,7 +250,10 @@ def test_the_keyword_rule_next_to_the_assistant_says_that_it_has_no_model():
     assistant = measure(RUN, ANSWERS, recording=record())
     rule = measure(build_run(*RUN.evaluations), ANSWERS, run_id=2)
     report = write_report(AnswerGroup.OWN, assistant, rule)
-    assert "(p50 / máximo) | — | 4,0 / 6,0 | Sin modelo |" in report
+    assert "(mediana / máximo) | — | 4,0 / 6,0 | Sin modelo |" in report
+    assert "Es la base contra la que se compara." in report
+    assert "Es la base" not in write_report(AnswerGroup.OWN, rule)
+    assert "La regla simple busca" not in write_report(AnswerGroup.OWN, assistant)
     assert "## El modelo" not in write_report(AnswerGroup.OWN, rule)
 
 

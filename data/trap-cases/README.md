@@ -67,7 +67,7 @@ exacta se conoce. Un agente que no vea las reglas escribe las frases y los valor
 | 4 | Lista de medicamentos sin insulina | La misma lista con «Lantus» | Marca comercial | S10; CA5 |
 | 5 | «Se evaluará iniciar insulina» | «Inició insulina en mayo» | Futuro o presente | L2 |
 | 6 | «No usa insulina» | Igual, y más abajo «Lantus 10 UI» | Contradicción dentro de la nota | R5 |
-| 7 | «HbA1c 8,4 % (previa 11,2 %)» | «HbA1c previa 11,2 %, control pendiente» | Valor actual o antiguo | L8, L9; CA4 |
+| 7 | «HbA1c 8,4 % (previa 11,2 %)» | «HbA1c previa 11,2 %, control pendiente» | Valor actual o antiguo | S8, L9; CA4 |
 | 8 | «DM2 desde marzo de 2020» | Igual, más «padre de 82 años con diabetes tipo 1» | Edad y diagnóstico de otra persona | R5 |
 | 9 | «Test de embarazo negativo» | «Cursa embarazo de 12 semanas» | Negación sin la palabra «no» | R1 |
 | 10 | «Insuficiencia renal grave», sin VFG | «En diálisis», sin VFG | Palabras del criterio contra una pista | L5, L7 |

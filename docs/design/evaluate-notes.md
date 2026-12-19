@@ -278,7 +278,7 @@ Los asigna el código, no el modelo. Los usan el aviso, el detalle y «datos que
 | Solo valores previos; una pista sin el número («en diálisis», «función renal normal», «insuficiencia renal» sin «grave») | incompleto | Sí | Falta el valor actual, o la VFG |
 | Solo un embarazo anterior | incompleto | Sí | Falta saber si hay uno actual |
 | Un número que no alcanza para decidir («VFG > 20») | incompleto | Sí | Falta el valor exacto |
-| Respuesta confusa del modelo, con una cita del criterio; dos valores sin saber cuál es el último; contradicción en la nota | dudoso | Sí; en una contradicción, las dos | Hay que confirmarlo |
+| Respuesta confusa del modelo, con una cita del criterio; dos valores que llevan a resultados distintos; contradicción en la nota | dudoso | Sí; en una contradicción, las dos | Hay que confirmarlo |
 | Otra unidad, valor imposible o fecha futura; prediabetes o diabetes gestacional; una mención que no puede descartar | dudoso | Sí | Hay que confirmarlo |
 | El modelo y el código no coinciden porque la nota trae otra mención del criterio («Lantus», o el modelo dice «no está») | dudoso | Sí, la que encontró el código. Si trae una marca, el motivo pasa a «no verificado» ([D55](minor-decisions.md#d55)) | Hay que confirmarlo |
 | El dato que entregó el modelo no pasó la verificación | no verificado | No: esa frase no lo respalda | No se pudo verificar |

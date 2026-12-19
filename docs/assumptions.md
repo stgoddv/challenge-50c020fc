@@ -10,8 +10,8 @@ punto de esta página es una pregunta para la clínica. Mientras no haya respues
 
 **En caso de duda elegimos lo que deja el caso en manos de una persona.** R5 lo pide, y «revisar» cuesta tiempo, mientras que un descarte
 equivocado pierde al paciente. Hay dos excepciones: donde el error posible es
-solo un aviso de más (S6, S9, S11, L20), y donde la nota trae el dato y lo leemos tal cual. De estas últimas, tres pueden descartar a alguien: la edad escrita (S2), las
-palabras exactas del criterio renal (S7) y una insulina retomada (L28).
+solo un aviso de más (S6, S9, S11, L20), y donde la nota trae el dato y lo leemos tal cual. De estas últimas, cuatro pueden descartar a alguien: la edad escrita (S2), un
+examen antiguo si es el único (S8), las palabras exactas del criterio renal (S7) y una insulina retomada (L28).
 
 ## Preguntas para el equipo científico
 
@@ -20,7 +20,7 @@ Definen los criterios y confirman la elegibilidad.
 | Código | Pregunta | Qué hacemos mientras | Por qué | Si nos equivocamos |
 |---|---|---|---|---|
 | <a id="s6"></a>S6 | Si suspendió la insulina, ¿puede entrar? ¿Desde hace cuánto? | Cuenta como que no la usa. Si la nota deja duda, como «evaluar reinicio», sin información | El criterio excluye el «uso de insulina» y, si la suspendió, hoy no la usa | Un candidato de más; el médico ve la frase y lo descarta |
-| <a id="s8"></a>S8 | Con dos valores de HbA1c o VFG, ¿cuál manda? ¿Sirve uno antiguo? | Si los dos llevan a lo mismo, se usa. Si no, sin información. Uno que la nota marca como «previo» no cuenta, y uno antiguo sirve si es el único | Los criterios no dicen cuál usar, y ante la duda se prefiere «revisar» (R5) | Se revisa un caso de más |
+| <a id="s8"></a>S8 | Con dos valores de HbA1c o VFG, ¿cuál manda? ¿Sirve uno antiguo? | Si los dos llevan a lo mismo, se usa. Si no, sin información. Uno que la nota marca como «previo» no cuenta, y uno antiguo sirve si es el único | Los criterios no dicen cuál usar, y ante la duda se prefiere «revisar» (R5) | Con dos valores, se revisa un caso de más. **Puede descartar:** si la única HbA1c es 7,3 %, de 2021, queda «no candidato» |
 | <a id="s2"></a>S2 | ¿Vale la edad escrita en la nota, o la que tendría en la fecha de referencia? | Vale la escrita | Los criterios dan como ejemplo «paciente de 58 años», y la nota no trae fecha de nacimiento | **Puede descartar:** quien dice 39 años y cumplió 40 antes del 16-12-2026, queda «no candidato» |
 | <a id="s7"></a>S7 | «Insuficiencia renal grave» escrita por el médico, sin VFG, ¿basta para excluir? ¿Y «en diálisis»? | La primera excluye. La segunda queda sin información, con la frase a la vista | La primera son las palabras exactas del criterio. La segunda es otra expresión: darla por equivalente sería una regla médica que nadie nos dio | La primera descarta a alguien por la palabra del médico, sin el examen. La segunda hace revisar un caso que se podía descartar |
 | <a id="s9"></a>S9 | ¿Cómo se cuenta «hace 1 año» para el plazo del diagnóstico, o «hace 3 meses» para otro estudio? | «Hace N» se lee como «pasaron N o más», en años o en meses. Así «hace 1 año» cumple, y otro estudio «hace 6 meses» queda sin información | Son las palabras del criterio, «1 año o más», y la nota es anterior a la fecha de referencia: desde entonces solo pasó más tiempo. Con esta lectura, un «hace N» nunca descarta | Un candidato de más; el médico ve la frase |
@@ -62,7 +62,7 @@ Cómo se lee una frase concreta con los criterios y con los supuestos de arriba.
 | L2 | «Se evaluará iniciar insulina» | `no_cumple`, si nada indica que ya la use | S11 | Un candidato de más |
 | L28 | «Suspendió insulina en marzo, la retomó en mayo» | `insulina = cumple` | Es una secuencia, no una contradicción: hoy la usa (CA5) | Se descarta a alguien que la dejó después, si la nota no lo dice |
 | L5 | «Insuficiencia renal grave», sin VFG | `renal = cumple`. «Sin insuficiencia renal grave» o «sin insuficiencia renal», `no_cumple`: si no hay, tampoco hay una grave. Si es de un familiar, no cuenta. Si hay una VFG que no calza, `sin_info` | S7 | Se descarta a alguien por la palabra del médico, sin el examen |
-| L8 | Dos valores de HbA1c o VFG | Si llevan a resultados distintos, `sin_info` | S8 | Se revisa un caso de más |
+| L8 | Dos valores de HbA1c o VFG, ninguno marcado como «previo» | Si llevan a resultados distintos, `sin_info` | S8 | Se revisa un caso de más |
 | L10 | HbA1c o VFG antigua, y es la única | Se usa | S8 | Se decide con un examen viejo |
 | L11 | HbA1c o VFG sin unidad | Se acepta si está junto a su nombre y el valor es posible | Los criterios traen el ejemplo «hemoglobina glicosilada 8,4» | Se lee mal un valor en otra unidad que parezca posible |
 | L14 | Diabetes tipo 2 diagnosticada «hace N años» | Desde «hace 1 año» o «hace 12 meses», cumple. «Hace 11 meses» o menos, `sin_info` | S9 | Un candidato de más |

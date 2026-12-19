@@ -348,6 +348,19 @@ def test_a_recording_of_another_text_says_to_use_a_model(project, capsys, replac
     )
 
 
+def test_an_answer_that_cannot_be_written_fails_only_in_its_note(project, capsys, replace_model):
+    """The recording has the answers of all the notes, and would not be saved."""
+    other = OWN_NOTE.replace("001", "002").replace("801", "802").replace("Usa", "No usa")
+    (project / "own.toml").write_text(OWN_NOTE + other, encoding="utf-8")
+    half_emoji = answer_with(insulin=find("\ud83d", "uses"))
+    replace_model(InventedModel({"No usa": answer_with(), "Usa": half_emoji}))
+    assert main(ASK_ABOUT_OWN) == 0
+    assert capsys.readouterr().out.endswith(
+        "Corrida 1, asistente: 1 nota evaluada y 1 no procesada.\n"
+        "  fila 1, CASO-001: invalid_model_answer\n"
+    )
+
+
 def test_without_the_model_the_command_stops_before_asking(project, capsys, stop_ollama):
     assert main(ASK_ABOUT_OWN) == 1
     output = capsys.readouterr()

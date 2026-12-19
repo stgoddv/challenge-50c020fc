@@ -52,6 +52,9 @@ def test_an_answer_is_read_with_the_words_of_the_model():
         pytest.param(json.dumps(change_age(note="")), id="one more field"),
         pytest.param(json.dumps(change_age(value=61)), id="a number"),
         pytest.param(json.dumps(ANSWER | {"age": None}), id="nothing in a fact"),
+        pytest.param(
+            json.dumps(change_age(value="\ud83d"), ensure_ascii=False), id="half of an emoji"
+        ),
         pytest.param(json.dumps(change_age(status="yes")), id="another status"),
         pytest.param(
             json.dumps(ANSWER | {"insulin": ANSWER["insulin"] | {"value": "maybe"}}),

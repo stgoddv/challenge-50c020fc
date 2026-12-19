@@ -18,6 +18,8 @@ from trial_screening.notes.reading import (
     read_official_notes,
     read_own_notes,
 )
+from trial_screening.privacy.redaction import redact
+from trial_screening.privacy.review import find_personal_data
 
 OFFICIAL_DATA = Path(__file__).parent.parent / "data" / "official"
 COLUMNS = (
@@ -89,6 +91,7 @@ def test_each_column_goes_to_its_field(read):
         'Dice "estoy bien", y nada más.',
         "Primera línea.\nSegunda línea.\r\nTercera.",
         "  Con espacios  alrededor. ",
+        "Con tabulación\ty espacio duro\u00a0aquí.",
     ],
 )
 def test_r3_the_text_is_read_exactly_as_written(read, text):
@@ -115,6 +118,47 @@ def test_d6_an_invalid_row_is_set_apart_and_the_others_continue(read, changes, k
     batch = read(to_csv(change(FIRST, **changes), SECOND, LABELED))
     assert ids(batch) == ["NOTA-102", "NOTA-103"]
     assert batch.unprocessed == (UnprocessedNote(1, known_id, UnprocessedReason.MALFORMED_ROW),)
+
+
+HIDDEN_CHARACTERS = {
+    "zero width space": "\u200b",
+    "soft hyphen": "\u00ad",
+    "direction mark": "\u200e",
+    "byte order mark": "\ufeff",
+    "escape": "\x1b",
+    "backspace": "\b",
+    "grapheme joiner": "\u034f",
+    "variation selector": "\ufe0f",
+    "hangul filler": "\u3164",
+    "empty braille": "\u2800",
+}
+
+
+@pytest.mark.parametrize("character", HIDDEN_CHARACTERS.values(), ids=HIDDEN_CHARACTERS)
+def test_r6_a_note_with_a_character_that_nobody_sees_is_set_apart(read, read_own, character):
+    """The phone would be sent: neither hiding nor the review sees it."""
+    text = f"Llama al 912{character}345{character}678, no usa insulina."
+    hidden = redact(text)
+    assert find_personal_data(hidden.text, hidden.hidden_names) == ()
+    assert "678" in hidden.text
+
+    reason = UnprocessedReason.MALFORMED_ROW
+    batch = read(to_csv(change(FIRST, texto=text), LABELED))
+    assert ids(batch) == ["NOTA-103"]
+    assert batch.unprocessed == (UnprocessedNote(1, "NOTA-101", reason),)
+
+    escaped = text.replace(character, f"\\u{ord(character):04x}")
+    batch = read_own(OWN_NOTE.replace("Paciente mujer de 58 años.", escaped))
+    assert batch.notes == ()
+    assert batch.unprocessed == (UnprocessedNote(1, "CASO-001", reason),)
+
+
+@pytest.mark.parametrize("column", ["nota_id", "paciente_id", "sexo_biologico_codigo", "medico_id"])
+def test_a_code_with_a_character_that_nobody_sees_is_set_apart(read, column):
+    code = FIRST[COLUMNS.index(column)]
+    batch = read(to_csv(change(FIRST, **{column: f"{code}\u200b"}), LABELED))
+    assert ids(batch) == ["NOTA-103"]
+    assert len(batch.unprocessed) == 1
 
 
 @pytest.mark.parametrize("row", [FIRST[:-1], (*FIRST, "extra")], ids=["short", "long"])

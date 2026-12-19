@@ -208,7 +208,7 @@ Una corrida con el modelo tiene dos partes: preguntar y grabar, y después evalu
   medición.
 - **Qué trae,** igual para los dos modelos: cuál respondió, la huella de lo que se le pide y, por nota, el texto enviado, la respuesta o el motivo de la falla, y los tokens y el tiempo de todos los intentos ([D25](minor-decisions.md#d25)).
 - **Qué no trae:** nada de la cuenta ni de la sesión de Claude; las instrucciones, que están en git; las notas bloqueadas, que no se envían; ni los intentos que fallaron antes de una respuesta.
-- **Retirar una nota,** si en lo enviado aparece un dato personal: una persona deja en ella `"sent_text": null`, `"answer": null` y `"failure": "possible_personal_data"`. Los tres van juntos: si queda alguno sin cambiar, el archivo no se
+- **Retirar una nota,** si en lo enviado aparece un dato personal: en una copia con otro nombre, porque la corrida sigue con la original ([T20](known-limits.md#t20)), una persona deja en ella `"sent_text": null`, `"answer": null` y `"failure": "possible_personal_data"`. Los tres van juntos: si queda alguno sin cambiar, el archivo no se
   puede usar (`unreadable_recording`). Con el texto todavía ahí, se publicaría el dato.
 - **Cuándo no sirve:** si cambiaron las instrucciones, el formato, los parámetros o el texto de la nota, o si falta una. Sí sirve para evaluar solo una parte de sus notas. De las publicadas, una prueba revisa todas sus notas, porque un cambio al ocultar datos personales
   impediría repetir la medición oficial. Si falla, dice solo cuántas no calzan: ni cuáles, ni su texto, ni lo que respondió el modelo.

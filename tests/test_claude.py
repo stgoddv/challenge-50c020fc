@@ -160,6 +160,40 @@ def test_it_runs_in_a_new_folder_that_is_deleted(program, tmp_path, monkeypatch)
     assert not os.path.exists(second)
 
 
+def test_a_program_of_the_current_folder_is_never_run(program, tmp_path, monkeypatch):
+    """On Windows it would go before the installed one. It is empty, so running it is an error."""
+    current = tmp_path / "project"
+    current.mkdir()
+    (current / "claude.exe").touch()
+    monkeypatch.chdir(current)
+    # The terminals that Claude Code opens already have it. Set first, so that it is left as it was.
+    monkeypatch.setenv("NODEFAULTCURRENTDIRECTORYINEXEPATH", "")
+    monkeypatch.delenv("NODEFAULTCURRENTDIRECTORYINEXEPATH")
+
+    ask_claude(authorize(TEXT))
+
+    assert len(program.list_calls()) == 1
+
+
+@pytest.mark.parametrize("entry", ["", "."])
+def test_a_program_of_the_current_folder_is_not_run_through_the_path(
+    entry, program, tmp_path, monkeypatch
+):
+    current = tmp_path / "project"
+    current.mkdir()
+    for name in ("claude", "claude.exe"):
+        (current / name).touch(mode=0o755)
+    monkeypatch.chdir(current)
+    monkeypatch.setenv("PATH", os.pathsep.join((entry, os.environ["PATH"])))
+    runs = []
+    monkeypatch.setattr(claude.subprocess, "run", lambda *given, **_: runs.append(given))
+
+    with pytest.raises(ModelError):
+        ask_claude(authorize(TEXT))
+
+    assert not runs
+
+
 def test_no_call_receives_what_could_charge_or_change_who_answers(program, monkeypatch):
     removed = (
         "ANTHROPIC_API_KEY",
@@ -253,6 +287,8 @@ def test_d40_an_answer_with_another_form_is_invalid_and_keeps_its_tokens(program
         pytest.param({**REPLY, "modelUsage": {}}, id="no model named"),
         pytest.param({**REPLY, "usage": {}}, id="without tokens"),
         pytest.param({**REPLY, "usage": PERSONAL_DATA}, id="usage as text"),
+        pytest.param({**REPLY, "usage": {**USAGE, "output_tokens": "919"}}, id="tokens as text"),
+        pytest.param("[" * 200_000, id="too nested"),
         pytest.param({"result": PERSONAL_DATA}, id="no usage"),
         pytest.param([PERSONAL_DATA], id="a list"),
         pytest.param(PERSONAL_DATA, id="not a JSON"),

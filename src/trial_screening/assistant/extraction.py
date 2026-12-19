@@ -61,6 +61,8 @@ def build_schema() -> dict:
 def read_answer(answer: str) -> Extraction:
     """Reads the answer of the model, or raises InvalidAnswerError."""
     try:
+        # Half of an emoji cannot be written in a file, and the recording has the whole run.
+        answer.encode()
         facts = json.loads(answer)
         return Extraction(**{name: _read_fact(name, fact) for name, fact in facts.items()})
     except (ValueError, TypeError, AttributeError, KeyError, RecursionError):

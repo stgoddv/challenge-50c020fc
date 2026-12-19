@@ -70,7 +70,7 @@ LABELED_PHONE = re.compile(
     # Another phone follows. With the first one hidden, the review would not see six digits alone.
     rf"(?!{_SPACE}+\d{{3}}[ .-]?\d{{3}})"
 )
-CONTACT_BLOCK = re.compile(r"datos de contacto\s*:\s*(\S.*)", re.DOTALL)
+CONTACT_BLOCK = re.compile(r"datos\s+de\s+contacto\s*:\s*(\S.*)", re.DOTALL)
 
 # Names
 

@@ -101,9 +101,10 @@ En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya
 
 - se busca con reglas, en las citas, en los avisos, en lo enviado al modelo y en lo que respondió, cualquier correo, teléfono o RUT: una `@`; 7 dígitos o más, separados por hasta 4 signos o por cualquier cantidad de espacios; o 6 tras «fono», «teléfono», «tel»,
   «cel» o «celular». Son patrones propios, y ven los correos, teléfonos y RUT que el ocultamiento cubre y los números largos que la revisión previa bloquea. No ven nombres, ni un número de 6 dígitos tras una etiqueta mal escrita («Télefono 212345»). Pueden dar una falsa alarma, que se mira a
-  mano. Lo enviado está en la grabación que cada corrida dejó anotada, para no medir con la de otra ([D25](minor-decisions.md#d25));
+  mano. Lo enviado está en la grabación que cada corrida dejó anotada, para no medir con la de otra ([D25](minor-decisions.md#d25)).
+  **Una grabación usada en una corrida no se edita ni se reemplaza:** la medición lee la que haya hoy con ese nombre, y no nota el cambio ([T20](known-limits.md#t20));
 - **una persona** lista los datos personales de las 10 notas, después de las corridas y antes del reporte, y se buscan uno por uno en los mismos lugares. No depende de nuestras
-  reglas. La lista va en `output/`, que git ignora, y se indica al medir con `--personal-data`;
+  reglas. La lista va en `output/`, que git ignora, y se indica al medir con `--personal-data`. En otra carpeta, git no la ignora;
 - cada línea de la lista es un código de nota, una coma y un dato, copiado tal como está en la nota: `CASO-001,Rosa Soto`. Sin el trato («Sra.»), que está en muchas notas. Se busca solo en lo que salió de esa nota, entero y
   también cada una de sus palabras de 3 letras o más, porque un apellido suelto también identifica. Uno más corto va en su propia línea. Si un dato no está en su nota, completo, la medición se detiene: mal escrito no aparecería en ningún lado, y CA3 se daría por cumplida. El reporte dice cuántos datos se buscaron, y nunca cuáles;
 - si lo enviado no es igual al original, en esa nota se ocultó algo, y tiene que estar en la lista. Si falta, CA3 queda «incompleta» y dice qué nota es. No ve un dato que falte en una nota que sí está: para eso se muestra la cifra. La

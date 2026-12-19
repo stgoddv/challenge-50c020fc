@@ -80,8 +80,11 @@ def ask_claude(text: AuthorizedText) -> ModelAnswer:
             raise ModelError
         usage = reply["usage"]
         input_tokens = sum(usage[name] for name in INPUT_TOKENS)
-        return ModelAnswer(_read_content(reply), input_tokens, usage["output_tokens"])
-    except (KeyError, TypeError):
+        output_tokens = usage["output_tokens"]
+        if not isinstance(output_tokens, int):
+            raise ModelError
+        return ModelAnswer(_read_content(reply), input_tokens, output_tokens)
+    except (KeyError, TypeError, RecursionError):
         raise ModelError from None
 
 
@@ -119,8 +122,11 @@ def _build_environment() -> dict[str, str]:
 
 def _run_claude(arguments: list[str], message: str = "") -> object:
     """Runs Claude Code in a new folder and returns its reply, or raises ModelError."""
+    # Windows would look first in the current folder, and run whatever file has that name there.
+    os.environ["NODEFAULTCURRENTDIRECTORYINEXEPATH"] = "1"
     program = shutil.which("claude")
-    if program is None:
+    # An empty entry or a dot in the PATH also means the current folder, and gives a relative path.
+    if program is None or not os.path.isabs(program):
         raise ModelError
     try:
         with TemporaryDirectory(ignore_cleanup_errors=True) as folder:
@@ -135,6 +141,6 @@ def _run_claude(arguments: list[str], message: str = "") -> object:
             )
         # The exit code is not looked at: a failed answer also comes as a reply, with its tokens.
         return json.loads(finished.stdout)
-    except (OSError, subprocess.SubprocessError, ValueError):
+    except (OSError, subprocess.SubprocessError, ValueError, RecursionError):
         # The original error may repeat the reply or a path.
         raise ModelError from None

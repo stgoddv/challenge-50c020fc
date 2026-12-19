@@ -26,6 +26,13 @@ OWN_NOTE_ID = re.compile(r"CASO-[0-9]{3}")
 VALID_PATIENT_ID = re.compile(r"PAC-[0-9]{3}")
 VALID_DOCTOR_ID = re.compile(r"MED-[0-9]{2}")
 
+# Nobody sees them, and one in the middle of a phone or a name keeps it from being hidden. A control
+# character can also change what the doctor sees on the screen.
+HIDDEN_CATEGORIES = {"Cc", "Cf", "Mn"}
+VISIBLE_CONTROLS = "\t\r\n"
+# They look like a space and no pattern takes them for one: Hangul fillers and an empty Braille.
+FALSE_SPACES = "\u115f\u1160\u3164\uffa0\u2800"
+
 SEX_BY_CODE = {
     "1": Sex.MALE,
     "2": Sex.FEMALE,
@@ -202,9 +209,21 @@ def _matches(pattern: re.Pattern, value: object) -> bool:
 
 
 def _is_readable(text: object) -> bool:
-    """Tells whether there is a text, with each accented letter stored as one character."""
+    """Tells whether there is a text where every character can be seen for what it is."""
     # An accent stored apart would split a name in two, and part of it would not be hidden.
-    return isinstance(text, str) and bool(text.strip()) and unicodedata.is_normalized("NFC", text)
+    return (
+        isinstance(text, str)
+        and bool(text.strip())
+        and unicodedata.is_normalized("NFC", text)
+        and not any(map(_is_hidden, text))
+    )
+
+
+def _is_hidden(character: str) -> bool:
+    """Tells whether a character is not seen, or looks like a space without being one."""
+    if character in VISIBLE_CONTROLS:
+        return False
+    return character in FALSE_SPACES or unicodedata.category(character) in HIDDEN_CATEGORIES
 
 
 def _is_selected(

@@ -18,7 +18,7 @@ _SEPARATOR = r"(?:[^\S\r\n]+|[.\-\u2010-\u2015\u2212])"
 LONG_NUMBER = re.compile(rf"\d(?:{_SEPARATOR}?\d){{{MINIMUM_DIGITS - 1},}}")
 PHONE_PREFIX = re.compile(r"\+\s*56")
 VISIBLE_CONTACT = re.compile(
-    rf"datos de contacto\s*:\s*(?!{'|'.join(re.escape(fold(marker)) for marker in Marker)})\S"
+    rf"datos\s+de\s+contacto\s*:\s*(?!{'|'.join(re.escape(fold(marker)) for marker in Marker)})\S"
 )
 
 

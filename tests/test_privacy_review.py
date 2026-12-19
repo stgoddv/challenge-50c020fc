@@ -41,6 +41,7 @@ NO_NAMES = frozenset()
         ("78-22-10-56", PersonalDataKind.LONG_NUMBER),
         ("Datos de contacto: Eulogia", PersonalDataKind.CONTACT_BLOCK),
         ("DATOS DE CONTACTO:eulogia", PersonalDataKind.CONTACT_BLOCK),
+        ("Datos  de\u00a0contacto: eulogia", PersonalDataKind.CONTACT_BLOCK),
         ("Datos de contacto: [Eulogia]", PersonalDataKind.CONTACT_BLOCK),
     ],
 )

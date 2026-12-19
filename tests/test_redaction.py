@@ -164,6 +164,12 @@ def test_d44_everything_after_the_contact_label_is_hidden():
     )
 
 
+@pytest.mark.parametrize("space", ["  ", "\u00a0", "\n"], ids=["two", "hard", "line break"])
+def test_d44_the_contact_label_is_found_whatever_its_spaces_are(space):
+    label = f"Datos{space}de{space}contacto:"
+    check(f"Usa insulina. {label} eulogia quilodran", f"Usa insulina. {label} [CONTACTO]")
+
+
 def test_d42_a_single_name_of_the_contact_block_is_hidden_in_the_rest_of_the_note():
     check(
         "Eulogia refiere dolor. Datos de contacto: Eulogia, fono 1234.",

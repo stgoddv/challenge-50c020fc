@@ -1,7 +1,7 @@
 """What exists in the problem: notes, criteria, what a note says about each, and the result."""
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 
@@ -87,6 +87,7 @@ class UnprocessedReason(StrEnum):
 
     MALFORMED_ROW = "malformed_row"
     POSSIBLE_PERSONAL_DATA = "possible_personal_data"
+    INTERNAL_ERROR = "internal_error"
 
 
 @dataclass(frozen=True)
@@ -192,7 +193,7 @@ class StudyParticipation:
 
 @dataclass(frozen=True)
 class Reading[Content]:
-    """One mention of a criterion in the note, already verified."""
+    """One mention of a criterion in the note, with the quotes it was read from."""
 
     content: Content
     quotes: tuple[Quote, ...]
@@ -200,7 +201,7 @@ class Reading[Content]:
 
 @dataclass(frozen=True)
 class Readings[Content]:
-    """The mentions of one criterion that bring its fact. Reported is the one the model gave."""
+    """The mentions of one criterion that bring its fact. Reported is the one to show."""
 
     mentions: tuple[Reading[Content], ...]
     reported: int = 0
@@ -259,6 +260,39 @@ class Evaluation:
     criteria: tuple[CriterionEvaluation, ...]
     outcome: Outcome
     icd10_code: str | None
+
+    def __post_init__(self) -> None:
+        """Rejects a result without its seven criteria, or with them in another order."""
+        if tuple(each.criterion for each in self.criteria) != tuple(Criterion):
+            raise ValueError("an evaluation has the seven criteria, in order")
+
+
+class Evaluator(StrEnum):
+    """What obtained the facts of the notes."""
+
+    KEYWORD_RULE = "keyword_rule"
+
+
+@dataclass(frozen=True)
+class NoteEvaluation:
+    """The result of a note, with the codes of its patient and doctor."""
+
+    note_id: str
+    patient_id: str
+    doctor_id: str
+    evaluation: Evaluation
+
+
+@dataclass(frozen=True)
+class Run:
+    """One execution over a group of notes, with a single version of the code."""
+
+    evaluator: Evaluator
+    source_file: str
+    started_at: datetime
+    version: str
+    evaluations: tuple[NoteEvaluation, ...]
+    unprocessed: tuple[UnprocessedNote, ...]
 
 
 def check_unknown(

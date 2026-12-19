@@ -9,9 +9,11 @@ from trial_screening.domain import (
     Criterion,
     CriterionEvaluation,
     DateRange,
+    Evaluation,
     MissingPart,
     NoReading,
     NotApplicableReason,
+    Outcome,
     ParticipationStatus,
     Quote,
     Reading,
@@ -106,3 +108,21 @@ def test_invalid_data_is_rejected(invalid, arguments):
 def test_a_date_range_needs_both_ends(ends):
     with pytest.raises(TypeError):
         DateRange(*ends)
+
+
+@pytest.mark.parametrize(
+    "criteria",
+    [
+        pytest.param(tuple(Criterion)[:6], id="six criteria"),
+        pytest.param(tuple(Criterion)[::-1], id="another order"),
+        pytest.param((*Criterion, Criterion.AGE), id="one repeated"),
+    ],
+)
+def test_an_evaluation_has_the_seven_criteria_in_order(criteria):
+    """A result without one of them could be saved and read as complete."""
+    values = tuple(
+        CriterionEvaluation(criterion, Value.UNKNOWN, unknown_reason=UnknownReason.MISSING)
+        for criterion in criteria
+    )
+    with pytest.raises(ValueError, match="seven criteria"):
+        Evaluation(values, Outcome.REVIEW, None)

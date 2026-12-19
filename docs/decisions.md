@@ -63,7 +63,7 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 <a id="d3"></a>
 ### D3. Una sola llamada por nota, sin agentes, RAG ni framework
 
-- **Decisión.** Cada nota se resuelve con una llamada al modelo, que devuelve los 7 datos con un esquema fijo. **Por probar.** El resto del sistema no depende de
+- **Decisión.** Cada nota se resuelve con una llamada al modelo, que devuelve los datos de los 7 criterios con un esquema fijo. **Por probar.** El resto del sistema no depende de
   cuántas llamadas hay.
 - **Por qué.** La nota tiene entre 80 y 200 palabras: cabe completa, y los pasos son siempre los mismos. Un agente que decida qué hacer, una búsqueda de fragmentos
   o un framework agregarían partes que medir sin resolver nada.

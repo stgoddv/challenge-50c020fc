@@ -1,6 +1,7 @@
 """Copies quotes from a note, and rejects those that are not literally in it."""
 
 import re
+import unicodedata
 from collections.abc import Iterator
 from dataclasses import replace
 
@@ -20,6 +21,21 @@ from trial_screening.privacy.text import Marker
 SENTENCE_END = re.compile(
     r"(?<!\bsr)(?<!\bsra)(?<!\bsrta)(?<!\bdr)(?<!\bdra)\.(?=\s|$)|[\r\n]", re.IGNORECASE
 )
+QUOTATION_MARKS = "\"'«»“”‘’"
+
+
+def find_fragment(text: str, fragment: str) -> Iterator[tuple[int, int]]:
+    """Finds each place of a fragment, whatever its spaces, quotation marks and encoding are."""
+    characters = [each for each in unicodedata.normalize("NFC", fragment) if not each.isspace()]
+    if not characters:
+        return
+    pattern = r"\s*".join(
+        f"[{QUOTATION_MARKS}]" if each in QUOTATION_MARKS else re.escape(each)
+        for each in characters
+    )
+    # A whole word at both ends, because "8,4" is not in "18,4".
+    for match in re.finditer(rf"(?<!\w){pattern}(?!\w)", text):
+        yield match.span()
 
 
 def find_sentence(text: str, position: int) -> tuple[int, int]:

@@ -2,7 +2,7 @@
 
 Cómo funciona el asistente, en pocas páginas. Cada sección enlaza al documento con el detalle.
 
-**Estado:** diseño aprobado. Está programado el recorrido completo con la regla simple: leer, ocultar, obtener los datos, evaluar, decidir y guardar. Faltan la medición, el modelo con su verificación, los avisos y las consultas.
+**Estado:** diseño aprobado. Está programado el recorrido completo con la regla simple: leer, ocultar, obtener los datos, evaluar, decidir y guardar. La verificación de las respuestas del modelo está programada, pero el comando todavía no la usa. Faltan la medición, el modelo, los avisos y las consultas.
 
 ## La idea
 

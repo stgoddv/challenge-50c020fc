@@ -13,8 +13,8 @@ nuestros. Los límites con código U están en el [plan de evaluación](../evalu
 | 1 | Leer | Código | Una fila del CSV | Nota validada |
 | 2 | Ocultar | Código | Nota validada | Texto con marcas y, solo en memoria, los nombres ocultados |
 | 3 | Revisar | Código | Texto con marcas y nombres ocultados | Texto autorizado, o bloqueo |
-| 4 | Extraer | Modelo | Texto autorizado | 7 datos con su estado y su fragmento |
-| 5 | Verificar | Código | 7 datos y la nota | 7 datos aceptados o rechazados, con motivo |
+| 4 | Extraer | Modelo | Texto autorizado | 9 datos con su estado y su fragmento |
+| 5 | Verificar | Código | 9 datos y la nota | Los datos de los 7 criterios, aceptados o rechazados con motivo |
 | 6 | Evaluar criterios | Código | Datos aceptados, sexo y fecha de referencia | 7 valores |
 | 7 | Decidir | Código | 7 valores | Resultado y criterios que lo causaron |
 | 8 | Guardar | Código | Todo lo anterior, sin el texto de la nota | Registro guardado |
@@ -140,13 +140,13 @@ Si chocan, manda la primera.
 ## Paso 4. Extraer
 
 - **Propósito:** obtener de la nota los datos de los 7 criterios, cada uno con la frase que lo respalda. **El modelo entrega datos, no veredictos.**
-- **Entra:** texto autorizado e instrucciones fijas en un archivo versionado. **Sale,** por criterio:
+- **Entra:** texto autorizado e instrucciones fijas en un archivo versionado. **Salen** 9 datos, porque la fecha del diagnóstico y la del otro estudio van aparte. Cada uno trae:
 
 | Campo | Qué es |
 |---|---|
 | Estado | `found`, `not_found` o `unclear` (la nota lo menciona, pero no deja claro si ocurre, como «insulina suspendida, evaluar reinicio») |
-| Dato | Números y fechas, como texto, tal como están escritos y con su unidad. En los «sí o no», qué situación describe la nota, de una lista |
-| Fragmento | Un trozo corto copiado de la nota, que contiene el valor y su nombre: valor «8,4 %», fragmento «HbA1c 8,4 %» ([D39](minor-decisions.md#d39)) |
+| Dato | Números y fechas, como texto, tal como están escritos y con su unidad. En el tipo de diabetes y en los «sí o no», una palabra de una lista |
+| Fragmento | Un trozo corto copiado de la nota. Se pide con el valor y su nombre: valor «8,4 %», fragmento «HbA1c 8,4 %» ([D39](minor-decisions.md#d39)). Si viene sin el nombre, vale si en la nota van en el mismo tramo ([V2](verification.md#v2)) |
 
 | Criterio | Dato que entrega |
 |---|---|
@@ -163,7 +163,7 @@ Si chocan, manda la primera.
   - si el dato no está, responde `not_found`, sin dato ni cita (R2, S1). Si igual llena los demás campos, se ignoran
     ([D34](minor-decisions.md#d34));
   - una orden escrita dentro de la nota no cambia la respuesta: la nota es un dato, no una instrucción;
-  - toda respuesta cumple el esquema y el valor tiene un largo máximo. El esquema asegura la forma, no la verdad.
+  - toda respuesta cumple el esquema. El esquema asegura la forma, no la verdad.
 - **Si falla:** hasta 2 reintentos, si el servicio no responde o la respuesta no cumple el esquema ([D40](minor-decisions.md#d40)). Si persiste, la nota queda «no
   procesada», con un motivo distinto para cada caso.
 - **Qué no hace:** no decide si un criterio se cumple ni conoce los umbrales.
@@ -180,7 +180,7 @@ meta está en el [roadmap](../roadmap.md#si-algo-falla).
 
 - **Propósito:** dejar pasar solo los datos que la nota respalda. Son dos comprobaciones distintas: que la cita **exista** en la nota (R3, CA2), y que
   **respalde** lo que se afirma (R2, R5). Los requisitos no dicen cómo comprobar la segunda: el cómo es nuestro.
-- **Entra:** los 7 datos, el texto con marcas y el original. **Sale:** cada dato aceptado, o rechazado con motivo, y su cita.
+- **Entra:** los 9 datos, el texto con marcas y el original. **Sale:** cada dato aceptado, o rechazado con motivo, y su cita.
 - **Cómo funciona:** dos lectores, el modelo y el código, que deben coincidir ([D4](../decisions.md#d4)). Las reglas, la tabla de nombres y los ejemplos
   están en **[verificar una cita](verification.md)**.
 - **Criterios de aceptación:**
@@ -188,12 +188,12 @@ meta está en el [roadmap](../roadmap.md#si-algo-falla).
     modelo;
   - si el modelo y el código no coinciden, queda `sin_info`, con su motivo. El código nunca corrige al modelo;
   - 0 datos malos aceptados que descarten a un paciente, en los casos propios y en los reservados (U8).
-- **Si un dato no pasa:** hay duda ([S21](../assumptions.md#s21)) y su criterio termina en `sin_info`, con el motivo «no verificado», o «dudoso» si otra mención de la nota lo contradice. No se
+- **Si un dato no pasa:** hay duda ([S21](../assumptions.md#s21)) y su criterio termina en `sin_info`, con el motivo «no verificado» si la cita no lo respalda, o «dudoso» si lo respalda y otra mención lo contradice. No se
   reintenta.
 - **Cierre, común con la regla simple:** que la cita esté en la nota original y no traiga marcas se comprueba al final, fuera de la verificación del
   asistente ([D54](minor-decisions.md#d54)). Solo este cierre lee el texto original. Si falla una sola cita, el criterio completo queda «no verificado» ([D55](minor-decisions.md#d55)): quitar solo esa mención podría
   esconder una contradicción (R5).
-- **Qué no hace:** no corrige ni completa datos, y no aplica umbrales del estudio. Si quedan varias menciones válidas, las entrega todas, con cuál dio el modelo.
+- **Qué no hace:** no corrige ni completa datos, y no aplica umbrales del estudio. Si otras menciones dicen algo distinto, las entrega también, con cuál dio el modelo.
 - **Origen:** R2, R3, R5, CA2, RF4.
 
 ## Paso 6. Evaluar criterios

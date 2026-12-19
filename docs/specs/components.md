@@ -204,14 +204,15 @@ pide ([D24](minor-decisions.md#d24)). El comando elige uno con `--model` ([D140]
 
 Una corrida con el modelo tiene dos partes: preguntar y grabar, y después evaluar leyendo ese archivo. Repetirla es saltarse la primera ([D125](minor-decisions.md#d125)).
 
-- **Dónde:** un archivo JSON nuevo por corrida en `data/recorded/`, con su fecha y hora UTC como nombre. Nunca reemplaza otro. Git lo ignora hasta revisarlo ([D26](minor-decisions.md#d26)). Una publicada tiene un nombre fijo, `ollama.json` o `claude.json` ([D141](minor-decisions.md#d141)). Las notas etiquetadas se graban recién en la primera
+- **Dónde:** un archivo JSON nuevo por corrida en `data/recorded/`, con su fecha y hora UTC como nombre. Nunca reemplaza otro. Git lo ignora. Una publicada tiene un nombre fijo, `ollama.json` o `claude.json` ([D141](minor-decisions.md#d141)), los únicos dos que git acepta: ese nombre se pone recién después de revisarla ([D26](minor-decisions.md#d26)). Las notas etiquetadas se graban recién en la primera
   medición.
 - **Qué trae,** igual para los dos modelos: cuál respondió, la huella de lo que se le pide y, por nota, el texto enviado, la respuesta o el motivo de la falla, y los tokens y el tiempo de todos los intentos ([D25](minor-decisions.md#d25)).
 - **Qué no trae:** nada de la cuenta ni de la sesión de Claude; las instrucciones, que están en git; las notas bloqueadas, que no se envían; ni los intentos que fallaron antes de una respuesta.
 - **Retirar una nota,** si en lo enviado aparece un dato personal: una persona deja en ella `"sent_text": null`, `"answer": null` y `"failure": "possible_personal_data"`. Los tres van juntos: si queda alguno sin cambiar, el archivo no se
   puede usar (`unreadable_recording`). Con el texto todavía ahí, se publicaría el dato.
-- **Cuándo no sirve:** si cambiaron las instrucciones, el formato, los parámetros o el texto de la nota, o si falta una. Sí sirve para evaluar solo una parte de sus notas.
+- **Cuándo no sirve:** si cambiaron las instrucciones, el formato, los parámetros o el texto de la nota, o si falta una. Sí sirve para evaluar solo una parte de sus notas. De las publicadas, una prueba revisa todas sus notas, porque un cambio al ocultar datos personales
+  impediría repetir la medición oficial. Si falla, dice solo cuántas no calzan: ni cuáles, ni su texto, ni lo que respondió el modelo.
 
 ## Por dónde entra el usuario
 
-Solo comandos ([D14](../decisions.md#d14)). No tienen reglas. Los flujos no imprimen: devuelven datos o, en las vistas y el reporte, el texto ya armado, para que una API pueda usarlos después sin cambiarlos.
+Solo comandos ([D14](../decisions.md#d14)), con `trial-screening` o con `python -m trial_screening`. `demo.py` corre los principales, uno tras otro ([D145](minor-decisions.md#d145)). No tienen reglas. Los flujos no imprimen: devuelven datos o, en las vistas y el reporte, el texto ya armado, para que una API pueda usarlos después sin cambiarlos.

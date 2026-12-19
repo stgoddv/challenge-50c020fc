@@ -27,6 +27,11 @@ jobs:
       - run: uv run --locked ruff format --check
       - run: uv run --locked pytest
 
+      # Without the published recording it is shown as skipped, not as passed.
+      - name: Run the demo with the Python of the system, without uv
+        if: ${{ hashFiles('data/recorded/ollama.json') != '' }}
+        run: python3 demo.py
+
   security:
     name: Secrets and vulnerable dependencies
     runs-on: ubuntu-24.04

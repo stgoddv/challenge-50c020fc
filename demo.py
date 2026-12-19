@@ -1,0 +1,113 @@
+"""Shows what the project does, step by step, with recorded answers of the model.
+
+It needs only Python: nothing to install, no model and no network.
+"""
+
+import os
+import sys
+from pathlib import Path
+
+# An older one would stop in the middle of the package, with a syntax error that explains nothing.
+if sys.version_info < (3, 12):  # noqa: UP036
+    sys.exit(f"Se necesita Python 3.12 o superior, y este es {sys.version.split()[0]}.")
+
+PROJECT = Path(__file__).resolve().parent
+# The commands look for their files from the root of the project.
+os.chdir(PROJECT)
+sys.path.insert(0, str(PROJECT / "src"))
+
+from trial_screening import cli  # noqa: E402
+
+DATABASE = Path("output/demo.db")
+REPORT = Path("output/demo-report.md")
+# The database is new each time, so this is always the number of the run.
+RUN = "1"
+# The note of this patient does not say whether she uses insulin, so a doctor has to review it.
+DOCTOR, PATIENT = "MED-06", "PAC-340"
+
+INTRODUCTION = f"""\
+Asistente del estudio EST-01, con notas clínicas ficticias. Las respuestas del modelo ya están
+grabadas. Cada vez que corre, esta demostración crea de nuevo dos archivos: {DATABASE.as_posix()} y
+{REPORT.as_posix()}. Los mismos comandos, por separado, usan {cli.DATABASE.as_posix()}."""
+ASK_THE_MODEL = "uv run trial-screening evaluate --notes unlabeled --model ollama"
+NO_RECORDING = f"""\
+Todavía no hay una grabación publicada del modelo ({cli.PUBLISHED_RECORDING.as_posix()}), y sin ella
+no hay respuestas que repetir. Mientras tanto se puede, con uv:
+
+- evaluar con la regla simple, que no usa un modelo:
+  uv run trial-screening evaluate --notes unlabeled --evaluator keyword_rule
+- preguntarle al modelo local, con Ollama (el README dice qué instalar):
+  {ASK_THE_MODEL}"""
+STOPPED = f"""
+La demostración se detuvo. No tiene opciones: solo repite la grabación publicada. Para preguntarle
+al modelo local, con uv y Ollama:
+  {ASK_THE_MODEL}"""
+
+
+def main() -> None:
+    """Runs the commands in the order in which they are used."""
+    # On Windows, a file with the output would have the accents in another encoding.
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+    if not cli.PUBLISHED_RECORDING.exists():
+        sys.exit(NO_RECORDING)
+    for previous in (DATABASE, REPORT):
+        remove_file(previous)
+    cli.DATABASE = DATABASE
+
+    print(INTRODUCTION)
+    show_step(
+        "1. Evalúa 30 notas: oculta los datos personales, toma los datos que leyó el modelo,\n"
+        "   comprueba cada uno contra la nota y clasifica al paciente.",
+        *("evaluate", "--notes", "unlabeled"),
+    )
+    show_step(
+        "2. Crea un aviso por cada posible candidato y por cada paciente por revisar.",
+        *("generate-alerts", "--run", RUN),
+    )
+    show_step(
+        "3. Muestra los avisos de un médico, que es quien decide.",
+        *("list-alerts", "--run", RUN, "--doctor", DOCTOR),
+    )
+    show_step(
+        "4. Muestra en qué se basa un resultado: los 7 criterios, con la frase de la nota.",
+        *("show-patient", "--run", RUN, "--patient", PATIENT),
+    )
+    show_step(
+        "5. Compara los resultados con las respuestas esperadas. Son nuestras, y con estas notas\n"
+        "   se construyó el sistema: sirve para encontrar errores, no para decir cuánto acierta.",
+        *("measure", "--run", RUN, "--report", REPORT.as_posix()),
+    )
+    show_results()
+
+
+def remove_file(path: Path) -> None:
+    """Removes what the last time left, or stops with a message."""
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:
+        # The original error shows the whole path, with the user name of the computer.
+        sys.exit(
+            f"No se puede reemplazar {path.as_posix()}. Si está abierto en otro programa, "
+            "ciérralo y corre la demostración otra vez."
+        )
+
+
+def show_step(explanation: str, *command: str) -> None:
+    """Explains a command, shows it and runs it. If it fails, nothing else runs."""
+    print(f"\n{explanation}\n\n$ trial-screening {' '.join(command)}\n", flush=True)
+    exit_code = cli.main(command)
+    if exit_code:
+        print(STOPPED, file=sys.stderr)
+        sys.exit(exit_code)
+
+
+def show_results() -> None:
+    """Shows the main figures and the conditions, because the whole report is long."""
+    _, results, conditions, *_ = REPORT.read_text("utf-8").split("\n## ")
+    print(f"\n{results.strip()}\n\n{conditions.strip()}")
+    print(f"\nEl reporte completo está en {REPORT.as_posix()}.")
+
+
+if __name__ == "__main__":
+    main()

@@ -14,6 +14,8 @@ es del médico.
 
 ## Cómo evaluar las notas
 
+Para ver el recorrido completo sin instalar nada, con Python 3.12 o superior: `python demo.py`. Necesita una grabación publicada, y todavía no hay.
+
 Con [uv](https://docs.astral.sh/uv/), desde la carpeta del proyecto:
 
 ```bash

@@ -119,7 +119,7 @@ lo que rompe la cita literal ([ClinicalNLP 2024](https://aclanthology.org/2024.c
 - **El texto de la nota no se copia a la base** ([D9](../decisions.md#d9)) ni aparece en registros o errores.
 - **Minúsculas desde el inicio.** La investigación las dejaba para una etapa posterior. Se adelantaron porque cada médico y cada sistema escribe distinto.
 - **Bloque «Datos de contacto:» completo.** La investigación proponía tomar el nombre hasta la primera coma. Se oculta todo lo que sigue, para no depender de
-  reconocer cada dato. Si ahí se nombra un criterio, se oculta por partes.
+  reconocer cada dato.
 - **La lista de nombres se queda,** aunque aporte poco en la medición: es barata y cubre el nombre suelto. Una capa se quita si oculta información clínica.
 - **Sin coincidencia aproximada** por ahora. Si los errores de tipeo causan filtraciones, se usaría solo junto a una etiqueta o contra un nombre ya hallado,
   con 6 letras o más.
@@ -202,7 +202,7 @@ Son un boceto. Al ejecutarlos sobre cadenas inventadas aparecieron fallas por co
 | Nombre en minúsculas | juan pérez | Ocultar si está en la lista, con etiqueta o en el bloque |
 | Un solo nombre | «Marta refiere» | Ocultar cada parte de un nombre ya hallado |
 | Familiar o acompañante | «su hija Marta Leiva» | Ocultar el nombre y conservar el parentesco |
-| Parentesco que también es apellido | Nieto, Primo, Sobrino | Ocultar; los demás parentescos, negaciones y verbos nunca se ocultan |
+| Parentesco que también es apellido | Nieto, Primo, Sobrino | Ocultar con etiqueta o en pareja; los demás parentescos, negaciones y verbos nunca se ocultan |
 | Nombre dentro del correo | elba.quiroz1@… | Ocultar el correo y buscar sus partes en la nota |
 | RUT con otra forma | 12345678-k; 12.345.678 - 0; guion largo | Ocultar sin validar |
 | Número clínico parecido | Plaquetas 250.000; 12-05-2023 | Conservar |
@@ -213,7 +213,7 @@ que falla detiene la nota.
 
 ### Cómo medir sin usar el mismo detector
 
-- Unas 300 variantes con datos sembrados, escritas sin ver las reglas. La respuesta se conoce porque el dato lo puso quien generó el caso.
+- Variantes con datos sembrados, escritas sin ver las reglas. La investigación proponía unas 300, y se parte con unas [40](../../data/trap-cases/README.md#datos-personales). La respuesta se conoce porque el dato lo puso quien generó el caso.
 - Unidad de medida: nota con al menos una filtración. Se buscan los valores completos y por partes.
 - Se revisa el mensaje que de verdad sale hacia el modelo, incluidas instrucciones y ejemplos, y toda salida.
 - La segunda revisión se prueba aparte, con notas sin ocultar. Si no, la primera taparía sus fallas.

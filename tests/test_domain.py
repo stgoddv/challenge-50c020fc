@@ -12,7 +12,6 @@ from trial_screening.domain import (
     MissingPart,
     NoReading,
     NotApplicableReason,
-    NumberRange,
     ParticipationStatus,
     Quote,
     Reading,
@@ -22,37 +21,47 @@ from trial_screening.domain import (
     Value,
 )
 
-EIGHT = Decimal(8)
-NINE = Decimal(9)
 QUOTE = (Quote("HbA1c 8,4 %", "HbA1c 8,4 %."),)
-SOME_DAY = DateRange(date(2026, 1, 1), None)
-MENTION = (Reading(EIGHT, QUOTE, can_exclude=True),)
+MENTION = (Reading(Decimal("8.4"), QUOTE),)
+NEW_YEAR = date(2026, 1, 1)
+SOME_DAY = DateRange(NEW_YEAR, NEW_YEAR)
 
 
 @pytest.mark.parametrize(
     ("invalid", "arguments"),
     [
-        pytest.param(NumberRange, (None, None), id="number without limits"),
-        pytest.param(NumberRange, (NINE, EIGHT), id="number range upside down"),
-        pytest.param(NumberRange, (EIGHT, EIGHT, False, True), id="number range with no number"),
-        pytest.param(
-            NumberRange, (EIGHT, EIGHT, True, False), id="number range with no number, other end"
-        ),
-        pytest.param(DateRange, (None, None), id="date without limits"),
-        pytest.param(DateRange, (date(2026, 2, 1), date(2026, 1, 1)), id="date range upside down"),
+        pytest.param(DateRange, (date(2026, 2, 1), NEW_YEAR), id="date range upside down"),
         pytest.param(NoReading, (UnknownReason.INCOMPLETE, None, QUOTE), id="no part named"),
         pytest.param(
             NoReading, (UnknownReason.MISSING, MissingPart.EXACT_DATE), id="part of nothing"
         ),
+        pytest.param(
+            NoReading,
+            (UnknownReason.DOUBTFUL, MissingPart.EXACT_DATE, QUOTE),
+            id="part of a doubt",
+        ),
+        pytest.param(
+            NoReading,
+            (UnknownReason.INCOMPLETE, MissingPart.EXACT_DATE),
+            id="incomplete without its phrase",
+        ),
         pytest.param(NoReading, (UnknownReason.DOUBTFUL,), id="doubt without its phrase"),
         pytest.param(NoReading, (UnknownReason.UNVERIFIED, None, QUOTE), id="unverified phrase"),
+        pytest.param(NoReading, (UnknownReason.MISSING, None, QUOTE), id="phrase of nothing"),
         pytest.param(
-            StudyParticipation, (ParticipationStatus.CURRENT, SOME_DAY), id="current study ended"
+            StudyParticipation, (ParticipationStatus.CURRENT, SOME_DAY), id="current, with a date"
         ),
-        pytest.param(StudyParticipation, (ParticipationStatus.ENDED,), id="ended, no end date"),
+        pytest.param(
+            StudyParticipation, (ParticipationStatus.NONE, SOME_DAY), id="no study, with a date"
+        ),
+        pytest.param(StudyParticipation, (ParticipationStatus.PAST,), id="past, without a date"),
         pytest.param(Readings, ((),), id="no mentions"),
         pytest.param(Readings, (MENTION, 1), id="reported mention does not exist"),
-        pytest.param(CriterionEvaluation, (Criterion.HBA1C, Value.MET), id="answer without quote"),
+        pytest.param(Readings, (MENTION, -1), id="reported mention counted from the end"),
+        pytest.param(CriterionEvaluation, (Criterion.HBA1C, Value.MET), id="met without quote"),
+        pytest.param(
+            CriterionEvaluation, (Criterion.HBA1C, Value.NOT_MET), id="not met without quote"
+        ),
         pytest.param(
             CriterionEvaluation, (Criterion.HBA1C, Value.UNKNOWN), id="unknown, no reason"
         ),
@@ -63,7 +72,7 @@ MENTION = (Reading(EIGHT, QUOTE, can_exclude=True),)
         ),
         pytest.param(
             CriterionEvaluation,
-            (Criterion.HBA1C, Value.MET, QUOTE, None, MissingPart.EXACT_VALUE),
+            (Criterion.DIAGNOSIS, Value.MET, QUOTE, None, MissingPart.EXACT_DATE),
             id="answer with a missing part",
         ),
         pytest.param(
@@ -78,6 +87,11 @@ MENTION = (Reading(EIGHT, QUOTE, can_exclude=True),)
         ),
         pytest.param(
             CriterionEvaluation,
+            (Criterion.PREGNANCY, Value.MET, QUOTE, None, None, NotApplicableReason.MALE),
+            id="answer with a reason not to apply",
+        ),
+        pytest.param(
+            CriterionEvaluation,
             (Criterion.AGE, Value.NOT_APPLICABLE, (), None, None, NotApplicableReason.MALE),
             id="only pregnancy can be not applicable",
         ),
@@ -86,3 +100,9 @@ MENTION = (Reading(EIGHT, QUOTE, can_exclude=True),)
 def test_invalid_data_is_rejected(invalid, arguments):
     with pytest.raises(ValueError):
         invalid(*arguments)
+
+
+@pytest.mark.parametrize("ends", [(None, NEW_YEAR), (NEW_YEAR, None)])
+def test_a_date_range_needs_both_ends(ends):
+    with pytest.raises(TypeError):
+        DateRange(*ends)

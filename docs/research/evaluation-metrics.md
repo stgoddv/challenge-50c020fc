@@ -11,8 +11,8 @@ acierto sin esconder ese error, y cuánta ventaja sobre la regla simple hace fal
 
 Resultados correctos de 30, siempre detrás de condiciones obligatorias y límites por tipo de error. Ninguna métrica global que
 comparamos detecta por sí sola el error prohibido: un sistema que descarta a un candidato obtiene la mejor nota en todas ellas.
-Para afirmar que el asistente acierta más que la regla se exige la prueba exacta de McNemar. Si la regla acierta 25 o más, 30
-notas no alcanzan para demostrar una ventaja.
+Con 30 notas, una ventaja chica sobre la regla no se distingue del azar: si la regla acierta 25 o más, ni la prueba exacta de McNemar
+podría demostrarla.
 
 ## Qué encontramos
 
@@ -116,9 +116,8 @@ la regla acierta 85 %, de 25 % si acierta 80 % y de 62 % si acierta 70 %.
 - **Comparación:** la regla hace el mismo recorrido ([D17](../decisions.md#d17)). Primero se miran condiciones y límites, y después los aciertos:
   una regla que acierta 28 pero descarta a un candidato no es una alternativa aceptable. El empate esperado se declara antes de medir
   ([D1](../decisions.md#d1)).
-- **McNemar exacta, no mid-p.** [Fagerland y otros][11] no recomiendan la exacta por conservadora y prefieren mid-p, con la que bastaría 5 a 0, 7 a
-  1 o 9 a 2. Se mantiene la exacta porque las notas se parecen entre sí y la evidencia real es menor que la que supone la prueba. Lo
-  que no vale es elegir la prueba después de ver el resultado.
+- **Sin prueba estadística.** Con 30 notas la exacta de McNemar casi nunca decide, como muestra la tabla de arriba. Se informa cuántas notas acierta solo cada uno, y una diferencia chica no se presenta
+  como ventaja. Si un día se usara, convendría la exacta y no mid-p, que [Fagerland y otros][11] prefieren: las notas se parecen entre sí y la evidencia real es menor que la que supone la prueba.
 - **Sin un cuarto límite.** Se evaluó exigir que 5 de los 6 «revisar» queden en «revisar», para atrapar a quien inventa datos ausentes. Cada nota
   pesa 17 puntos en esa clase y ya hay tres límites. Sería el primero en agregarse si se quisiera más exigencia.
 
@@ -132,7 +131,7 @@ la regla acierta 85 %, de 25 % si acierta 80 % y de 62 % si acierta 70 %.
 | F1 macro | Muy usada | No distingue descartar a un candidato de mandarlo a «revisar» |
 
 Tampoco se usan la especificidad, que mezcla N y R, ni el acierto «solo entre lo que decide»: el sistema A acierta 21 de 21 ahí y
-perdió 3 candidatos. No hace falta un intervalo para la diferencia con la regla: los dos conteos y el valor p bastan.
+perdió 3 candidatos. No hace falta un intervalo para la diferencia con la regla: bastan los dos conteos.
 
 ## Qué tan firme es
 
@@ -140,7 +139,7 @@ perdió 3 candidatos. No hace falta un intervalo para la diferencia con la regla
   valores p son cálculos reproducibles.
 - **De otro contexto:** las guías tratan sobre todo modelos con probabilidad, dos clases o imágenes. No encontramos estudios en español ni en
   Chile sobre selección de pacientes con estas métricas.
-- **Juicio nuestro:** los valores de los límites y la preferencia por McNemar exacta.
+- **Juicio nuestro:** los valores de los límites y no hacer una prueba estadística.
 - **Optimista:** todos los cálculos suponen errores independientes. Con notas parecidas, los márgenes reales son más anchos.
 - **Inferencia:** el empate con la regla se espera porque una regla corta coincidió, en las 30 notas sin etiqueta, con la lectura hecha por un
   modelo de IA. No es una medición.
@@ -152,7 +151,7 @@ perdió 3 candidatos. No hace falta un intervalo para la diferencia con la regla
 ### Tabla de resultados para el README
 
 > **Resultado.** El asistente descartó a _ de 10 candidatos y acertó _ de 30 notas. La regla simple descartó a _ y acertó _.
-> Con 30 notas [se demostró / no se demostró] una diferencia.
+> Con 30 notas, una diferencia de pocas notas puede ser azar.
 
 | | Mínimo | Asistente | Regla simple | Siempre «revisar» |
 |---|---|---|---|---|
@@ -167,7 +166,7 @@ perdió 3 candidatos. No hace falta un intervalo para la diferencia con la regla
 Los espacios se llenan con la primera medición. Debajo van, en este orden:
 
 1. La matriz de 3 × 3 del asistente, con los errores graves marcados.
-2. «Solo acierta el asistente: _. Solo acierta la regla: _. p = _.»
+2. «Solo acierta el asistente: _. Solo acierta la regla: _.»
 3. «Tres corridas: _, _ y _. _ de 30 notas dieron siempre lo mismo.»
 4. «Son 30 notas ficticias y parecidas. _ de 30 es compatible con una tasa real de _ a _ %. 0 de 10 no es riesgo cero: podría llegar a 26 %.»
 5. Los 3 errores explicados (CA7) y un enlace al reporte completo.
@@ -197,7 +196,7 @@ Los tres límites, sin las condiciones ni las medidas que los acompañan, acepta
 |---|---|---|
 | Avisa por 3 personas que usan insulina | 27 | CA5, exigido en todas las notas que correspondan |
 | Da por verificado un dato ausente en 3 de los 6 «revisar» | 27 | CA4 si falta la HbA1c. Lo demás, solo en la precision |
-| Acierta los 14 «no candidato» por un motivo equivocado | 30 | Descartes con al menos un motivo correcto |
+| Acierta los 14 «no candidato» por un motivo equivocado | 30 | Aciertos por criterio |
 | Deja un nombre visible que sus reglas no ven | 30 | Búsqueda de datos personales con una lista independiente |
 | Descarta candidatos con frases distintas a las oficiales | 29 | Casos reservados |
 | Cambia de respuesta en 6 notas según la corrida | 28 | Notas con el mismo resultado en todas las corridas |

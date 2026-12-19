@@ -12,9 +12,9 @@ En orden de lectura. Con los cuatro primeros se entiende el proyecto; el resto e
 ## El diseño en detalle
 
 7. **[Evaluar una nota](design/evaluate-notes.md).** Los 8 pasos, con sus criterios de aceptación.
-8. **[Verificar una cita](design/verification.md).** Cómo se comprueba que una frase respalda un dato, con ejemplos y las frases que rompen las reglas.
+8. **[Verificar una cita](design/verification.md).** Cómo se comprueba que una frase respalda un dato: las reglas, con ejemplos, y qué queda abierto.
 9. **[Avisar al médico](design/alerts.md).** Cómo se arma el aviso y se registra la respuesta.
-10. **[Consultar resultados](design/queries.md).** Las tres vistas y quién puede ver qué.
+10. **[Consultar resultados](design/queries.md).** Las tres vistas.
 11. **[Medir el asistente](design/measurement.md).** Cómo se compara con las respuestas oficiales y con la regla simple.
 12. **[Modelo de datos](design/data-model.md).** Entidades, tablas y qué no se guarda.
 13. **[Componentes](design/components.md).** Las partes del código, sus dependencias y sus garantías.
@@ -30,7 +30,7 @@ En orden de lectura. Con los cuatro primeros se entiende el proyecto; el resto e
 
 ## Códigos
 
-Cada dato vive en un solo documento, y los demás lo citan por su código.
+Cada dato vive en un solo documento, y los demás lo citan por su código. Los códigos no se reutilizan, y puede haber saltos en la numeración.
 
 | Código | Qué es | Dónde |
 |---|---|---|
@@ -38,5 +38,6 @@ Cada dato vive en un solo documento, y los demás lo citan por su código.
 | S, L | Supuestos y casos límite | [Supuestos](assumptions.md) |
 | D1 a D17 | Decisiones principales | [Decisiones principales](decisions.md) |
 | D18 en adelante | Decisiones menores | [Decisiones menores](design/minor-decisions.md) |
+| V | Reglas para verificar una cita | [Verificar una cita](design/verification.md#las-reglas) |
 | U | Límites y metas | [Plan de evaluación](evaluation-plan.md#8-todos-los-límites-en-una-tabla) |
 | T | Deuda técnica | [Deuda técnica](process/technical-debt.md) |

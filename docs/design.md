@@ -2,7 +2,7 @@
 
 Cómo funciona el asistente, en pocas páginas. Cada sección enlaza al documento con el detalle.
 
-**Estado:** diseño aprobado. Todavía no hay código de la solución ni mediciones.
+**Estado:** diseño aprobado. Están programadas las reglas que evalúan los criterios y deciden. No hay mediciones.
 
 ## La idea
 
@@ -27,7 +27,7 @@ flowchart LR
     REPORTS["<b>Reportes</b><br/>[Archivos]<br/>Uno por medición"]
     NOTES["<b>Notas clínicas</b><br/>[CSV]<br/>Simula la ficha clínica"]
     ANSWERS["<b>Respuestas esperadas</b><br/>[CSV]<br/>30 notas etiquetadas"]
-    MODEL["<b>Modelo de lenguaje</b><br/>[claude -p, Ollama o grabación]<br/>Extrae los datos de la nota"]
+    MODEL["<b>Modelo de lenguaje</b><br/>[Ollama o grabación]<br/>Extrae los datos de la nota"]
 
     DOCTOR -->|"lee sus avisos<br/>y responde"| APP
     TEAM -->|"evalúa, mide y ve<br/>qué datos faltan"| APP
@@ -82,15 +82,15 @@ flowchart LR
     class READ,PRIV,EXT,VER,RULE,QUOTES,ELIG,STORE own
 ```
 
-Un ejemplo, con una nota inventada: «Sra. Rosa Soto, 58 años. DM2 diagnosticada en marzo de 2020. HbA1c 8,4 % (previa 11,2 %). Su madre usa insulina.»
+Un ejemplo, con una nota inventada: «Paciente mujer de 58 años, Sra. Rosa Soto. Diabetes mellitus tipo 2 diagnosticada en marzo de 2020. HbA1c 8,4 %. Suspendió insulina en marzo.»
 
 | Paso | Qué pasa |
 |---|---|
-| Ocultar | El nombre se reemplaza: «Sra. [NOMBRE], 58 años…». «Su madre» queda, porque dice de quién es la insulina |
+| Ocultar | El nombre se reemplaza: «Paciente mujer de 58 años, Sra. [NOMBRE]…» |
 | Revisar | Otras reglas buscan un correo, un número largo o un nombre repetido. Si aparece algo, la nota no se envía |
-| Extraer | El modelo entrega: edad «58 años»; tipo 2, «marzo de 2020»; HbA1c «8,4 %»; insulina, no lo menciona del paciente; y marca como ausentes los demás |
-| Verificar | El código encuentra 8,4 y 11,2, ve que el segundo es anterior y coincide con el modelo. La insulina es de otra persona |
-| Evaluar y decidir | Edad, diagnóstico y HbA1c cumplen. Embarazo no aplica, por la edad. Insulina, función renal y otro estudio quedan sin información. Resultado: **revisar** |
+| Extraer | El modelo entrega: edad «58 años»; tipo 2, «marzo de 2020»; HbA1c «8,4 %»; insulina, confuso, porque la nota no dice que la use ni que no; y marca como ausentes los demás |
+| Verificar | El código lee la edad, la diabetes y la HbA1c por su cuenta, y coincide con el modelo. La insulina queda en duda, con su frase |
+| Evaluar y decidir | Edad, diagnóstico y HbA1c cumplen. Embarazo no aplica, por la edad. Insulina queda sin información por dudosa; función renal y otro estudio, porque no están. Resultado: **revisar** |
 | Avisar | El médico lee qué se cumple y qué falta preguntar |
 
 La regla simple recorre el mismo camino y reemplaza solo la extracción y la verificación, para que la comparación sea justa ([D17](decisions.md#d17)).
@@ -102,7 +102,7 @@ verdad: cómo se obtienen los datos y el cliente del modelo ([D11](decisions.md#
 
 ## Qué se guarda
 
-Una base SQLite con 8 tablas: corridas, notas (solo sus códigos), evaluaciones, criterios, citas, notas no procesadas, avisos y respuestas. El texto de la nota no se copia
+Una base SQLite con 7 tablas: corridas, evaluaciones, criterios, citas, notas no procesadas, avisos y respuestas. El texto de la nota no se copia
 ([D9](decisions.md#d9)). Los campos y las relaciones están en [data-model.md](design/data-model.md).
 
 ## Privacidad
@@ -113,20 +113,20 @@ Una base SQLite con 8 tablas: corridas, notas (solo sus códigos), evaluaciones,
 | Las citas guardadas y los avisos | No se acepta una cita con una marca, y la misma revisión las comprueba antes de guardar |
 | La base de datos | No guarda la nota. Guarda frases citadas, ya revisadas |
 | Los mensajes de error | Usan un código fijo y nunca repiten lo recibido ([D69](design/minor-decisions.md#d69)) |
-| Las respuestas grabadas del modelo | No entran a git hasta buscar en ellas, con reglas y con la lista que hace una persona ([D26](design/minor-decisions.md#d26)) |
+| La grabación, con lo enviado al modelo y sus respuestas | No entra a git hasta buscar en ella, con reglas y con la lista que hace una persona ([D26](design/minor-decisions.md#d26)) |
 | El texto libre de un médico | No se pide ([D79](design/minor-decisions.md#d79)) |
 
-**Lo que queda fuera:** un nombre poco común, suelto y sin etiqueta puede no detectarse; las direcciones y otros datos que los requisitos no nombran no se ocultan; y no hay inicio de sesión, así que quién
-pregunta se declara y se da por cierto.
+**Lo que queda fuera:** un nombre suelto y sin etiqueta puede no detectarse, si es poco común o también es una palabra («Rosa»); las direcciones y otros datos que los requisitos no nombran no se ocultan; y no hay control de
+acceso, así que quién pregunta se declara y se da por cierto.
 
 ## Qué pasa cuando algo falla
 
 | Falla | Qué hace el sistema |
 |---|---|
-| Una fila mal formada o un paciente repetido | Se aparta como «no procesada», con su motivo, y las demás siguen |
+| Una fila mal formada | Se aparta como «no procesada», con su motivo, y las demás siguen |
+| Un paciente o una nota repetidos en el archivo | La lectura se detiene con un error ([D21](design/minor-decisions.md#d21)) |
 | Posible dato personal antes de enviar o al guardar | La nota no sigue. La mira alguien técnico |
-| El modelo no responde | Reintentos con espera creciente. Si persiste, «no procesada» |
-| El modelo responde con un formato inválido | Un reintento, si puede cambiar algo ([D40](design/minor-decisions.md#d40)). Si persiste, «no procesada» |
+| El modelo no responde, o responde con un formato inválido | Hasta dos reintentos ([D40](design/minor-decisions.md#d40)). Si persiste, «no procesada» |
 | El modelo entrega un dato que la nota no respalda | El criterio queda sin información, y el paciente, en «revisar», salvo que otro criterio lo descarte |
 | Un aviso no se puede generar | No se guarda a medias, y los demás siguen |
 | La corrida se corta | Queda sin fecha de término: no genera avisos ni se mide |
@@ -138,11 +138,12 @@ Los del método, que no se resuelven programando más. Lo que sí falta corregir
 
 | Límite | Qué sí se cumple | Qué se hace al respecto |
 |---|---|---|
-| Que la cita respalde el dato se verifica con reglas, que pueden fallar en redacciones no previstas | Toda cita es literal (R3, CA2) | Se mide, y ante la duda, «revisar». Hay una lista de [frases que ponen a prueba las reglas](design/verification.md#frases-que-ponen-a-prueba-las-reglas) |
-| Un nombre suelto, sin etiqueta y poco común puede no detectarse | Correos, teléfonos y RUT en los formatos cubiertos, y todo lo que sigue a «Datos de contacto:» | Se declaran los formatos cubiertos y se informa lo que escapa en las pruebas |
+| Que la cita respalde el dato lo deciden dos lectores, y pueden equivocarse igual | Toda cita es literal (R3, CA2) | Se mide, y ante la duda, «revisar». Está escrito [qué queda abierto](design/verification.md#qué-queda-abierto) |
+| Una nota clara queda en «revisar» si usa una forma que el código no lee, como «DM2» o «hace 5 años» | No se descarta a nadie por eso | Es un resultado declarado. Se amplía solo si un caso lo pide ([posibles reglas](roadmap.md#posibles-reglas-si-aparecen-casos)) |
+| Un nombre suelto y sin etiqueta puede no detectarse, si es poco común o también es una palabra | Correos, teléfonos y RUT en los formatos cubiertos, y todo lo que sigue a «Datos de contacto:» | Se declaran los formatos cubiertos y se informa lo que escapa en las pruebas |
 | Solo se ocultan los cuatro tipos de dato que nombra R6 | Nombres de cualquier persona, teléfonos, correos y RUT | En las 30 notas sin etiqueta no aparecen otros ([S19](assumptions.md#s19)) |
-| Una insulina que el modelo no reconozca, o una frase ambigua, puede dejar la nota en «revisar» y no en «no candidato» | La nota no queda como candidata (R5) | CA5 se mide en todas las notas que correspondan y en los casos propios |
+| Una marca de insulina sin la palabra «insulina», como «Lantus», puede dar un candidato falso si el modelo no la reconoce ([T4](process/technical-debt.md#t4)) | Un uso escrito con esa palabra excluye, con su frase (CA5), salvo que un «sin» o un «no» de otra cosa vaya antes en el mismo tramo | CA5 se mide en todas las notas que correspondan y en los casos propios |
 | Un descarte no lo revisa nadie, salvo que el médico abra el detalle | «Mis avisos» dice cuántos hubo, y sus códigos | En un uso real, una persona revisaría una muestra ([S17](assumptions.md#s17)) |
-| No hay autenticación. Evaluar, generar avisos y medir no tienen control de acceso | Cada médico ve solo sus pacientes y sus avisos, y es una regla que se prueba | Login, roles y registro de accesos son camino a producción |
+| No hay control de acceso: cualquiera que use los comandos ve todo | «Mis avisos» muestra a cada médico solo los suyos | Login, roles y registro de accesos son camino a producción |
 | La base local no se cifra ni vence, y guarda frases clínicas | No guarda la nota ni datos personales, y todo es ficticio | Cifrado y plazo de retención son camino a producción ([S20](assumptions.md#s20)) |
 | No haber descartado a ningún candidato en 30 notas no asegura que no ocurra en otras, y lo más probable es un empate con la regla simple | CA1 y la comparación que pide R8 | Los márgenes están escritos antes de medir, en el [plan de evaluación](evaluation-plan.md#9-qué-no-demuestra) |

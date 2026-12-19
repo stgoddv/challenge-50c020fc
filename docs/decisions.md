@@ -7,12 +7,12 @@ código y las pruebas la citan por su código.
 - **D18 en adelante**, en [decisiones menores](design/minor-decisions.md): los detalles de implementación, en una tabla.
 - Lo que no es técnico y le corresponde responder a la clínica está en [supuestos](assumptions.md).
 
-Los códigos no se reutilizan: una decisión reemplazada se marca así, no se borra. Si al construir una regla cambia o queda fuera, se actualiza aquí en
+Los códigos no se reutilizan, y puede haber saltos en la numeración. Si al construir una regla cambia o queda fuera, se actualiza aquí en
 el mismo cambio: este documento describe lo que se construyó, no lo que se pensó.
 
 **Cómo se decidió.** Primero, qué dicen los requisitos. Si no lo resuelven, se comparan varias opciones por lo que se gana y lo que se pierde, y pesan en
 este orden: no descartar mal a un paciente, no mostrar un dato personal, y ser simple y comprobable. Donde se puede medir, se parte por la opción más
-simple y se sube de escalón solo si las pruebas lo piden. Donde es una garantía, o donde una falla no se notaría, se toma la más segura desde el
+simple y se cambia solo si una prueba lo pide ([qué se probaría primero](roadmap.md#si-algo-falla)). Donde es una garantía, o donde una falla no se notaría, se toma la más segura desde el
 comienzo. Lo marcado **por probar** es un punto de partida que las pruebas pueden cambiar; nada se ha medido todavía.
 
 | # | Decisión | Estado |
@@ -26,7 +26,7 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 | [D7](#d7) | Los datos personales se ocultan con reglas, en el propio equipo | Por probar |
 | [D8](#d8) | Una segunda revisión, con otras reglas, autoriza cada envío | Vigente |
 | [D9](#d9) | El texto de la nota no se copia a nuestra base | Vigente |
-| [D10](#d10) | El modelo se elige por escalones: suscripción y local primero, API al final | Por probar |
+| [D10](#d10) | Un solo modelo, en el propio equipo: `gemma4:e4b` | Por probar |
 | [D11](#d11) | Solo dos piezas intercambiables, y una grabación para correr sin costo | Vigente |
 | [D12](#d12) | Todo se guarda en SQLite | Vigente |
 | [D13](#d13) | Cada corrida guarda su propio resultado y no pisa las anteriores | Vigente |
@@ -43,12 +43,11 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 - **Decisión.** Un modelo de lenguaje extrae los datos de la nota, aun sabiendo que en las 30 notas oficiales probablemente no supere a una regla de
   palabras clave.
 - **Por qué.** Las notas del paquete son muy parecidas entre sí: en las 30 sin etiqueta, una regla corta coincidió con la lectura completa de un agente en
-  todas. Un modelo se justifica por las redacciones que una lista de palabras no cubre: un familiar, una suspensión, un plan, una contradicción. Eso lo
-  muestran los [casos propios](../data/trap-cases/README.md), no las notas oficiales.
+  todas. Un modelo se justifica por frases como «suspendió insulina» o «su madre usa insulina»: una lista de palabras lee un uso y descarta, y con un modelo que las
+  entienda el caso va a «revisar». Eso se prueba con los [casos propios](../data/trap-cases/README.md), no con las notas oficiales.
 - **Alternativas.** Solo reglas: es más barato y quizás acierte lo mismo aquí, pero es justo aquello contra lo que pide compararse R8, y falla con cada forma
   de escribir que nadie previó.
-- **Costo.** Más piezas, más lento, un dato que sale hacia un proveedor si el modelo no es local, y una salida que hay que verificar. Si tampoco en los casos
-  propios se nota la diferencia, se dice.
+- **Costo.** Más piezas, más lento, y una salida que hay que verificar. Si tampoco en los casos propios se nota la diferencia, se dice.
 
 <a id="d2"></a>
 ### D2. El modelo extrae; el código evalúa y decide
@@ -64,44 +63,43 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 <a id="d3"></a>
 ### D3. Una sola llamada por nota, sin agentes, RAG ni framework
 
-- **Decisión.** Cada nota se resuelve con una llamada al modelo, que devuelve los 7 datos con un esquema fijo. **Por probar:** si una llamada no llega a la meta,
-  se divide en varias. El resto del sistema no depende de cuántas hay.
+- **Decisión.** Cada nota se resuelve con una llamada al modelo, que devuelve los 7 datos con un esquema fijo. **Por probar.** El resto del sistema no depende de
+  cuántas llamadas hay.
 - **Por qué.** La nota tiene entre 80 y 200 palabras: cabe completa, y los pasos son siempre los mismos. Un agente que decida qué hacer, una búsqueda de fragmentos
   o un framework agregarían partes que medir sin resolver nada.
-- **Alternativas.** Una llamada por criterio o por grupos: más costo y más respuestas que coordinar; es el siguiente escalón. Un agente, RAG o un framework:
+- **Alternativas.** Una llamada por criterio o por grupos: más costo y más respuestas que coordinar. Un agente, RAG o un framework:
   resuelven problemas que aquí no existen.
-- **Costo.** Un error de formato invalida la nota completa, no un criterio. Se cubre con un reintento ([D40](design/minor-decisions.md#d40)).
+- **Costo.** Un error de formato invalida la nota completa, no un criterio. Se cubre con reintentos ([D40](design/minor-decisions.md#d40)).
 
 <a id="d4"></a>
 ### D4. Dos lectores, el modelo y el código, que deben coincidir
 
-- **Decisión.** Además de comprobar que la cita exista, el código lee la nota por su cuenta, busca todas las menciones de cada criterio y compara. Si las dos lecturas
-  no llevan al mismo valor, el criterio queda sin información. El código nunca reemplaza la respuesta del modelo por la suya. **Por probar.** El detalle está en
+- **Decisión.** Además de comprobar que la cita exista, el código lee la nota por su cuenta, busca todas las menciones de cada criterio y compara. Si los dos no leen
+  lo mismo en la cita, o dos menciones se contradicen, el criterio queda sin información. El código nunca reemplaza la respuesta del modelo por la suya. **Por probar.** El detalle está en
   [verificar una cita](design/verification.md).
 - **Por qué.** Que la cita exista no basta: «glicemia 121» está en la nota y no respalda una HbA1c de 121 (R2, R5). Para que pase un error tienen que
   equivocarse los dos sobre el mismo texto.
 - **Alternativas.**
   - Aceptar si la cita existe: no detecta un dato mal atribuido.
-  - Buscar señales, como «no» o «suspendió», en toda la frase: rechaza datos buenos, porque «niega hipoglicemias» contamina «usa insulina».
+  - Buscar un «no» en toda la frase: rechaza datos buenos, porque el de «no fuma» contamina «usa insulina».
   - Aceptar solo frases que el código reconoce por completo: en un ensayo rechazó 11 de 19 datos buenos.
   - Pedirle más datos al mismo modelo: los responde el mismo lector que se equivocó.
-  - Un segundo modelo desde el inicio: más costo, y menos explicable. Queda como escalón ([D53](design/minor-decisions.md#d53)).
-- **Costo.** Hay que mantener una tabla de términos, y alguna nota clara irá a «revisar» cuando el modelo falle y el código lo note. Es el precio de no corregir.
+  - Un segundo modelo: más costo, y menos explicable.
+- **Costo.** Hay que mantener una tabla de nombres. Una nota clara va a «revisar» si el modelo falla, o si está escrita de una forma que el código no lee, como «DM2». Y un error pasa si los dos
+  se equivocan igual ([qué queda abierto](design/verification.md#qué-queda-abierto)).
 
 <a id="d5"></a>
 ### D5. Números y fechas: el modelo los copia y el código los interpreta
 
-- **Decisión.** El modelo copia el texto tal como está escrito («< 30 mL/min», «marzo de 2020», «hace 10 años»). El código comprueba que esté en la frase y lo
-  convierte en un intervalo. Se decide solo si todo el intervalo queda al mismo lado del límite; si no, sin información. **Por probar.**
-- **Por qué.** Un modelo puede «corregir» un número, perder un signo o inventar un mes sin que se note. Así, «VFG < 30» excluye, «VFG > 20» queda en duda y
-  «diciembre de 2025» también, que es lo que pide R5.
+- **Decisión.** El modelo copia el texto tal como está escrito («8,4 %», «marzo de 2020»). El código comprueba que esté en la frase y lo interpreta. Una fecha es un
+  período, y se decide solo si todo queda al mismo lado del límite. Lo que el código no sabe leer, como «VFG > 60» o «hace 5 años», queda sin información. **Por probar.**
+- **Por qué.** Un modelo puede «corregir» un número, perder un signo o inventar un mes sin que se note. Así, «diciembre de 2025» queda en duda, que es lo que pide R5.
 - **Alternativas.**
-  - Guardar solo el número: pierde el signo y la unidad, y puede descartar mal a un paciente.
-  - Que el modelo separe signo, valor y unidad, o calcule la fecha: puede alterarlos sin dejar rastro.
+  - Que el modelo entregue solo el número: pierde el signo y la unidad, y puede descartar mal a un paciente.
+  - Que el modelo calcule la fecha: puede alterarla sin dejar rastro.
   - Una librería de fechas: suele inventar el día o el mes que falta.
-  - Aceptar solo mes y año: manda a «revisar» casos claros, como «hace 10 años».
   - Solo código, sin modelo: es la regla simple.
-- **Costo.** Un intérprete propio, que hay que ampliar cuando aparezca una forma nueva de escribir.
+- **Costo.** Un intérprete propio. Lo que no reconoce va a «revisar», y se amplía solo si un caso lo pide ([posibles reglas](roadmap.md#posibles-reglas-si-aparecen-casos)).
 
 <a id="d6"></a>
 ### D6. Una falla técnica no es un resultado clínico
@@ -119,7 +117,7 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 ### D7. Los datos personales se ocultan con reglas, en el propio equipo
 
 - **Decisión.** Varias capas de reglas buscan nombres, teléfonos, correos y RUT, cada una por su cuenta, y se reemplaza una sola vez. Nada sale del equipo antes de
-  eso. **Por probar:** se sube a un modelo local de nombres solo si algo se escapa.
+  eso. **Por probar.**
 - **Por qué.** R6 pide ocultar antes de procesar y prohíbe que los datos lleguen a un modelo externo. Los modelos que reconocen nombres pierden mucho al
   cambiar de tipo de texto (en la [investigación](research/note-redaction.md) encuentran entre 20 % y 84 %), así que tampoco serían una garantía. Se parte por lo más
   barato y explicable.
@@ -130,7 +128,7 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 <a id="d8"></a>
 ### D8. Una segunda revisión, con otras reglas, autoriza cada envío
 
-- **Decisión.** Antes de enviar, un paso distinto busca con reglas más gruesas: cualquier `@`, siete dígitos o más que no sean una fecha, aunque vengan separados, un nombre ya ocultado
+- **Decisión.** Antes de enviar, un paso distinto busca con reglas más gruesas: cualquier `@`, siete dígitos o más que no sean una fecha, aunque los separe un espacio, un punto o un guion, un nombre ya ocultado
   que reaparece, una etiqueta de contacto sin marca. Si encuentra algo, la nota no se envía. El cliente del modelo solo acepta texto que pasó por ahí.
 - **Por qué.** Ningún método de ocultar llega a cero. Una segunda barrera solo sirve si no falla por la misma causa que la primera, y por eso usa reglas
   distintas. Que el cliente rechace cualquier otro texto evita que alguien la salte por error.
@@ -140,39 +138,28 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 <a id="d9"></a>
 ### D9. El texto de la nota no se copia a nuestra base
 
-- **Decisión.** De cada nota se guardan sus códigos, las frases citadas y una huella del texto enviado. El texto se lee, se usa en memoria y se descarta. El CSV
-  simula la ficha clínica.
+- **Decisión.** De cada nota, la base guarda sus códigos y las frases citadas. El texto se lee, se usa en memoria y se descarta. El CSV simula la ficha clínica. La
+  grabación del modelo sí lleva el texto enviado, ya sin datos personales, y no se publica hasta revisarla ([D26](design/minor-decisions.md#d26)).
 - **Por qué.** Las notas originales traen datos personales, y copiarlas crea otro lugar que proteger. Es además lo más fácil de revertir: agregar el texto después es
   simple; borrarlo de respaldos y copias, no. Ningún requisito lo prohíbe de forma expresa: es decisión nuestra.
 - **Alternativas.** Guardar una copia cifrada: solo si la ficha no permitiera volver a consultar la nota.
-- **Costo.** Comprobar una cita obliga a volver a leer el archivo. Aquí no se simulan permisos, caídas de la ficha ni notas corregidas después; la huella permitiría
-  notar que el texto cambió.
+- **Costo.** Comprobar una cita obliga a volver a leer el archivo. Aquí no se simulan permisos, caídas de la ficha ni notas corregidas después.
 
 ## Modelo
 
 <a id="d10"></a>
-### D10. El modelo se elige por escalones: suscripción y local primero, API al final
+### D10. Un solo modelo, en el propio equipo
 
-- **Decisión.** Se ajusta y se mide primero con lo que no cobra por uso: Haiku 5.5 a través de la línea de comandos de Claude Code (`claude -p`, con una suscripción) y
-  `gemma4:e4b` en el propio equipo, con Ollama. **Por probar.**
-
-  | Orden | Modelo | Costo | Cuándo |
-  |---|---|---|---|
-  | 1 | Haiku 5.5 con `claude -p`, y `gemma4:e4b` local | Suscripción; gratis | Desde el inicio, los dos |
-  | 2 | Sonnet 5.5 con `claude -p` | Suscripción | Si Haiku no llega a la meta, aun después de mejorar las instrucciones y dividir la pregunta |
-  | 2 | `qwen3.5:4b`, `qwen3.5:9b` o un `gemma4` más grande | Gratis | Si `gemma4:e4b` no basta, y antes se probó dividir la pregunta |
-  | 3 | Haiku 5.5 en Bedrock | Unos US$0,03 por 60 notas, estimado | Corrida de control, si hay acceso |
-  | 4 | DeepSeek por DeepInfra, u otro modelo de Bedrock | API | Último recurso, si todo lo anterior falla. Solo con notas ficticias y ya ocultadas |
-
-- **Por qué.** Ningún requisito exige un modelo, y funcionar sin servicios pagados es un opcional. Lo que se ajusta con Claude por suscripción se puede llevar a
-  Bedrock, que es el camino a producción. Si los dos llegan a la meta gana el local, porque nada sale del equipo, salvo que el otro tenga una ventaja
-  clara ([D31](design/minor-decisions.md#d31)). **Haiku y no Sonnet:** cuesta unas 20 veces menos por nota en la API, y se parte por el más barato que pueda cumplir. **`gemma4:e4b` y no `qwen3.5:4b`:** sus
-  puntajes generales son casi iguales, ya estaba instalado, y la [prueba](research/model-access-tests.md) mostró que corre bien en este equipo. Es un punto de partida, no una elección por calidad.
-- **Alternativas.** Partir con Bedrock: cobra cada prueba. Solo local: sin con qué comparar, no se sabría si el límite es el modelo o el diseño. Ajustar con un modelo
-  más capaz: taparía problemas que aparecerían con el que se usará ([D30](design/minor-decisions.md#d30)).
-- **Costo.** `claude -p` no es igual a Bedrock: agrega contexto propio, no deja apagar el razonamiento de Haiku y reintenta solo. Se apaga lo que se puede y el resto se
-  declara ([pruebas de acceso](research/model-access-tests.md)). La suscripción es para uso propio: para usuarios, va una API. El costo por nota (R8) se informa con su
-  equivalente en Bedrock.
+- **Decisión.** Se usa `gemma4:e4b` con Ollama ([D33](design/minor-decisions.md#d33)). Haiku 5.5, a través de la línea de comandos de Claude Code (`claude -p`, con una
+  suscripción), se agrega solo si tras dos rondas de ajuste el local no llega a 27 de las 30 notas sin etiqueta. **Por probar.**
+- **Por qué.** Nada sale del equipo, no cobra y, con temperatura 0, debería responder siempre lo mismo. Ningún requisito exige un modelo, y funcionar sin servicios pagados es un
+  opcional. En la [prueba](research/model-access-tests.md) resolvió una nota de largo real en 5,2 segundos. Se eligió sobre `qwen3.5:4b` porque ya estaba instalado y sus
+  puntajes generales son casi iguales: es un punto de partida, no una elección por calidad.
+- **Alternativas.** Haiku con `claude -p` desde el inicio: la nota ocultada sale hacia un proveedor, y agrega contexto propio y reintentos que no controlamos. Ajustar los dos a la vez:
+  el doble de trabajo, sin saber si hace falta. Bedrock: cobra cada prueba, y es camino a producción.
+- **Costo.** Su calidad con estas notas no está medida, y sin un segundo modelo no se sabe si el límite es el modelo o el diseño. Si llega a usarse Haiku, se envían notas a un
+  proveedor solo porque son ficticias y van sin datos personales: con notas reales iría un modelo propio, o un proveedor con retención y uso de datos acordados
+  ([S18](assumptions.md#s18)).
 
 <a id="d11"></a>
 ### D11. Solo dos piezas intercambiables, y una grabación para correr sin costo
@@ -192,7 +179,7 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 <a id="d12"></a>
 ### D12. Todo se guarda en SQLite
 
-- **Decisión.** Una base SQLite con 8 tablas, descritas en [modelo de datos](design/data-model.md).
+- **Decisión.** Una base SQLite con 7 tablas, descritas en [modelo de datos](design/data-model.md).
 - **Por qué.** Los flujos necesitan no duplicar una evaluación ni un aviso, no guardar nada a medias, agregar respuestas sin borrar las anteriores y consultar por
   paciente, médico y corrida. Eso lo asegura la base y no nuestro código. Es un archivo y viene con Python.
 - **Alternativas.**
@@ -206,8 +193,8 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 ### D13. Cada corrida guarda su propio resultado y no pisa las anteriores
 
 - **Decisión.** Evaluar un grupo de notas crea una corrida, con su modelo, instrucciones, reglas y fecha. Procesa todo lo que se le pide, aunque ya se haya evaluado.
-- **Por qué.** Permite medir tres veces para ver si el modelo responde igual, comparar con la regla simple y repetir al cambiar algo. Saltarse las notas ya
-  procesadas impediría medir tres veces y dejaría resultados viejos al cambiar las instrucciones.
+- **Por qué.** Permite comparar con la regla simple, repetir para ver si el modelo responde igual y volver a correr al cambiar algo. Saltarse las notas ya
+  procesadas impediría repetir y dejaría resultados viejos al cambiar las instrucciones.
 - **Alternativas.** Saltar siempre las repetidas, o sobrescribir: pierden lo anterior. Saltarlas solo si nada cambió: útil en producción, donde ahorra costo; aquí
   complicaría la medición. Forzar a mano: depende de acordarse.
 - **Costo.** Siempre hay que decir qué corrida se consulta ([D82](design/minor-decisions.md#d82)).
@@ -218,7 +205,7 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 - **Decisión.** El sistema se usa por línea de comandos. Los comandos no contienen reglas, y los flujos devuelven datos y no texto impreso.
 - **Por qué.** Los requisitos dicen que basta un notebook, una CLI o una API. Con esa separación, agregar una API después no obliga a tocar los flujos.
 - **Alternativas.** Una API local: es una [mejora](roadmap.md#4-mejoras-opcionales). Publicada en internet: exige login, y control de abuso y de costo; es camino a
-  producción. Un notebook: mezcla código, datos y resultados, y es más difícil de probar y de separar por usuario; es un criterio nuestro.
+  producción. Un notebook: mezcla código, datos y resultados, y es más difícil de probar; es un criterio nuestro.
 - **Costo.** El médico no tiene una pantalla, y quién pregunta se declara en el comando ([D83](design/minor-decisions.md#d83)).
 
 <a id="d15"></a>
@@ -228,8 +215,7 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
   veces hace falta.
 - **Por qué.** 60 palabras es un requisito, y una plantilla se puede comprobar con todas las combinaciones. Como solo usa frases ya verificadas, no hay que volver a
   revisar citas ni datos personales.
-- **Alternativas.** Que lo redacte un modelo: suena más natural, pero obliga a verificar de nuevo cada cita y cada dato personal, y puede pasarse de largo. Es el último
-  escalón ([D72](design/minor-decisions.md#d72)).
+- **Alternativas.** Que lo redacte un modelo: suena más natural, pero obliga a verificar de nuevo cada cita y cada dato personal, y puede pasarse de largo.
 - **Costo.** Un texto menos fluido, y en algunos avisos una cita queda solo en el detalle.
 
 ## Medición
@@ -250,8 +236,8 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 
 - **Decisión.** La regla simple es una opción del comando de evaluar. Lee, oculta, revisa, evalúa, decide y guarda igual que el asistente, y reemplaza solo cómo se
   obtienen los datos. Usa su propia lista corta de palabras, no la tabla de la verificación.
-- **Por qué.** Así la diferencia entre ambos se debe a cómo leen y no a lo demás, y la regla también cumple R6. Si usara la tabla de la verificación, los dos casi no
-  podrían diferir y el resultado estaría decidido antes de medir.
+- **Por qué.** Así la diferencia entre ambos se debe a cómo leen y no a lo demás, y la regla también cumple R6. Cómo lee cada uno está en
+  [medir el asistente](design/measurement.md#la-regla-simple). Si usara la tabla de la verificación, el asistente solo podría apartarse de ella hacia «revisar», y el resultado estaría casi decidido antes de medir.
 - **Alternativas.** Un comando aparte: duplica el recorrido. Leer la nota original: incumple R6. Decir que la diferencia es «lo que aporta el modelo»: sería falso, porque
-  la verificación también busca palabras clave. Para eso se informa aparte cuánto acierta el modelo solo.
+  la verificación también busca palabras clave.
 - **Costo.** La regla queda mejor que una muy básica, y es más difícil ganarle. Es lo que se busca.

@@ -85,12 +85,11 @@ instrucciones. Es un solo caso, pero el mismo formato que «8,2 %».
 |---|---|---|
 | Quién decide | El modelo extrae y el código evalúa ([D2](../decisions.md#d2)) | Pedir el veredicto: la regla queda escondida en las instrucciones |
 | Llamadas | Una para los 7 criterios ([D3](../decisions.md#d3)). Dividir, solo si no se llega a la meta | Una por criterio desde el inicio: en Stanford costó unas 6 a 8 veces más sin mejorar el F1 |
-| Cita | Número de frase ([D38](../design/minor-decisions.md#d38)), más un fragmento corto que el modelo copia y el código comprueba contra esa frase ([D39](../design/minor-decisions.md#d39)) | Ver la tabla siguiente |
+| Cita | Un fragmento corto que el modelo copia y el código busca en la nota ([D39](../design/minor-decisions.md#d39)) | Ver la tabla siguiente |
 | Números y fechas | Se copian como están escritos y los interpreta el código ([D5](../decisions.md#d5)) | Que el modelo entregue el número o la fecha ya convertidos: puede «corregir» el dato sin que se note |
-| Estados | Tres: `found`, `not_found` y `unclear` ([D35](../design/minor-decisions.md#d35)). La negación y la suspensión van en la situación que describe la nota | Los cinco que proponía la investigación (afirmado, negado, no mencionado, no claro, contradictorio): juntan si el dato está con lo que la nota dice de él |
-| Omisiones | Si el modelo dice que no está y aparece una palabra clave del criterio, el dato pasa a «dudoso» ([D51](../design/minor-decisions.md#d51)) | Volver a preguntar, o tomar el dato con código |
+| Estados | Tres: `found`, `not_found` y `unclear` ([D35](../design/minor-decisions.md#d35)). Una negación va en el dato, y una suspensión es `unclear` | Los cinco que proponía la investigación (afirmado, negado, no mencionado, no claro, contradictorio): juntan si el dato está con lo que la nota dice de él |
 | Falla técnica | «No procesada» ([D6](../decisions.md#d6)) | Mandarla a «revisar», como proponía la investigación: confunde una falla con una duda clínica |
-| Modelo | Haiku 5.5 con suscripción y `gemma4:e4b` local desde el inicio; la API, después ([D10](../decisions.md#d10)) | Partir con Bedrock, que cobra cada prueba |
+| Modelo | `gemma4:e4b` local. Haiku 5.5 con suscripción, solo si no alcanza ([D10](../decisions.md#d10)) | Partir con Bedrock, que cobra cada prueba |
 | Herramientas | Llamada directa y Pydantic, con un adaptador por canal ([D11](../decisions.md#d11)) | LangChain, Pydantic AI, Instructor, BAML y LiteLLM: sobran para una llamada |
 
 Formas de citar que se descartaron o quedaron como alternativa:
@@ -98,7 +97,8 @@ Formas de citar que se descartaron o quedaron como alternativa:
 | Forma | Garantía de que sea literal | Por qué no |
 |---|---|---|
 | Pedir el texto y confiar | Ninguna | Falla entre 0 % y 34 %, según el modelo (Johns Hopkins) |
-| Pedir la cita completa y buscarla con código | Total, si se rechaza lo que no calza | Queda como alternativa si los números de frase fallan |
+| Pedir el número de la frase | Total: la cita sale de la nota | Es lo que más respalda la investigación, pero en guías clínicas en inglés. En notas de 80 a 200 palabras solo ayuda si el mismo trozo aparece dos veces. Queda como alternativa |
+| Pedir la cita completa y buscarla con código | Total, si se rechaza lo que no calza | No siempre cabe en un aviso de 60 palabras. El fragmento corto funciona igual |
 | Pedir la posición en caracteres | Ninguna | Los modelos leen tokens, no caracteres (inferencia). No hay una medición reciente |
 | [Función de citas de Anthropic](https://platform.claude.com/docs/en/build-with-claude/citations) | Apunta a texto real | No se combina con salida estructurada (error 400, [también en Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html)), y Ollama no la admite |
 | Restringir la generación a trozos de la nota | Total | Exige motores compatibles. No la vimos en Ollama ni en las API de nube revisadas |
@@ -199,7 +199,7 @@ Haiku 5.5, 0,10 de entrada y 0,50 de salida; Sonnet 5.5, 2 y 10. La separación 
 Sesenta notas con una llamada: US$0,03 con Haiku 5.5 y US$0,64 con Sonnet 5.5. El razonamiento viene activado y se cobra como salida; en Bedrock, Haiku 5.5
 permite apagarlo y Sonnet 5.5 no del todo.
 
-**Modelos locales, para el segundo escalón de [D10](../decisions.md#d10).** Todos con licencia Apache 2.0, tamaños del 2026-12-18
+**Modelos locales, como alternativas al elegido en [D10](../decisions.md#d10).** Todos con licencia Apache 2.0, tamaños del 2026-12-18
 ([qwen3.5](https://ollama.com/library/qwen3.5/tags), [gemma4](https://ollama.com/library/gemma4/tags)).
 
 | Modelo | Archivo | ¿Cabe entero en 6 GB? (estimado) | MMMLU, según su fabricante |

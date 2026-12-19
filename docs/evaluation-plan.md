@@ -105,8 +105,9 @@ palabras clave. Cómo se concluye ◆:
    después se corrige algo, la nueva medición se informa al lado, dice qué cambió y aclara que ya no es a ciegas. Si la primera no llega al mínimo
    y una posterior sí, se publican ambas y se dice que a ciegas no lo alcanzó ◆.
 3. **Conteo previo:** antes de enviar nada al modelo se ocultan y revisan las 60 notas, y se miran solo conteos. Hace falta porque en las 30 sin etiqueta no hay ningún RUT: sería la primera
-   vez que las reglas ven uno del paquete. Las notas con bloque de contacto,
-   correo, teléfono o RUT deben ser 10, como dicen los requisitos, y la revisión no debe bloquear ninguna. Si no calza, se detiene. Una corrección
+   vez que las reglas ven uno del paquete. Las notas con algún dato
+   oculto deben ser 10, como dicen los requisitos, y la revisión no debe bloquear ninguna. Si no calza, se detiene. Aparte se cuentan las que traen contacto, correo, teléfono o RUT: una que solo trae
+   un nombre no está entre ellas, así que pueden ser menos. Una corrección
    hecha por eso se declara junto al resultado ◆.
 4. **Una corrida oficial del asistente,** sobre las 60 notas. Es la que se compara con la regla, y a la que se le exigen las condiciones y los límites. Después se hacen
    dos más, solo para ver si cambia el resultado: se informan al lado, no se promedian ni se elige la mejor. Son las mismas 30 notas, no 90 casos. Si la conclusión

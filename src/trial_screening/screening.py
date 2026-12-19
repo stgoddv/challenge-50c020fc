@@ -1,0 +1,131 @@
+"""Runs the steps that evaluate a group of notes, and saves the results as a run."""
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from hashlib import sha256
+from pathlib import Path
+
+from trial_screening import keyword_rule
+from trial_screening.domain import (
+    Evaluation,
+    Evaluator,
+    Note,
+    NoteEvaluation,
+    NoteFacts,
+    Run,
+    Sex,
+    UnprocessedNote,
+    UnprocessedReason,
+)
+from trial_screening.eligibility import evaluate
+from trial_screening.notes.quotes import keep_literal_quotes
+from trial_screening.notes.reading import NoteBatch
+from trial_screening.privacy.redaction import redact
+from trial_screening.privacy.review import (
+    AuthorizedText,
+    PossiblePersonalDataError,
+    find_personal_data,
+)
+from trial_screening.privacy.text import Marker
+from trial_screening.storage import save_run
+
+type FactFinder = Callable[[AuthorizedText, Sex], NoteFacts]
+
+FACT_FINDERS: Mapping[Evaluator, FactFinder] = {Evaluator.KEYWORD_RULE: keyword_rule.find_facts}
+
+CONTACT_MARKERS = (Marker.CONTACT, Marker.EMAIL, Marker.PHONE, Marker.RUT)
+
+
+@dataclass(frozen=True)
+class PrivacyCount:
+    """What hiding and reviewing found, in number of notes."""
+
+    read: int
+    set_apart: int
+    with_hidden_data: int
+    with_contact_data: int
+    blocked: int
+
+
+def run_screening(
+    batch: NoteBatch, source: Path, evaluator: Evaluator, database: Path
+) -> tuple[int, Run]:
+    """Evaluates every note, saves the run and returns it with its number."""
+    started_at, version = datetime.now(UTC), compute_version(Path(__file__).parent)
+    find_facts = FACT_FINDERS[evaluator]
+    results = [_process_note(note, find_facts) for note in batch.notes]
+    failed = tuple(result for result in results if isinstance(result, UnprocessedNote))
+    run = Run(
+        evaluator=evaluator,
+        source_file=_describe_source(source),
+        started_at=started_at,
+        version=version,
+        evaluations=tuple(result for result in results if isinstance(result, NoteEvaluation)),
+        unprocessed=batch.unprocessed + failed,
+    )
+    return save_run(database, run), run
+
+
+def count_personal_data(batch: NoteBatch) -> PrivacyCount:
+    """Hides and reviews every note, and stops there: no fact is obtained and nothing is saved."""
+    redacted = [redact(note.text) for note in batch.notes]
+    return PrivacyCount(
+        read=len(batch.notes),
+        set_apart=len(batch.unprocessed),
+        with_hidden_data=sum(any(marker in each.text for marker in Marker) for each in redacted),
+        with_contact_data=sum(
+            any(marker in each.text for marker in CONTACT_MARKERS) for each in redacted
+        ),
+        blocked=sum(bool(find_personal_data(each.text, each.hidden_names)) for each in redacted),
+    )
+
+
+def compute_version(package: Path) -> str:
+    """Returns a fingerprint that changes with any file of the package, except the compiled ones."""
+    files = {
+        path.relative_to(package).as_posix(): path
+        for path in package.rglob("*")
+        if path.is_file() and path.suffix != ".pyc"
+    }
+    contents = [f"{name} {sha256(files[name].read_bytes()).hexdigest()}" for name in sorted(files)]
+    return sha256("\n".join(contents).encode()).hexdigest()
+
+
+def _describe_source(source: Path) -> str:
+    """Returns the path inside the current folder, or only the name if it is outside."""
+    path, project = source.resolve(), Path.cwd().resolve()
+    # A whole path would show the user name of the computer.
+    return path.relative_to(project).as_posix() if path.is_relative_to(project) else path.name
+
+
+def _process_note(note: Note, find_facts: FactFinder) -> NoteEvaluation | UnprocessedNote:
+    """Returns the evaluation of a note, or why it has none. It never stops the other notes."""
+    try:
+        evaluation = _evaluate_note(note, find_facts)
+    except PossiblePersonalDataError:
+        reason = UnprocessedReason.POSSIBLE_PERSONAL_DATA
+        return UnprocessedNote(note.row_number, note.note_id, reason)
+    except Exception:
+        # The message is dropped because it may repeat the note.
+        return UnprocessedNote(note.row_number, note.note_id, UnprocessedReason.INTERNAL_ERROR)
+    return NoteEvaluation(note.note_id, note.patient_id, note.doctor_id, evaluation)
+
+
+def _evaluate_note(note: Note, find_facts: FactFinder) -> Evaluation:
+    """Takes a note through every step, from hiding its personal data to its outcome."""
+    redacted = redact(note.text)
+    facts = find_facts(AuthorizedText(redacted), note.sex)
+    evaluation = evaluate(keep_literal_quotes(facts, note.text))
+    _review_quotes(evaluation, redacted.hidden_names)
+    return evaluation
+
+
+def _review_quotes(evaluation: Evaluation, hidden_names: frozenset[str]) -> None:
+    """Raises PossiblePersonalDataError if a quote to be saved may have personal data."""
+    for criterion in evaluation.criteria:
+        for quote in criterion.quotes:
+            for text in (quote.fragment, quote.full_sentence or ""):
+                kinds = find_personal_data(text, hidden_names)
+                if kinds:
+                    raise PossiblePersonalDataError(kinds)

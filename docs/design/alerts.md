@@ -58,8 +58,7 @@ Se construye un comando que genera los avisos pendientes, solo o justo después 
 - **Criterios de aceptación:**
   - selecciona todos los posibles candidatos y los «revisar», y ningún otro (R7, S3);
   - correr el comando dos veces sobre la misma corrida no repite avisos;
-  - solo trabaja sobre una corrida del asistente, nunca de la regla simple, y la corrida se indica siempre ([D82](minor-decisions.md#d82));
-  - rechaza una corrida que quedó a medias ([D76](minor-decisions.md#d76)).
+  - solo trabaja sobre una corrida del asistente, nunca de la regla simple, y la corrida se indica siempre ([D82](minor-decisions.md#d82)).
 - **Si falla:** no se genera ninguno y se informa el error. Los resultados no se pierden y se puede volver a correr.
 - **Qué no hace:** no cambia el resultado ni ordena a los pacientes por prioridad.
 - **Origen:** R7, RF6, S3. No repetir avisos es nuestro.

@@ -42,7 +42,7 @@ medir la corrida 7   → compara y reporta
   - una nota «no procesada» cuenta como error y se informa aparte;
   - es el único lugar que lee las **respuestas** oficiales. Evaluar puede leer solo los códigos de nota, para elegir cuáles procesar;
   - sirve igual para las notas oficiales y para las propias, cambiando las respuestas esperadas.
-- **Si falla:** si una corrida no existe o quedó a medias, se detiene y dice por qué.
+- **Si falla:** si una corrida no existe, se detiene y dice por qué.
 - **Qué no hace:** no corrige respuestas oficiales ni completa resultados.
 - **Origen:** R8, HU5 y el plan de evaluación.
 

@@ -40,7 +40,7 @@ vuelve a extraer. Solo se reintenta dentro del paso 4, por una falla objetiva ([
   - las 60 notas oficiales se leen sin errores (RF1);
   - una fila con un código mal formado, un sexo fuera de la lista oficial (1, 2, 3, 93, 99), una cantidad de valores distinta a la de columnas o un texto vacío se aparta, y las demás siguen.
     También si el texto trae las tildes como un signo separado de su letra: partiría un nombre en dos, y quedaría a medio ocultar;
-  - qué notas procesar se indica siempre: sin etiqueta, etiquetadas o todas ([D18](minor-decisions.md#d18)). Queda registrado en la corrida. Para
+  - qué notas procesar se indica siempre: sin etiqueta, etiquetadas o todas ([D18](minor-decisions.md#d18)). Para
     separarlas se leen solo los códigos de nota de `etiquetas.csv`, nunca las respuestas. Una fila apartada sin código válido se informa siempre, porque no se sabe de qué grupo es;
   - recibe también un archivo de notas propias, con códigos `CASO-###`, que se procesa completo ([D19](minor-decisions.md#d19),
     [D20](minor-decisions.md#d20)). Va en TOML, con el [formato de los casos propios](../../data/trap-cases/README.md#cómo-escribir-las-notas), y de él se lee la nota, nunca su respuesta
@@ -188,7 +188,8 @@ meta está en el [roadmap](../roadmap.md#si-algo-falla).
 - **Si un dato no pasa:** hay duda ([S21](../assumptions.md#s21)) y su criterio termina en `sin_info`, con el motivo «no verificado», o «dudoso» si otra mención de la nota lo contradice. No se
   reintenta.
 - **Cierre, común con la regla simple:** que la cita esté en la nota original y no traiga marcas se comprueba al final, fuera de la verificación del
-  asistente ([D54](minor-decisions.md#d54)). Solo este cierre lee el texto original.
+  asistente ([D54](minor-decisions.md#d54)). Solo este cierre lee el texto original. Si falla una sola cita, el criterio completo queda «no verificado» ([D55](minor-decisions.md#d55)): quitar solo esa mención podría
+  esconder una contradicción (R5).
 - **Qué no hace:** no corrige ni completa datos, y no aplica umbrales del estudio. Si quedan varias menciones válidas, las entrega todas, con cuál dio el modelo.
 - **Origen:** R2, R3, R5, CA2, RF4.
 
@@ -270,13 +271,14 @@ Los asigna el código, no el modelo. Los usan el aviso, el detalle y «datos que
 - **Entra:** los códigos de la nota, del paciente y del médico; los 7 criterios con valor, motivo y citas; el resultado; el modelo, la versión y el archivo de la grabación; tokens y tiempo. **Sale:** un registro por nota dentro de su
   corrida, y aparte la lista de «no procesadas». Los campos están en [modelo de datos](data-model.md).
 - **Criterios de aceptación:**
-  - cada corrida guarda lo suyo, sin borrar las anteriores;
+  - cada corrida guarda lo suyo, sin borrar las anteriores, y de una sola vez al terminar sus notas ([D122](minor-decisions.md#d122));
   - no contiene el texto de la nota ni datos personales. La revisión del paso 3 comprueba las citas antes de escribir (R6, CA3);
   - cada criterio `cumple` o `no_cumple` lleva su cita (R2). Se guarda la frase completa, salvo que traiga una marca, y el fragmento corto;
   - con lo guardado se puede mostrar el detalle del paciente y los datos que faltan (HU2, HU3), y calcular el costo por nota (R8);
-  - al terminar se informa cuántas notas se procesaron y cuántas no.
+  - al terminar se informa cuántas notas se evaluaron y cuáles no se procesaron, con su fila, su código y el motivo. No se muestran resultados de pacientes: se ven al [consultar](queries.md) y al
+    [medir](measurement.md).
 - **Si la revisión bloquea una cita:** la nota queda «no procesada» por «posible dato personal» ([D48](minor-decisions.md#d48)).
-- **Si falla:** el resultado no se da por guardado y se informa el error, sin texto de la nota.
+- **Si falla:** no queda nada de la corrida y se informa el error, sin texto de las notas.
 - **Qué no hace:** no genera el aviso. Al medir no se deben generar avisos sin pedirlo, y la respuesta del médico puede llegar días después: es
   [otro flujo](alerts.md).
 - **Origen:** R2, R6, R8, CA3, RF8, RF9, RF11.
@@ -286,6 +288,6 @@ Los asigna el código, no el modelo. Los usan el aviso, el detalle y «datos que
 - **Meta con las 30 notas sin etiqueta:** la misma que en la medición oficial, 27 o más resultados correctos y ningún candidato descartado.
 - **Errores:** usan un código fijo, nunca el mensaje original ni el valor recibido ([D69](minor-decisions.md#d69)). Una prueba pone un dato personal en una nota
   defectuosa y lo busca en toda la salida.
-- **Conteo previo:** evaluar tiene una opción que termina en el paso 3, sin enviar nada, y muestra solo conteos. Se usa antes de medir
-  ([plan, sección 7](../evaluation-plan.md#7-cómo-se-mide)).
+- **Conteo previo:** evaluar tiene una opción que termina en el paso 3, sin enviar ni guardar nada, y muestra solo cinco conteos: notas leídas, filas apartadas, notas con algún dato oculto, notas con contacto, correo,
+  teléfono o RUT, y notas bloqueadas. Se usa antes de medir ([plan, sección 7](../evaluation-plan.md#7-cómo-se-mide)).
 - **El texto original** no se guarda ni aparece en errores o registros ([D46](minor-decisions.md#d46)).

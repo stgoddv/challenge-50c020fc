@@ -69,7 +69,7 @@ asistente, dos más para ver si cambia el resultado, y la regla simple.
 
 Pertenece a la **nota**, y se muestra por paciente, como pide R4. La evaluación guarda también los códigos del paciente y del médico ([D61](minor-decisions.md#d61)).
 
-**Trampa de los datos:** el número de la nota nunca coincide con el del paciente (0 de 60). Hará falta una prueba que detecte si se confunden.
+**Trampa de los datos:** el número de la nota nunca coincide con el del paciente (0 de 60). Una prueba detecta si se confunden.
 
 ### Dónde vive el texto de la nota
 
@@ -80,26 +80,24 @@ En `notas_clinicas.csv`, que simula la ficha clínica. La base guarda códigos, 
 
 Van en una lista aparte ([D62](minor-decisions.md#d62)).
 
-- **Motivos:** fila mal formada, posible dato personal, servicio sin respuesta, respuesta inválida del modelo o error de nuestro código.
+- **Motivos:** fila mal formada, posible dato personal, servicio sin respuesta, respuesta inválida del modelo o error de nuestro código. Los dos del modelo se agregan con él.
 - El motivo es un código de una lista fija, nunca el mensaje original ni texto de la nota. Una fila sin `nota_id` válido se identifica por su número de fila.
 
 ## Tablas
 
-Son 7, con 42 columnas. Los nombres y los valores guardados van en inglés, como el resto del código; los valores oficiales se traducen al leer y al mostrar. Los tipos y nombres de columna son un punto de
-partida.
+Serán 7, con 41 columnas. Hoy existen 5, con 28: las columnas del modelo se agregan en el paso 4 del [MVP](../roadmap.md#2-mvp), y las tablas de avisos, en el 6. Los nombres y los valores guardados van en inglés,
+como el resto del código; los valores oficiales se traducen al leer y al mostrar.
 
 ```mermaid
 erDiagram
     runs {
         int id PK
         text evaluator "assistant o keyword_rule"
-        text note_selection "unlabeled, labeled, all o own_file"
         text source_file "ruta relativa"
-        text started_at
-        text finished_at "vacio si quedo a medias"
-        text model "nombre completo"
+        text started_at "en UTC"
         text version "huella de instrucciones y codigo"
-        text recording_file "vacio en la regla simple"
+        text model "paso 4. Nombre completo"
+        text recording_file "paso 4. Vacio en la regla simple"
     }
     evaluations {
         int id PK
@@ -109,17 +107,18 @@ erDiagram
         text doctor_id
         text outcome
         text icd10_code
-        int input_tokens
-        int output_tokens
-        int duration_ms
+        int input_tokens "paso 4"
+        int output_tokens "paso 4"
+        int duration_ms "paso 4"
     }
     criterion_evaluations {
         int id PK
         int evaluation_id FK
         text criterion
         text value
-        text reason
-        text missing_part
+        text unknown_reason "solo si es unknown"
+        text missing_part "solo si es incomplete"
+        text not_applicable_reason "solo si es not_applicable"
     }
     quotes {
         int id PK
@@ -164,7 +163,6 @@ evidentes:
 |---|---|
 | `quotes`, varias por criterio | El diagnóstico puede llevar dos, del tipo y de la fecha, y una contradicción muestra dos frases |
 | `input_tokens` y `output_tokens` separados | Se cobran a distinto precio, si un día se usa un servicio pagado (R8). Se suman todos los intentos |
-| `finished_at` | Saber si una corrida quedó a medias |
 | `version` | Saber si dos corridas son comparables. Se calcula del contenido ([D68](minor-decisions.md#d68)) |
 | `recording_file` | Saber qué archivo tiene lo enviado en esa corrida; al repetir, es el archivo usado. Sin él, CA3 podría medirse con la grabación de otra ([D25](minor-decisions.md#d25)) |
 
@@ -175,7 +173,8 @@ evidentes:
 | Texto de la nota | Ver arriba |
 | Tipo de identificador | Ninguna regla lo usa ([D22](minor-decisions.md#d22)) |
 | Sexo | Se usa al evaluar y queda el motivo del `no_aplica`. Se puede volver a leer del CSV |
-| Cantidad de notas leídas | Se comprueba al cerrar la corrida |
+| Cantidad de notas leídas | Son las evaluadas más las no procesadas |
+| Qué selección se pidió | Se deduce del archivo y de los códigos de nota guardados |
 | Criterios que causaron el resultado, estado del aviso, cantidad de palabras, médico que responde | Se calculan con lo guardado |
 | Estudio y criterios | Son parámetros fijos del código, incluida la fecha de referencia |
 | Etiquetas | Solo las lee la medición, desde su CSV |
@@ -183,12 +182,12 @@ evidentes:
 
 ### Quién cuida que los datos sean correctos
 
-**Lo impide la base:** dos evaluaciones de la misma nota en una corrida; un criterio repetido en una evaluación; dos avisos para la misma evaluación; una fila no procesada repetida; valores
-fuera de los permitidos; un `sin_info` sin motivo; un `no_aplica` que no sea de embarazo; una cita vacía. Las relaciones entre tablas se activan en cada conexión, porque SQLite no las comprueba
-sola.
+**Lo impide la base:** una corrida guardada a medias, porque va en una sola transacción ([D122](minor-decisions.md#d122)); dos evaluaciones de la misma nota o del mismo paciente en una corrida; un criterio repetido en
+una evaluación; dos avisos para la misma evaluación; una fila no procesada repetida; valores fuera de los permitidos; un `sin_info` sin motivo; un `no_aplica` que no sea de embarazo; una cita vacía. Las relaciones entre
+tablas se activan en cada conexión, porque SQLite no las comprueba sola.
 
 **Lo cuida el código:**
 
-- cada evaluación se guarda junto con sus 7 criterios y sus citas, o no se guarda nada;
-- al cerrar la corrida, evaluadas + no procesadas = filas leídas, y ninguna en ambas;
+- cada evaluación trae sus 7 criterios;
+- evaluadas + no procesadas = filas leídas, y ninguna en ambas;
 - el resultado calza con los 7 valores, y todo `cumple` o `no_cumple` lleva al menos una cita.

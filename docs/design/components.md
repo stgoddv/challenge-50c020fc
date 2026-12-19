@@ -7,7 +7,7 @@ Las partes del código, qué hace cada una y quién puede usar a quién. Los dia
 
 | Grupo | Componente | En el código | Qué hace |
 |---|---|---|---|
-| Entrada | Comandos | `cli` | Recibe la orden, llama a un flujo y muestra lo que devuelve. Al evaluar, lee las notas y se las pasa. No contiene reglas |
+| Entrada | Comandos | `cli` | Recibe la orden, llama a un flujo y muestra lo que devuelve. Al evaluar y al medir, lee las notas y se las pasa; al medir, también las corridas. No contiene reglas |
 | Flujos | Evaluación | `screening` | Ejecuta en orden los pasos de [evaluar una nota](evaluate-notes.md) y guarda la corrida |
 | | Avisos | `alerts` | [Redacta avisos](alerts.md) y registra la respuesta del médico |
 | | Consultas | `queries` | [Muestra lo guardado](queries.md) |
@@ -102,18 +102,19 @@ flowchart LR
 ```mermaid
 flowchart LR
     CLI["<b>Comandos</b><br/>Reciben la orden y<br/>muestran el resultado"]
-    MEAS["<b>Medición</b><br/>Calcula aciertos<br/>y condiciones"]
+    MEAS["<b>Medición</b><br/>Lee las respuestas, calcula<br/>aciertos y condiciones"]
     STORE["<b>Almacenamiento</b><br/>Guarda y consulta<br/>resultados"]
-    READ["<b>Lectura y citas</b><br/>Lee notas y busca<br/>citas en ellas"]
+    READ["<b>Lectura y citas</b><br/>Lee notas y abre<br/>los archivos"]
     ANSWERS["Respuestas esperadas"]
     RECORDED["Grabación del modelo"]
     REPORTS["Reportes"]
 
     CLI --> MEAS
-    MEAS -->|"lee corridas"| STORE
-    MEAS -->|"lee las notas"| READ
-    MEAS -->|"compara"| ANSWERS
-    MEAS -->|"busca datos personales<br/>en lo enviado"| RECORDED
+    CLI -->|"lee las corridas"| STORE
+    CLI -->|"lee las notas"| READ
+    MEAS -->|"abre las respuestas"| READ
+    READ --> ANSWERS
+    MEAS -.->|"paso 4: busca datos<br/>personales en lo enviado"| RECORDED
     MEAS -->|"escribe"| REPORTS
 
     classDef own fill:#1f4e79,stroke:#8ab4d8,color:#ffffff
@@ -129,7 +130,8 @@ formato de las marcas, y nada más, para no mostrar una frase que traiga una. Ad
 
 - el Asistente no conoce los umbrales del estudio: en `study`, umbrales y nombres van en archivos distintos;
 - la Regla simple no usa la verificación del Asistente;
-- solo Medición lee las respuestas esperadas. Al evaluar se leen solo los códigos de nota de ese archivo;
+- solo Medición lee las respuestas esperadas. Al evaluar se leen solo los códigos de nota del archivo oficial;
+- solo los Comandos usan Medición, y Medición no usa lo que comprueba: ni Privacidad, ni la búsqueda de citas, ni la Regla simple, ni Elegibilidad;
 - solo el cliente del modelo sale a la red;
 - la revisión previa al envío no usa los patrones ni las listas del paso que oculta: comparten solo el formato de las marcas, el tipo del texto ocultado y la función que quita mayúsculas y tildes.
 
@@ -144,7 +146,8 @@ Python no impide todo. La última columna dice qué pasa de verdad si alguien se
 | Una falla no se vuelve «no candidato» | R5 | «No procesada» es otro tipo y otra tabla, sin campo de resultado. La evaluación exige los 7 criterios | Falla al ejecutar |
 | Ninguna nota se pierde | Nuestro | Cada nota da una evaluación o una «no procesada», y las filas apartadas se suman | Lo detecta una prueba |
 | Nada queda a medias ni repetido | Nuestro | Una transacción por corrida ([D122](minor-decisions.md#d122)), y claves únicas | La base lo impide |
-| El asistente no ve las respuestas ni los umbrales | R8 | Están en módulos que no importa | Lo mira quien revisa el cambio |
+| El asistente no ve las respuestas ni los umbrales | R8 | Están en módulos que no importa | Las respuestas: lo detecta una prueba. Los umbrales: lo mira quien revisa el cambio |
+| La medición no se comprueba a sí misma | Nuestro | Busca citas alteradas y datos personales con código propio | Lo detecta una prueba |
 | Los plazos usan la fecha de referencia | Requisitos, 4.1 | Es una constante del estudio. Elegibilidad no pide la hora al sistema | Lo detecta una prueba, y los casos límite |
 | Los errores no filtran texto | R6 | Toda excepción de una nota se convierte en un código fijo | Una prueba busca un dato personal en toda la salida |
 

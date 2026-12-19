@@ -66,7 +66,7 @@ def _find_support[Content](
     if fact.status is FactStatus.NOT_FOUND:
         return NoReading(UnknownReason.MISSING)
     if fact.status is FactStatus.UNCLEAR:
-        return _explain_doubt(text, criterion, fact.fragment)
+        return _explain_doubt(text, criterion, fact.fragment, mentions)
     for fragment in find_fragment(text, fact.fragment):
         for mention in mentions:
             if _overlap(fragment, mention.fact) and says_the_same(mention.content):
@@ -75,16 +75,32 @@ def _find_support[Content](
     return UNVERIFIED
 
 
-def _explain_doubt(text: str, criterion: Criterion, copied: str) -> NoReading:
+def _explain_doubt(
+    text: str, criterion: Criterion, copied: str, mentions: Iterable[Mention]
+) -> NoReading:
     """Shows the words that the model finds unclear, if they are about the criterion."""
     segments = list(find_segments(text, criterion))
     for fragment in find_fragment(text, copied):
         for segment in segments:
             if _overlap(fragment, segment):
                 shared = (max(fragment[0], segment[0]), min(fragment[1], segment[1]))
-                quote = _quote(text, fragment, [shared])
+                words = [shared, *_find_words_not_to_cut(text, fragment, segment, mentions)]
+                quote = _quote(text, fragment, words)
                 return NoReading(UnknownReason.DOUBTFUL, quotes=(quote,))
     return UNVERIFIED
+
+
+def _find_words_not_to_cut(
+    text: str, fragment: Span, segment: Span, mentions: Iterable[Mention]
+) -> list[Span]:
+    """Returns the denials and the numbers that the fragment touches: cut, they say otherwise."""
+    denials = [
+        mention.denial
+        for mention in mentions
+        if mention.denial and _overlap(fragment, (mention.start, mention.end))
+    ]
+    numbers = [number[1:] for number in find_numbers(text, *segment)]
+    return denials + [number for number in numbers if _overlap(fragment, number)]
 
 
 def _quote(text: str, fragment: Span, words: list[Span]) -> Quote:

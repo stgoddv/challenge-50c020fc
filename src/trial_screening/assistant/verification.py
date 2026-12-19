@@ -70,7 +70,8 @@ def _find_support[Content](
     for fragment in find_fragment(text, fact.fragment):
         for mention in mentions:
             if _overlap(fragment, mention.fact) and says_the_same(mention.content):
-                return Reading(mention.content, (_quote(text, fragment, mention.denial),))
+                words = [each for each in (mention.fact, mention.denial) if each]
+                return Reading(mention.content, (_quote(text, fragment, words),))
     return UNVERIFIED
 
 
@@ -78,16 +79,25 @@ def _explain_doubt(text: str, criterion: Criterion, copied: str) -> NoReading:
     """Shows the words that the model finds unclear, if they are about the criterion."""
     segments = list(find_segments(text, criterion))
     for fragment in find_fragment(text, copied):
-        if any(_overlap(fragment, segment) for segment in segments):
-            return NoReading(UnknownReason.DOUBTFUL, quotes=(quote_span(text, *fragment),))
+        for segment in segments:
+            if _overlap(fragment, segment):
+                shared = (max(fragment[0], segment[0]), min(fragment[1], segment[1]))
+                quote = _quote(text, fragment, [shared])
+                return NoReading(UnknownReason.DOUBTFUL, quotes=(quote,))
     return UNVERIFIED
 
 
-def _quote(text: str, fragment: Span, denial: Span | None) -> Quote:
-    """Copies the fragment, or its whole sentence if the word that denies was left out."""
-    if denial and not (fragment[0] <= denial[0] and denial[1] <= fragment[1]):
-        return quote_span(text, *find_sentence(text, denial[0]))
-    return quote_span(text, *fragment)
+def _quote(text: str, fragment: Span, words: list[Span]) -> Quote:
+    """Copies the fragment, or the sentence of the words if it cuts one of them or goes beyond."""
+    sentence = find_sentence(text, words[0][0])
+    if _contains(sentence, fragment) and all(_contains(fragment, word) for word in words):
+        return quote_span(text, *fragment)
+    return quote_span(text, *sentence)
+
+
+def _contains(outer: Span, inner: Span) -> bool:
+    """Tells whether a piece of the text is inside another one."""
+    return outer[0] <= inner[0] and inner[1] <= outer[1]
 
 
 def _overlap(one: Span, other: Span) -> bool:

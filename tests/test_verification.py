@@ -701,6 +701,74 @@ def test_each_rule_of_the_verification(criterion, text, facts, answer, fragments
     assert_verifies(criterion, text, facts, answer, fragments)
 
 
+TWO_EXAMS = "Glicemia en ayunas 121 mg/dL. HbA1c 8,4 %. En control."
+
+
+@pytest.mark.parametrize(
+    ("criterion", "text", "facts", "quotes"),
+    [
+        case(
+            "two sentences, and the first is about something else",
+            Criterion.OTHER_STUDY,
+            "Sin insulina. No participa en otros estudios clínicos.",
+            {"other_study": found("none", "Sin insulina. No participa en otros estudios clínicos")},
+            ["No participa en otros estudios clínicos."],
+        ),
+        case(
+            "the end of another sentence",
+            Criterion.HBA1C,
+            TWO_EXAMS,
+            {"hba1c": found("8,4 %", "mg/dL. HbA1c 8,4 %")},
+            ["HbA1c 8,4 %."],
+        ),
+        case(
+            "the whole note",
+            Criterion.HBA1C,
+            TWO_EXAMS,
+            {"hba1c": found("8,4 %", TWO_EXAMS)},
+            ["HbA1c 8,4 %."],
+        ),
+        case(
+            "half a number",
+            Criterion.HBA1C,
+            TWO_EXAMS,
+            {"hba1c": found("8,4 %", "4 %")},
+            ["HbA1c 8,4 %."],
+        ),
+        case(
+            "half a type, and a month without its year",
+            Criterion.DIAGNOSIS,
+            "Diabetes tipo 2 diagnosticada en marzo de 2020. En control.",
+            {
+                "diabetes_type": found("type_2", "Diabetes tipo"),
+                "diagnosis_date": found("marzo de 2020", "marzo"),
+            },
+            ["Diabetes tipo 2 diagnosticada en marzo de 2020."],
+        ),
+        case(
+            "a denial, with the fact cut",
+            Criterion.RENAL,
+            "Sin insuficiencia renal grave. En control.",
+            {"renal": found("no_severe_failure", "Sin insuficiencia renal")},
+            ["Sin insuficiencia renal grave."],
+        ),
+        case(
+            "a doubt, with the whole note",
+            Criterion.INSULIN,
+            "Vive sola. Su madre usa insulina. En control.",
+            {"insulin": unclear("Vive sola. Su madre usa insulina. En control.")},
+            ["Su madre usa insulina."],
+        ),
+    ],
+)
+def test_r2_a_quote_is_the_sentence_if_the_fragment_cuts_the_fact_or_goes_beyond(
+    criterion, text, facts, quotes
+):
+    result = get_criterion(evaluate_answer(text, facts), criterion)
+    shown = [(quote.fragment, quote.full_sentence) for quote in result.quotes]
+    assert shown == [(quote, quote) for quote in quotes]
+
+
 def test_d55_ca5_a_use_is_kept_without_the_sentence_that_names_the_patient():
     text = "La paciente [NOMBRE] usa insulina NPH."
     evaluation = evaluate_answer(text, {"insulin": found("uses", "usa insulina NPH")})

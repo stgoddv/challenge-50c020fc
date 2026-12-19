@@ -21,7 +21,7 @@ Las partes del código, qué hace cada una y quién puede usar a quién. Los dia
 | Base | Tipos comunes | `domain` | Qué es cada cosa: nota, cita, evaluación, resultado |
 | | Estudio | `study` | Criterios, umbrales, tabla de nombres y textos en español |
 
-En el código van en inglés; en los documentos, con sus nombres en español. Se parte con unos 20 archivos en total, y se divide el que crezca.
+En el código van en inglés; en los documentos, con sus nombres en español. Hoy son 33 módulos, y se divide el que crezca.
 
 ## Con qué criterio se separó
 

@@ -8,7 +8,7 @@ Ninguna cambia los resultados ya medidos. Tras cada una se repite la corrida con
 
 | Orden | Mejora | Por qué en ese lugar |
 |---|---|---|
-| 1 | Publicar las reglas de trabajo con agentes, en un `AGENTS.md`. Por confirmar; mientras tanto, git lo ignora | Muestra cómo se trabajó, y no toca código |
+| 1 | Publicar las reglas de trabajo con agentes, en un `AGENTS.md` | Muestra cómo se trabajó, y no toca código |
 | 2 | API local sobre los mismos flujos | Muestra que la separación funciona |
 | 3 | Volver a revisar el aviso al guardarlo | Llama a una función que ya existe. Protege si alguien cambia la plantilla |
 | 4 | Lista cerrada de motivos al descartar un aviso | Permite aprender en qué se equivoca el sistema |

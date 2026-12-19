@@ -1,7 +1,9 @@
 """Checks the commands that alert the doctors and show a saved run. All the notes are invented."""
 
+import io
 import re
 import sqlite3
+import sys
 from contextlib import closing
 
 import pytest
@@ -17,6 +19,7 @@ from assistant_cases import (
     find,
 )
 from trial_screening.cli import main
+from trial_screening.storage import StorageError
 
 TO_REVIEW_TEXT = "Paciente de 47 años. Suspendió insulina."
 MODEL = InventedModel(
@@ -38,6 +41,10 @@ VIEWS = (
     ("show-patient", "--patient", "PAC-801"),
     ("list-missing",),
 )
+EVALUATE = ("evaluate", "--own-notes", "own.toml")
+ASSISTANT = ("--model", "ollama")
+KEYWORD_RULE = ("--evaluator", "keyword_rule")
+GENERATE = ("generate-alerts", "--run", "1")
 COMMANDS = (
     *VIEWS,
     ("generate-alerts",),
@@ -73,18 +80,118 @@ def run(tmp_path, monkeypatch, capsys):
 
 
 @pytest.fixture
-def evaluated(run, tmp_path):
-    """The run 1, of the assistant, and the run 2, of the keyword rule."""
+def notes(tmp_path):
+    """A file with a candidate, a discarded patient, one to review and a blocked note."""
     notes = "".join(write_note(number, *note) for number, note in enumerate(NOTES, start=1))
     (tmp_path / "own.toml").write_text(notes, encoding="utf-8")
-    for option in (("--model", "ollama"), ("--evaluator", "keyword_rule")):
-        assert run("evaluate", "--own-notes", "own.toml", *option)[0] == 0
+
+
+@pytest.fixture
+def evaluated(run, notes):
+    """The run 1, of the assistant, and the run 2, of the keyword rule."""
+    for option in (ASSISTANT, KEYWORD_RULE):
+        assert run(*EVALUATE, *option)[0] == 0
+
+
+def query(tmp_path, statement, *values):
+    """Runs a statement directly on the saved runs, and returns its rows."""
+    with closing(sqlite3.connect(tmp_path / "output" / "results.db")) as connection, connection:
+        return connection.execute(statement, values).fetchall()
+
+
+# Evaluating creates the alerts
+
+EVALUATED = (
+    "asistente: 3 notas evaluadas y 1 no procesada.\n  fila 4, CASO-004: possible_personal_data\n"
+)
+
+
+def fail_with(error):
+    """Returns a function that fails with an error, whatever it receives."""
+
+    def fail(*_):
+        raise error
+
+    return fail
+
+
+def test_d146_evaluating_with_the_assistant_creates_the_alerts(run, notes):
+    code, shown, error = run(*EVALUATE, *ASSISTANT)
+    assert (code, error) == (0, "")
+    assert shown.endswith(f"Corrida 1, {EVALUATED}Avisos guardados: 2.\n")
+    for doctor_id, patient_id in (("MED-01", "PAC-801"), ("MED-02", "PAC-803")):
+        shown = run("list-alerts", "--run", "1", "--doctor", doctor_id)[1]
+        assert f"{patient_id}. Estado: generado, DATE\n" in shown
+
+
+def test_d146_the_keyword_rule_creates_no_alerts(run, notes, tmp_path):
+    code, shown, error = run(*EVALUATE, *KEYWORD_RULE)
+    assert (code, error) == (0, "")
+    assert shown.startswith("Corrida 1, regla simple: ")
+    assert "Avisos" not in shown
+    assert query(tmp_path, "SELECT * FROM alerts") == []
+
+
+@pytest.mark.parametrize(
+    ("failure", "expected_code", "expected_error"),
+    [
+        pytest.param(
+            StorageError(),
+            1,
+            "Error: storage_error\n"
+            "La corrida 2 quedó guardada, pero sin avisos. "
+            "Se crean con: generate-alerts --run 2\n",
+            id="the database",
+        ),
+        pytest.param(KeyboardInterrupt(), 130, "Error: interrupted\n", id="ctrl+c"),
+        pytest.param(
+            RuntimeError(f"cannot use {PERSONAL_DATA}"),
+            1,
+            "Error: internal_error\n",
+            id="d69 an unexpected error",
+        ),
+    ],
+)
+def test_d146_if_the_alerts_fail_the_run_stays(
+    run, notes, monkeypatch, failure, expected_code, expected_error
+):
+    # With another run before, a fixed number in the advice would be noticed.
+    run(*EVALUATE, *KEYWORD_RULE)
+    with monkeypatch.context() as patch:
+        patch.setattr("trial_screening.cli.generate_alerts", fail_with(failure))
+        code, shown, error = run(*EVALUATE, *ASSISTANT)
+    assert (code, error) == (expected_code, expected_error)
+    assert shown.endswith(f"Corrida 2, {EVALUATED}")
+    generate = ("generate-alerts", "--run", "2")
+    assert run(*generate) == (0, "Corrida 2. Avisos nuevos: 2. Ya estaban: 0.\n", "")
+    assert run(*generate) == (0, "Corrida 2. Avisos nuevos: 0. Ya estaban: 2.\n", "")
+
+
+def test_in_a_single_file_the_run_goes_before_the_failure(run, notes, monkeypatch):
+    """The output waits in a buffer and the errors do not, so they would come out first."""
+    file = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(file, newline="\n"))
+    monkeypatch.setattr(sys, "stderr", io.TextIOWrapper(file, newline="\n", write_through=True))
+    monkeypatch.setattr("trial_screening.cli.generate_alerts", fail_with(StorageError()))
+    assert main((*EVALUATE, *ASSISTANT)) == 1
+    sys.stdout.flush()
+    assert f"Corrida 1, {EVALUATED}Error: storage_error\n" in file.getvalue().decode("utf-8")
+
+
+def test_d146_without_a_saved_run_no_alert_is_tried(run, notes, tmp_path, monkeypatch):
+    """Otherwise the message would say that the run was saved."""
+    (tmp_path / "output").write_text("not a folder", encoding="utf-8")
+    monkeypatch.setattr("trial_screening.cli.generate_alerts", fail_with(AssertionError()))
+    code, shown, error = run(*EVALUATE, *ASSISTANT)
+    assert (code, error) == (1, "Error: storage_error\n")
+    assert "Corrida" not in shown
+
+
+# From the run to the answer of the doctor
 
 
 def test_hu1_from_the_run_to_the_answer_of_the_doctor(run, evaluated):
-    generate = ("generate-alerts", "--run", "1")
-    assert run(*generate) == (0, "Corrida 1. Avisos nuevos: 2. Ya estaban: 0.\n", "")
-    assert run(*generate) == (0, "Corrida 1. Avisos nuevos: 0. Ya estaban: 2.\n", "")
+    assert run(*GENERATE) == (0, "Corrida 1. Avisos nuevos: 0. Ya estaban: 2.\n", "")
 
     mine = ("list-alerts", "--run", "1", "--doctor", "MED-01")
     code, text, error = run(*mine)
@@ -169,7 +276,6 @@ def test_a_patient_that_is_not_there_when_every_note_was_processed(run, tmp_path
     ],
 )
 def test_what_cannot_be_done_stops_with_a_code(run, evaluated, arguments, code):
-    run("generate-alerts", "--run", "1")
     assert run(*arguments) == (1, "", f"Error: {code}\n")
 
 
@@ -214,7 +320,6 @@ def test_invalid_arguments_stop_without_repeating_them(run, evaluated, capsys, a
 
 
 def test_showing_changes_nothing_of_what_is_saved(run, evaluated, tmp_path):
-    run("generate-alerts", "--run", "1")
     database = tmp_path / "output" / "results.db"
     before = database.read_bytes()
     for view in VIEWS:
@@ -223,7 +328,6 @@ def test_showing_changes_nothing_of_what_is_saved(run, evaluated, tmp_path):
 
 
 def test_r6_a_name_of_a_note_never_reaches_an_alert_nor_a_view(run, evaluated):
-    run("generate-alerts", "--run", "1")
     commands = [
         *(("list-alerts", "--doctor", doctor_id) for doctor_id in ("MED-01", "MED-02")),
         *(("show-patient", "--patient", patient_id) for patient_id, _, _ in NOTES),
@@ -266,9 +370,10 @@ def measure(run, tmp_path):
     return read_condition
 
 
-def test_ca6_a_run_is_measured_with_its_alerts(run, measure):
+def test_ca6_a_run_is_measured_with_its_alerts(run, measure, tmp_path):
+    query(tmp_path, "DELETE FROM alerts")
     assert measure("CA6") == "**No se cumple: CASO-001**"
-    run("generate-alerts", "--run", "1")
+    run(*GENERATE)
     assert measure("CA6") == "Se cumple, en 1 nota"
 
 
@@ -289,9 +394,7 @@ def test_ca6_a_run_is_measured_with_its_alerts(run, measure):
         ),
     ],
 )
-def test_a_fault_in_a_saved_alert_is_reported(run, measure, tmp_path, old, new, condition, state):
-    run("generate-alerts", "--run", "1")
+def test_a_fault_in_a_saved_alert_is_reported(measure, tmp_path, old, new, condition, state):
     assert measure(condition) != state
-    with closing(sqlite3.connect(tmp_path / "output" / "results.db")) as connection, connection:
-        connection.execute("UPDATE alerts SET body = replace(body, ?, ?)", (old, new))
+    query(tmp_path, "UPDATE alerts SET body = replace(body, ?, ?)", old, new)
     assert measure(condition) == state

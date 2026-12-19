@@ -282,12 +282,11 @@ Los asigna el código, no el modelo. Los usan el aviso, el detalle y «datos que
   - no contiene el texto de la nota ni datos personales. La revisión del paso 3 comprueba las citas antes de escribir (R6, CA3);
   - cada criterio `cumple` o `no_cumple` lleva su cita (R2). Se guarda la frase completa, salvo que traiga una marca, y el fragmento corto;
   - con lo guardado se puede mostrar el detalle del paciente y los datos que faltan (HU2, HU3), y, con la grabación, calcular el costo por nota (R8);
-  - al terminar se informa cuántas notas se evaluaron y cuáles no se procesaron, con su fila, su código y el motivo. No se muestran resultados de pacientes: se ven al [consultar](queries.md) y al
-    [medir](measurement.md).
+  - al terminar se informa cuántas notas se evaluaron y cuáles no se procesaron, con su fila, su código y el motivo. Si es del asistente, también cuántos avisos se guardaron. No se muestran resultados de
+    pacientes: se ven al [consultar](queries.md) y al [medir](measurement.md).
 - **Si la revisión bloquea una cita:** la nota queda «no procesada» por «posible dato personal» ([D48](minor-decisions.md#d48)).
 - **Si falla:** no queda nada de la corrida y se informa el error, sin texto de las notas. La grabación sí queda, y con ella se evalúa otra vez sin volver a preguntar ([D125](minor-decisions.md#d125)).
-- **Qué no hace:** no genera el aviso. Al medir no se deben generar avisos sin pedirlo, y la respuesta del médico puede llegar días después: es
-  [otro flujo](alerts.md).
+- **Qué no hace:** no crea los avisos. Es [otro flujo](alerts.md), y el comando lo llama después de guardar la corrida ([D146](minor-decisions.md#d146)).
 - **Origen:** R2, R6, R8, CA3, RF8, RF9, RF11.
 
 ## El flujo completo
@@ -297,7 +296,10 @@ Los asigna el código, no el modelo. Los usan el aviso, el detalle y «datos que
   defectuosa y lo busca en toda la salida.
 - **Conteo previo:** evaluar tiene una opción que termina en el paso 3, sin enviar ni guardar nada, y muestra solo cuatro conteos: notas leídas, filas apartadas, notas con algún dato oculto y notas bloqueadas. Se
   usa antes de medir ([plan, sección 7](evaluation-plan.md#7-cómo-se-mide)).
-- **Cómo termina el comando:** con 0 si llegó al final, aunque haya notas no procesadas ([D6](../decisions.md#d6)); con 1 si se detuvo por el archivo de notas, el modelo, la grabación, la base o un error interno; con 2 si los argumentos no son
-  válidos; con 130 si alguien lo corta, y entonces no queda nada de la corrida. Tampoco la grabación, si todavía estaba preguntando. Las notas no tienen un valor por defecto ([D18](minor-decisions.md#d18)). Lo demás sí: sin indicar nada se evalúa con el asistente, repitiendo la grabación publicada, así que un descuido no le pregunta a ningún
+- **Avance:** mientras se le pregunta a un modelo, al terminar cada nota se muestra una línea como «Nota 7 de 30», para que una corrida de varios minutos no parezca detenida. Cuenta también las que no se envían, así que siempre
+  llega al total; las filas apartadas al leer no entran en él. No dice qué nota es. Otros programas pueden leerla: tiene siempre esa forma y sale en el momento. Si cierran la salida, se sigue preguntando y queda la grabación, aunque el comando termina con error y sin corrida. Con una grabación o con la regla simple no se muestra.
+- **Cómo termina el comando:** con 0 si llegó al final, aunque haya notas no procesadas ([D6](../decisions.md#d6)); con 1 si se detuvo por el archivo de notas, el modelo, la grabación, la base o un error interno, y también si la corrida quedó guardada pero
+  fallaron sus avisos; con 2 si los argumentos no son válidos; con 130 si alguien lo corta. Si se corta antes de guardar la corrida, no queda nada de ella, ni la grabación si todavía estaba preguntando. Si es después, la
+  corrida queda, y de sus avisos, todos o ninguno ([D130](minor-decisions.md#d130)). Las notas no tienen un valor por defecto ([D18](minor-decisions.md#d18)). Lo demás sí: sin indicar nada se evalúa con el asistente, repitiendo la grabación publicada, así que un descuido no le pregunta a ningún
   modelo ([D140](minor-decisions.md#d140)). Si falta el modelo o la grabación no sirve, el error dice además qué hacer.
 - **El texto original** no se guarda ni aparece en errores o registros ([D46](minor-decisions.md#d46)).

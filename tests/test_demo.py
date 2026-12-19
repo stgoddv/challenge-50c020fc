@@ -68,7 +68,6 @@ def test_the_demo_shows_every_step_and_can_be_repeated(project, recording):
         assert (code, errors) == (0, "")
         assert re.findall(r"^\$ trial-screening (\S+)", output, re.MULTILINE) == [
             "evaluate",
-            "generate-alerts",
             "list-alerts",
             "show-patient",
             "measure",
@@ -111,7 +110,7 @@ def test_a_recording_of_other_instructions_stops_the_demo(project, recording):
     recording.write_text(content.replace(ollama.compute_fingerprint(), "5b1f"), encoding="utf-8")
     code, output, errors = run_python(project / "demo.py")
     assert code == 1
-    assert "generate-alerts" not in output
+    assert "list-alerts" not in output
     assert errors.startswith("Error: outdated_recording\n")
     assert errors.endswith("evaluate --notes unlabeled --model ollama\n")
     assert "Traceback" not in errors

@@ -42,6 +42,8 @@ from trial_screening.privacy.text import Marker
 from trial_screening.storage import save_run
 
 type FactFinder = Callable[[AuthorizedText, Sex], NoteFacts]
+# Receives how many notes are done, and how many there are.
+type ReportProgress = Callable[[int, int], None]
 
 
 @dataclass(frozen=True)
@@ -55,17 +57,25 @@ class PrivacyCount:
 
 
 def record_answers(
-    batch: NoteBatch, ask: AskModel, model: str, fingerprint: str, folder: Path
+    batch: NoteBatch,
+    ask: AskModel,
+    model: str,
+    fingerprint: str,
+    folder: Path,
+    report_progress: ReportProgress | None = None,
 ) -> Path:
     """Asks the model about every note, and returns the new file with what was sent and answered."""
     exchanges = []
-    for note in batch.notes:
+    for position, note in enumerate(batch.notes, start=1):
         try:
             text = AuthorizedText(redact(note.text))
         except Exception:
             # It fails again when it is evaluated, and there the reason is kept.
-            continue
-        exchanges.append(ask_with_retries(ask, note.note_id, text))
+            pass
+        else:
+            exchanges.append(ask_with_retries(ask, note.note_id, text))
+        if report_progress:
+            report_progress(position, len(batch.notes))
     path = folder / f"{datetime.now(UTC):%Y%m%d-%H%M%S}.json"
     save_recording(path, Recording(model, fingerprint, tuple(exchanges)))
     return path

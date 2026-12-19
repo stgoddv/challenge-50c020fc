@@ -1,5 +1,6 @@
 """Checks what the command accepts, what it prints and how it ends. All the notes are invented."""
 
+import io
 import json
 import socket
 import sqlite3
@@ -245,10 +246,13 @@ def test_the_assistant_asks_records_and_evaluates(project, capsys, replace_model
     [recording] = find_recordings(project)
     assert capsys.readouterr().out == (
         "Preguntando al modelo. La primera respuesta puede tardar minutos.\n"
+        "Nota 1 de 2\n"
+        "Nota 2 de 2\n"
         f"Grabación: data/recorded/{recording.name}\n"
         "Corrida 1, asistente: 1 nota evaluada y 2 no procesadas.\n"
         "  fila 4: malformed_row\n"
         "  fila 2, NOTA-102: possible_personal_data\n"
+        "Avisos guardados: 0.\n"
     )
     assert f"data/recorded/{recording.name}" in dump(project)
 
@@ -260,9 +264,60 @@ def test_asking_claude_says_that_the_text_goes_out(project, capsys, replace_mode
     assert capsys.readouterr().out == (
         "Preguntando a Claude. El texto de las notas, ya sin los datos personales que se ocultan, "
         "sale de este equipo hacia un servicio externo. Tarda entre 4 y 10 segundos por nota.\n"
+        "Nota 1 de 1\n"
         f"Grabación: data/recorded/{recording.name}\n"
         "Corrida 1, asistente: 1 nota evaluada y 0 no procesadas.\n"
+        "Avisos guardados: 1.\n"
     )
+
+
+def test_the_progress_is_written_as_soon_as_each_note_ends(project, monkeypatch, replace_model):
+    """Another program reads it while the model is asked, so it cannot wait in the buffer."""
+    other = OWN_NOTE.replace("001", "002").replace("801", "802")
+    (project / "own.toml").write_text(OWN_NOTE + other, encoding="utf-8")
+    output = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(output))
+    answer = InventedModel({"insulina": answer_with()})
+    progress_when_asked = []
+
+    def ask(text):
+        lines = output.getvalue().decode("utf-8").splitlines()
+        progress_when_asked.append([line for line in lines if line.startswith("Nota ")])
+        return answer(text)
+
+    replace_model(ask)
+    assert main(ASK_ABOUT_OWN) == 0
+    assert progress_when_asked == [[], ["Nota 1 de 2"]]
+
+
+def test_the_answers_are_kept_if_the_output_is_closed_while_asking(
+    project, capsys, monkeypatch, replace_model
+):
+    """The recording is written at the end, so stopping halfway would lose every answer."""
+
+    class ClosedOutput(io.StringIO):
+        def reconfigure(self, **_):
+            pass
+
+        def flush(self):
+            raise BrokenPipeError
+
+    other = OWN_NOTE.replace("001", "002").replace("801", "802")
+    (project / "own.toml").write_text(OWN_NOTE + other, encoding="utf-8")
+    answer = InventedModel({"insulina": answer_with()})
+
+    def ask(text):
+        patch.setattr(sys, "stdout", ClosedOutput())
+        return answer(text)
+
+    replace_model(ask)
+    with monkeypatch.context() as patch:
+        assert main(ASK_ABOUT_OWN) == 1
+    assert len(answer.received) == 2
+    [recording] = find_recordings(project)
+    capsys.readouterr()
+    assert main([*REPEAT_OWN, "--recording", str(recording)]) == 0
+    assert "2 notas evaluadas y 0 no procesadas" in capsys.readouterr().out
 
 
 def test_claude_is_told_that_the_text_goes_out_before_the_first_question(
@@ -288,7 +343,9 @@ def test_a_recorded_run_is_repeated_without_the_model(
     capsys.readouterr()
     forbid_models(monkeypatch)
     assert main([*REPEAT_OWN, "--recording", str(recording)]) == 0
-    assert capsys.readouterr().out == "Corrida 2, asistente: 1 nota evaluada y 0 no procesadas.\n"
+    assert capsys.readouterr().out == (
+        "Corrida 2, asistente: 1 nota evaluada y 0 no procesadas.\nAvisos guardados: 1.\n"
+    )
     assert find_recordings(project) == [recording]
 
 
@@ -310,7 +367,9 @@ def test_without_choosing_a_model_the_published_recording_is_used(
     capsys.readouterr()
     forbid_models(monkeypatch)
     assert main([*REPEAT_OWN, *arguments]) == 0
-    assert capsys.readouterr().out == "Corrida 2, asistente: 1 nota evaluada y 0 no procesadas.\n"
+    assert capsys.readouterr().out == (
+        "Corrida 2, asistente: 1 nota evaluada y 0 no procesadas.\nAvisos guardados: 1.\n"
+    )
     assert "data/recorded/ollama.json" in dump(project)
 
 
@@ -358,6 +417,7 @@ def test_an_answer_that_cannot_be_written_fails_only_in_its_note(project, capsys
     assert capsys.readouterr().out.endswith(
         "Corrida 1, asistente: 1 nota evaluada y 1 no procesada.\n"
         "  fila 1, CASO-001: invalid_model_answer\n"
+        "Avisos guardados: 1.\n"
     )
 
 

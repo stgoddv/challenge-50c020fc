@@ -102,6 +102,19 @@ def test_r6_only_hidden_texts_are_sent_and_recorded(record):
     assert BLOCKED_TEXT not in recorded
 
 
+def test_the_progress_counts_every_note_also_the_ones_that_are_not_sent(tmp_path):
+    progress = []
+    record_answers(
+        BATCH,
+        InventedModel(),
+        MODEL_NAME,
+        ollama.compute_fingerprint(),
+        tmp_path,
+        lambda position, total: progress.append((position, total)),
+    )
+    assert progress == [(1, 4), (2, 4), (3, 4), (4, 4)]
+
+
 def test_the_recording_is_named_with_its_time(record):
     path = record(batch_of(CANDIDATE_TEXT), InventedModel())
     assert re.fullmatch(r"\d{8}-\d{6}\.json", path.name)

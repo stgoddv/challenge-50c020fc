@@ -2,7 +2,7 @@
 
 Cómo funciona el asistente, en pocas páginas. Cada sección enlaza al documento con el detalle.
 
-**Estado:** diseño aprobado. Están programadas las reglas que evalúan los criterios y deciden. No hay mediciones.
+**Estado:** diseño aprobado. Está programado el recorrido completo con la regla simple: leer, ocultar, obtener los datos, evaluar, decidir y guardar. Faltan la medición, el modelo con su verificación, los avisos y las consultas.
 
 ## La idea
 
@@ -102,7 +102,7 @@ verdad: cómo se obtienen los datos y el cliente del modelo ([D11](decisions.md#
 
 ## Qué se guarda
 
-Una base SQLite con 7 tablas: corridas, evaluaciones, criterios, citas, notas no procesadas, avisos y respuestas. El texto de la nota no se copia
+Una base SQLite con 7 tablas: corridas, evaluaciones, criterios, citas, notas no procesadas, avisos y respuestas. Las dos últimas se crean al programar los avisos. El texto de la nota no se copia
 ([D9](decisions.md#d9)). Los campos y las relaciones están en [data-model.md](design/data-model.md).
 
 ## Privacidad
@@ -129,7 +129,7 @@ acceso, así que quién pregunta se declara y se da por cierto.
 | El modelo no responde, o responde con un formato inválido | Hasta dos reintentos ([D40](design/minor-decisions.md#d40)). Si persiste, «no procesada» |
 | El modelo entrega un dato que la nota no respalda | El criterio queda sin información, y el paciente, en «revisar», salvo que otro criterio lo descarte |
 | Un aviso no se puede generar | No se guarda a medias, y los demás siguen |
-| La corrida se corta | Queda sin fecha de término: no genera avisos ni se mide |
+| La corrida se corta | No queda nada de ella, y se corre otra vez ([D122](design/minor-decisions.md#d122)) |
 
 ## Límites conocidos
 

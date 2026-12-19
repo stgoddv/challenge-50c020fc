@@ -1,0 +1,559 @@
+"""Checks what the database keeps, what it rejects and how it fails. All the data is invented."""
+
+import re
+import sqlite3
+import traceback
+from contextlib import closing
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta, timezone
+
+import pytest
+
+from trial_screening.domain import (
+    Criterion,
+    CriterionEvaluation,
+    Evaluation,
+    Evaluator,
+    MissingPart,
+    NotApplicableReason,
+    NoteEvaluation,
+    Outcome,
+    Quote,
+    Run,
+    UnknownReason,
+    UnprocessedNote,
+    UnprocessedReason,
+    Value,
+)
+from trial_screening.storage import StorageError, load_run, save_run
+
+PERSONAL_DATA = "Rosa Soto"
+
+
+def quote(fragment):
+    """The quote of a fragment whose sentence has nothing to hide."""
+    return Quote(fragment, f"{fragment}.")
+
+
+def answer(criterion, value, *quotes):
+    return CriterionEvaluation(criterion, value, quotes)
+
+
+def unknown(criterion, reason, *quotes, part=None):
+    return CriterionEvaluation(criterion, Value.UNKNOWN, quotes, reason, part)
+
+
+def not_applicable(reason):
+    return CriterionEvaluation(
+        Criterion.PREGNANCY, Value.NOT_APPLICABLE, not_applicable_reason=reason
+    )
+
+
+DISCARDED = Evaluation(
+    criteria=(
+        answer(Criterion.AGE, Value.MET, quote("Señor de 58 años")),
+        answer(Criterion.DIAGNOSIS, Value.MET, quote("diabetes tipo 2 diagnosticada en 2015")),
+        unknown(
+            Criterion.HBA1C,
+            UnknownReason.DOUBTFUL,
+            quote("HbA1c 11,2 % en marzo"),
+            quote("HbA1c 8,9 % en noviembre"),
+        ),
+        not_applicable(NotApplicableReason.MALE),
+        unknown(Criterion.RENAL, UnknownReason.MISSING),
+        answer(Criterion.INSULIN, Value.MET, Quote("usa insulina", None)),
+        unknown(
+            Criterion.OTHER_STUDY,
+            UnknownReason.INCOMPLETE,
+            quote("Participó en un estudio que terminó en junio de 2026"),
+            part=MissingPart.EXACT_DATE,
+        ),
+    ),
+    outcome=Outcome.NOT_CANDIDATE,
+    icd10_code="E11",
+)
+TO_REVIEW = Evaluation(
+    criteria=(
+        answer(Criterion.AGE, Value.MET, quote("Mujer de 61 años")),
+        unknown(
+            Criterion.DIAGNOSIS,
+            UnknownReason.INCOMPLETE,
+            quote("diabetes desde 2018"),
+            part=MissingPart.DIABETES_TYPE,
+        ),
+        unknown(Criterion.HBA1C, UnknownReason.UNVERIFIED),
+        not_applicable(NotApplicableReason.OVER_AGE_LIMIT),
+        answer(Criterion.RENAL, Value.NOT_MET, quote("VFG estimada 72 mL/min")),
+        answer(Criterion.INSULIN, Value.NOT_MET, quote("No usa insulina")),
+        unknown(
+            Criterion.OTHER_STUDY,
+            UnknownReason.INCOMPLETE,
+            quote("Participó en un estudio"),
+            part=MissingPart.STUDY_DATE,
+        ),
+    ),
+    outcome=Outcome.REVIEW,
+    icd10_code=None,
+)
+RUN = Run(
+    evaluator=Evaluator.KEYWORD_RULE,
+    source_file="data/niñez/notas.csv",
+    started_at=datetime(2026, 12, 19, 15, 30, 12, 345678, tzinfo=UTC),
+    version="3f7a",
+    evaluations=(
+        NoteEvaluation("NOTA-202", "PAC-811", "MED-41", DISCARDED),
+        NoteEvaluation("NOTA-201", "PAC-812", "MED-42", TO_REVIEW),
+    ),
+    unprocessed=(
+        UnprocessedNote(9, None, UnprocessedReason.MALFORMED_ROW),
+        UnprocessedNote(4, "NOTA-204", UnprocessedReason.POSSIBLE_PERSONAL_DATA),
+        UnprocessedNote(5, "NOTA-205", UnprocessedReason.INTERNAL_ERROR),
+    ),
+)
+
+
+@pytest.fixture
+def database(tmp_path):
+    """The path of a database that does not exist yet, in a folder that does not either."""
+    return tmp_path / "output" / "results.db"
+
+
+def execute(database, statement):
+    """Runs one statement on the file, as someone outside the program would."""
+    with closing(sqlite3.connect(database)) as connection, connection:
+        return connection.execute(statement).fetchall()
+
+
+def run_with(evaluation):
+    """A run whose only note has this evaluation."""
+    return replace(RUN, evaluations=(NoteEvaluation("NOTA-203", "PAC-813", "MED-43", evaluation),))
+
+
+def run_with_criterion(changed):
+    """A run whose only note has this answer for one criterion."""
+    criteria = tuple(
+        changed if each.criterion is changed.criterion else each for each in TO_REVIEW.criteria
+    )
+    return run_with(replace(TO_REVIEW, criteria=criteria))
+
+
+def test_a_run_is_read_exactly_as_it_was_saved(database):
+    assert load_run(database, save_run(database, RUN)) == RUN
+
+
+def test_each_code_returns_in_its_own_field(database):
+    first = load_run(database, save_run(database, RUN)).evaluations[0]
+
+    assert (first.note_id, first.patient_id, first.doctor_id) == ("NOTA-202", "PAC-811", "MED-41")
+
+
+def test_the_start_is_saved_in_utc(database):
+    started_at = datetime(2026, 12, 19, 22, 0, tzinfo=timezone(timedelta(hours=-3)))
+
+    save_run(database, replace(RUN, started_at=started_at))
+
+    assert execute(database, "SELECT started_at FROM runs") == [("2026-12-20T01:00:00+00:00",)]
+
+
+def test_a_run_does_not_change_the_previous_ones(database):
+    other = replace(RUN, version="9b1c", evaluations=RUN.evaluations[:1], unprocessed=())
+
+    first_id, second_id = save_run(database, RUN), save_run(database, other)
+
+    assert first_id != second_id
+    assert load_run(database, first_id) == RUN
+    assert load_run(database, second_id) == other
+
+
+def test_a_run_without_notes_is_saved(database):
+    empty = replace(RUN, evaluations=(), unprocessed=())
+
+    assert load_run(database, save_run(database, empty)) == empty
+
+
+def unknown_by(reason):
+    """An unknown diagnosis with this reason, and what the reason has to bring."""
+    has_phrase = reason in (UnknownReason.INCOMPLETE, UnknownReason.DOUBTFUL)
+    part = MissingPart.DIAGNOSIS_DATE if reason is UnknownReason.INCOMPLETE else None
+    phrases = (quote("diabetes tipo 2"),) if has_phrase else ()
+    return unknown(Criterion.DIAGNOSIS, reason, *phrases, part=part)
+
+
+def incomplete_by(part):
+    """An incomplete diagnosis that needs this part."""
+    return unknown(Criterion.DIAGNOSIS, UnknownReason.INCOMPLETE, quote("diabetes"), part=part)
+
+
+ANSWER_BY_VALUE = {
+    Value.MET: answer(Criterion.PREGNANCY, Value.MET, quote("Cursa embarazo")),
+    Value.NOT_MET: answer(Criterion.PREGNANCY, Value.NOT_MET, quote("Sin embarazo")),
+    Value.UNKNOWN: unknown(Criterion.PREGNANCY, UnknownReason.MISSING),
+    Value.NOT_APPLICABLE: not_applicable(NotApplicableReason.MALE),
+}
+
+RUN_WITH_EACH_VALUE = [
+    *((each, replace(RUN, evaluator=each)) for each in Evaluator),
+    *((each, run_with(replace(TO_REVIEW, outcome=each))) for each in Outcome),
+    *((each, run_with_criterion(ANSWER_BY_VALUE[each])) for each in Value),
+    *((each, run_with_criterion(unknown_by(each))) for each in UnknownReason),
+    *((each, run_with_criterion(incomplete_by(each))) for each in MissingPart),
+    *((each, run_with_criterion(not_applicable(each))) for each in NotApplicableReason),
+    *(
+        (each, replace(RUN, unprocessed=(UnprocessedNote(7, "NOTA-207", each),)))
+        for each in UnprocessedReason
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    "run",
+    [
+        pytest.param(run, id=f"{type(value).__name__}.{value.name}")
+        for value, run in RUN_WITH_EACH_VALUE
+    ],
+)
+def test_the_database_accepts_every_value_of_the_code(database, run):
+    """The lists are written twice, in the code and in the tables, and have to agree."""
+    assert load_run(database, save_run(database, run)) == run
+
+
+# Rows that the database accepts. Each rejected case changes only what it tests.
+VALID_ROWS = {
+    "runs": {
+        "evaluator": "keyword_rule",
+        "source_file": "notas.csv",
+        "started_at": "2026-12-19T15:30:12+00:00",
+        "version": "3f7a",
+    },
+    "evaluations": {
+        "run_id": 1,
+        "note_id": "NOTA-298",
+        "patient_id": "PAC-897",
+        "doctor_id": "MED-76",
+        "outcome": "candidate",
+        "icd10_code": "E11",
+    },
+    "criterion_evaluations": {
+        "evaluation_id": 100,
+        "criterion": "pregnancy",
+        "value": "met",
+        "unknown_reason": None,
+        "missing_part": None,
+        "not_applicable_reason": None,
+    },
+    "quotes": {
+        "criterion_evaluation_id": 1,
+        "fragment": "No usa insulina",
+        "full_sentence": None,
+    },
+    "unprocessed_notes": {
+        "run_id": 1,
+        "row_number": 12,
+        "note_id": "NOTA-212",
+        "reason": "malformed_row",
+    },
+}
+
+
+@pytest.fixture
+def connection(database):
+    """A connection to a database with a saved run, and an evaluation still without criteria."""
+    save_run(database, RUN)
+    with closing(sqlite3.connect(database)) as connection:
+        connection.execute("PRAGMA foreign_keys = ON")
+        insert(connection, "evaluations", id=100, note_id="NOTA-299", patient_id="PAC-898")
+        yield connection
+
+
+def insert(connection, table, **changes):
+    """Inserts the valid row of a table with some of its columns changed."""
+    row = VALID_ROWS[table] | changes
+    marks = ", ".join("?" * len(row))
+    connection.execute(
+        f"INSERT INTO {table} ({', '.join(row)}) VALUES ({marks})", tuple(row.values())
+    )
+
+
+@pytest.mark.parametrize("table", VALID_ROWS)
+def test_the_valid_rows_are_accepted(connection, table):
+    """Without this, a case below could be rejected for another reason."""
+    insert(connection, table)
+
+
+@pytest.mark.parametrize(
+    ("table", "changes", "constraint"),
+    [
+        pytest.param("runs", {"evaluator": "other"}, "evaluator IN", id="evaluator"),
+        pytest.param("runs", {"source_file": ""}, "source_file <> ''", id="empty source file"),
+        pytest.param("runs", {"version": ""}, "version <> ''", id="empty version"),
+        pytest.param("evaluations", {"run_id": 999}, "FOREIGN KEY", id="evaluation of no run"),
+        pytest.param(
+            "evaluations",
+            {"note_id": "NOTA-201"},
+            "UNIQUE constraint failed: evaluations.run_id, evaluations.note_id",
+            id="repeated note",
+        ),
+        pytest.param(
+            "evaluations",
+            {"patient_id": "PAC-811"},
+            "UNIQUE constraint failed: evaluations.run_id, evaluations.patient_id",
+            id="repeated patient",
+        ),
+        pytest.param("evaluations", {"outcome": "candidato"}, "outcome IN", id="outcome"),
+        pytest.param(
+            "evaluations", {"icd10_code": "E10"}, "icd10_code = 'E11'", id="other disease code"
+        ),
+        pytest.param(
+            "criterion_evaluations",
+            {"evaluation_id": 999},
+            "FOREIGN KEY",
+            id="criterion of no evaluation",
+        ),
+        pytest.param(
+            "criterion_evaluations",
+            {"evaluation_id": 1},
+            "UNIQUE constraint failed: criterion_evaluations.evaluation_id",
+            id="repeated criterion",
+        ),
+        pytest.param(
+            "criterion_evaluations", {"criterion": "edad"}, "criterion IN", id="criterion"
+        ),
+        pytest.param("criterion_evaluations", {"value": "cumple"}, "value IN", id="value"),
+        pytest.param(
+            "criterion_evaluations",
+            {"value": "unknown", "unknown_reason": "other"},
+            "unknown_reason IN",
+            id="unknown reason",
+        ),
+        pytest.param(
+            "criterion_evaluations",
+            {"value": "unknown", "unknown_reason": "incomplete", "missing_part": "other"},
+            "missing_part IN",
+            id="missing part",
+        ),
+        pytest.param(
+            "criterion_evaluations",
+            {"value": "not_applicable", "not_applicable_reason": "other"},
+            "not_applicable_reason IN",
+            id="reason not to apply",
+        ),
+        pytest.param(
+            "criterion_evaluations",
+            {"value": "unknown"},
+            "(value = 'unknown') = ",
+            id="unknown without its reason",
+        ),
+        pytest.param(
+            "criterion_evaluations",
+            {"unknown_reason": "missing"},
+            "(value = 'unknown') = ",
+            id="answer with an unknown reason",
+        ),
+        pytest.param(
+            "criterion_evaluations",
+            {"value": "unknown", "unknown_reason": "incomplete"},
+            "(unknown_reason IS 'incomplete') = ",
+            id="incomplete without its part",
+        ),
+        pytest.param(
+            "criterion_evaluations",
+            {"value": "unknown", "unknown_reason": "doubtful", "missing_part": "exact_date"},
+            "(unknown_reason IS 'incomplete') = ",
+            id="doubt with a missing part",
+        ),
+        pytest.param(
+            "criterion_evaluations",
+            {"missing_part": "exact_date"},
+            "(unknown_reason IS 'incomplete') = ",
+            id="answer with a missing part",
+        ),
+        pytest.param(
+            "criterion_evaluations",
+            {"value": "not_applicable"},
+            "(value = 'not_applicable') = ",
+            id="not applicable without its reason",
+        ),
+        pytest.param(
+            "criterion_evaluations",
+            {"not_applicable_reason": "male"},
+            "(value = 'not_applicable') = ",
+            id="answer with a reason not to apply",
+        ),
+        pytest.param(
+            "criterion_evaluations",
+            {"criterion": "age", "value": "not_applicable", "not_applicable_reason": "male"},
+            "value <> 'not_applicable' OR",
+            id="only pregnancy can be not applicable",
+        ),
+        pytest.param(
+            "quotes", {"criterion_evaluation_id": 999}, "FOREIGN KEY", id="quote of no criterion"
+        ),
+        pytest.param("quotes", {"fragment": "  "}, "trim(fragment)", id="blank fragment"),
+        pytest.param("quotes", {"full_sentence": ""}, "trim(full_sentence)", id="empty sentence"),
+        pytest.param(
+            "unprocessed_notes", {"run_id": 999}, "FOREIGN KEY", id="unprocessed note of no run"
+        ),
+        pytest.param("unprocessed_notes", {"row_number": 0}, "row_number >= 1", id="row zero"),
+        pytest.param("unprocessed_notes", {"reason": "other"}, "reason IN", id="reason"),
+        pytest.param(
+            "unprocessed_notes",
+            {"row_number": 4},
+            "UNIQUE constraint failed: unprocessed_notes.run_id, unprocessed_notes.row_number",
+            id="repeated row",
+        ),
+        pytest.param(
+            "unprocessed_notes",
+            {"note_id": "NOTA-204"},
+            "UNIQUE constraint failed: unprocessed_notes.run_id, unprocessed_notes.note_id",
+            id="repeated unprocessed note",
+        ),
+        pytest.param(
+            "unprocessed_notes", {"row_number": "four"}, "cannot store TEXT", id="text as a number"
+        ),
+    ],
+)
+def test_the_database_rejects_what_no_reader_could_rely_on(connection, table, changes, constraint):
+    with pytest.raises(sqlite3.IntegrityError, match=re.escape(constraint)):
+        insert(connection, table, **changes)
+
+
+@pytest.mark.parametrize(
+    ("table", "column"),
+    [
+        ("runs", "evaluator"),
+        ("runs", "source_file"),
+        ("runs", "started_at"),
+        ("runs", "version"),
+        ("evaluations", "run_id"),
+        ("evaluations", "note_id"),
+        ("evaluations", "patient_id"),
+        ("evaluations", "doctor_id"),
+        ("evaluations", "outcome"),
+        ("criterion_evaluations", "evaluation_id"),
+        ("criterion_evaluations", "criterion"),
+        ("criterion_evaluations", "value"),
+        ("quotes", "criterion_evaluation_id"),
+        ("quotes", "fragment"),
+        ("unprocessed_notes", "run_id"),
+        ("unprocessed_notes", "row_number"),
+        ("unprocessed_notes", "reason"),
+    ],
+)
+def test_a_required_column_cannot_be_empty(connection, table, column):
+    with pytest.raises(sqlite3.IntegrityError, match=f"NOT NULL constraint failed: .*{column}"):
+        insert(connection, table, **{column: None})
+
+
+def test_if_the_last_note_fails_nothing_of_the_run_is_saved(database):
+    repeated_patient = replace(RUN.evaluations[0], note_id="NOTA-203")
+    failing = replace(RUN, evaluations=(*RUN.evaluations, repeated_patient))
+
+    with pytest.raises(StorageError):
+        save_run(database, failing)
+
+    for table in VALID_ROWS:
+        assert execute(database, f"SELECT * FROM {table}") == []
+
+
+def test_a_failed_run_leaves_the_previous_one_untouched(database):
+    run_id = save_run(database, RUN)
+
+    with pytest.raises(StorageError):
+        save_run(database, replace(RUN, unprocessed=RUN.unprocessed * 2))
+
+    assert load_run(database, run_id) == RUN
+
+
+def test_the_relations_between_tables_are_checked_when_saving(database):
+    """SQLite ignores them unless each connection asks for it."""
+    save_run(database, RUN)
+    execute(
+        database,
+        "CREATE TRIGGER lose_the_run AFTER INSERT ON evaluations"
+        " BEGIN UPDATE evaluations SET run_id = 999 WHERE id = NEW.id; END",
+    )
+
+    with pytest.raises(StorageError):
+        save_run(database, RUN)
+
+
+def test_a_run_that_does_not_exist_is_none(database):
+    run_id = save_run(database, RUN)
+
+    assert load_run(database, run_id + 1) is None
+
+
+def test_reading_does_not_create_the_database(database):
+    database.parent.mkdir()
+
+    with pytest.raises(StorageError):
+        load_run(database, 1)
+
+    assert not database.exists()
+
+
+def assert_hides_the_detail(error):
+    """Checks that nothing printed about the error tells more than its fixed code."""
+    assert str(error) == "storage_error"
+    printed = "".join(traceback.format_exception(error))
+    assert PERSONAL_DATA not in printed
+    assert "sqlite3." not in printed
+
+
+def test_d69_a_database_that_cannot_be_opened_does_not_show_its_path(tmp_path):
+    folder = tmp_path / PERSONAL_DATA
+    folder.mkdir()
+
+    for use in (lambda: save_run(folder, RUN), lambda: load_run(folder, 1)):
+        with pytest.raises(StorageError) as raised:
+            use()
+        assert_hides_the_detail(raised.value)
+
+
+def test_d69_a_folder_that_cannot_be_created_does_not_show_its_path(tmp_path):
+    file = tmp_path / PERSONAL_DATA
+    file.touch()
+
+    with pytest.raises(StorageError) as raised:
+        save_run(file / "results.db", RUN)
+
+    assert_hides_the_detail(raised.value)
+
+
+def test_d69_a_file_that_is_not_a_database_does_not_show_its_content(database):
+    database.parent.mkdir()
+    database.write_text(f"{PERSONAL_DATA}\n" * 100, encoding="utf-8")
+
+    for use in (lambda: save_run(database, RUN), lambda: load_run(database, 1)):
+        with pytest.raises(StorageError) as raised:
+            use()
+        assert_hides_the_detail(raised.value)
+
+
+@pytest.mark.parametrize(
+    "damage",
+    [
+        pytest.param(f"UPDATE runs SET started_at = '{PERSONAL_DATA}'", id="invalid date"),
+        pytest.param("DELETE FROM criterion_evaluations WHERE id = 7", id="six criteria"),
+        pytest.param("DELETE FROM quotes WHERE id = 1", id="answer without its quote"),
+        pytest.param("DROP TABLE quotes", id="missing table"),
+    ],
+)
+def test_d69_a_damaged_run_is_an_error_and_not_a_result(database, damage):
+    run_id = save_run(database, RUN)
+    execute(database, damage)
+
+    with pytest.raises(StorageError) as raised:
+        load_run(database, run_id)
+
+    assert_hides_the_detail(raised.value)
+
+
+def test_the_file_is_free_after_each_use(database):
+    """Windows does not let anyone move a file that a connection still holds."""
+    run_id = save_run(database, RUN)
+    load_run(database, run_id)
+    with pytest.raises(StorageError):
+        save_run(database, replace(RUN, version=""))
+
+    database.rename(database.with_name("moved.db"))

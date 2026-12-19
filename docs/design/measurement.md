@@ -42,7 +42,7 @@ medir la corrida 7   → compara y reporta
   - una nota «no procesada» cuenta como error y se informa aparte;
   - es el único lugar que lee las **respuestas** oficiales. Evaluar puede leer solo los códigos de nota, para elegir cuáles procesar;
   - sirve igual para las notas oficiales y para las propias, cambiando las respuestas esperadas.
-- **Si falla:** si una corrida no existe o quedó a medias, se detiene y dice por qué.
+- **Si falla:** si una corrida no existe, se detiene y dice por qué.
 - **Qué no hace:** no corrige respuestas oficiales ni completa resultados.
 - **Origen:** R8, HU5 y el plan de evaluación.
 
@@ -106,9 +106,38 @@ En todas las notas de la corrida, contra el archivo del que salieron ([D91](mino
 R8 pide comparar con «una regla simple de palabras clave». Es **una opción del comando de evaluar:** hace el mismo recorrido que el asistente y reemplaza solo los pasos 4 (extraer) y 5
 (verificar). No reemplaza el cierre del paso 5: sus citas también se comprueban en la nota ([D17](../decisions.md#d17)).
 
-- **Cómo obtiene los datos:** una lista corta de nombres por criterio, el primer número o fecha que los sigue, y negaciones directas («no», «sin», «niega»). Para la edad, el primer número antes de «años». Para
-  la insulina, si hay una lista de «Medicamentos:» y ninguna palabra de insulina, cuenta como que no la usa. **No usa** la tabla de nombres ni las
-  reglas de la [verificación](verification.md). Sí comparte con el asistente el código que interpreta números y fechas ([D98](minor-decisions.md#d98)).
+- **Cómo obtiene los datos:** busca unas pocas palabras por criterio, sin mirar mayúsculas ni tildes, y lee lo demás en el mismo tramo: sin una coma, un punto, un punto y coma ni un salto de línea entre ambos.
+
+  | Criterio | Palabras | Qué lee en el tramo |
+  |---|---|---|
+  | `edad` | «años» | El número más cercano antes, solo la primera vez que la nota dice «años»: después suele ser una duración |
+  | `diagnostico` | «diabetes» | «tipo 1» o «tipo 2» después. La primera fecha después y, si no hay, la más cercana antes («En 2014 se diagnosticó diabetes») |
+  | `hba1c` | «HbA1c», «hemoglobina glicosilada» | El primer número después |
+  | `embarazo` | «embarazo» | Si está negado |
+  | `renal` | «VFG», «velocidad de filtración glomerular» | El primer número después |
+  | `renal` | «insuficiencia renal grave» | Si está negada |
+  | `insulina` | «insulina» | Si está negada. Si la nota no trae la palabra y sí una lista de «Medicamentos:», no la usa |
+  | `otro_estudio` | «participa» o «participó», con «estudio» o «estudios» después | Si está negado. Si no, «participa» es hoy, y «participó» lleva la fecha, leída como la del diagnóstico |
+
+- **Qué niega:** «no», «sin» o «niega» antes de la palabra, o «negativo» o «negativa» después.
+- **Varias menciones:** entrega todas las que traen el dato, y si llevan a valores distintos el criterio queda dudoso (R5). Una «diabetes» sin tipo ni fecha no cuenta si otra mención trae alguno de los dos; una con solo el tipo sí cuenta, y contra otra con fecha queda dudoso.
+- **Qué comparte:** con el asistente, el código que interpreta números y fechas ([D98](minor-decisions.md#d98)). **No usa** la tabla de nombres ni las reglas de la [verificación](verification.md): su corte en tramos se
+  parece, pero es propio.
+- **En qué falla, y se deja así.** Ninguna de las 30 notas sin etiqueta trae estas frases, y una regla se agrega cuando los datos la piden. Como decide sola, ante una redacción que no conoce se equivoca en vez de dudar. La
+  lista da un ejemplo por tipo y no es exhaustiva: también puede fallar en las demás [posibles reglas](../roadmap.md#posibles-reglas-si-aparecen-casos).
+
+  | Tipo de frase | Ejemplo | Qué lee | Hacia dónde falla |
+  |---|---|---|---|
+  | Un uso que terminó, o de un familiar | «Suspendió insulina», «Su madre usa insulina» | Que la usa | Descarta de más |
+  | Algo pedido o pasado | «Se solicita test de embarazo», «Último embarazo en 2012» | Un embarazo actual | Descarta de más |
+  | Una forma de negar que no está en su lista | «Nunca ha usado insulina», «Se descarta embarazo», «Insulina: no» | Que sí ocurre | Descarta de más |
+  | Una duración antes de la edad | «Diabetes de 10 años de evolución. Paciente de 45 años» | Edad 10 | Descarta de más |
+  | Un número que no es el valor | «Se solicita HbA1c en 3 meses» | HbA1c 3. Si la nota no trae otra, CA4 pide «revisar» | Según el número |
+  | Una fecha que no es la del diagnóstico | «Control de diabetes tipo 2 del 5 de noviembre de 2026», o una dosis: «metformina 2000 mg» | Noviembre de 2026; año 2000 | Según la fecha |
+  | Una negación que es de otra cosa | «No tolera metformina por lo que usa insulina» | Que no la usa, y CA5 pide descartar | Deja pasar a quien debía excluir |
+  | Un signo antes del número | «VFG < 30 mL/min» | 30, que no excluye | Deja pasar a quien debía excluir |
+  | Otra lista que termina en «medicamentos:» | «Alergia a medicamentos: penicilina» | La lista de lo que toma, sin insulina | Deja pasar a quien faltaba preguntar |
+
 - **En qué se distingue del asistente:** la regla decide sola; el asistente acepta un dato solo si el modelo y una lectura básica del código coinciden. En redacciones normales se espera
   un empate, también en las notas oficiales ([D1](../decisions.md#d1)). La diferencia está en frases como «suspendió insulina» o «su madre usa insulina»: la regla lee un uso y descarta, y el asistente manda a «revisar» si el
   modelo entiende la frase. También puede ser al revés: la regla lee «niega uso de insulina», y el asistente la manda a «revisar».

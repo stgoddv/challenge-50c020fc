@@ -7,8 +7,8 @@ Las partes del código, qué hace cada una y quién puede usar a quién. Los dia
 
 | Grupo | Componente | En el código | Qué hace |
 |---|---|---|---|
-| Entrada | Comandos | `cli` | Recibe la orden, llama a un flujo y muestra lo que devuelve. No contiene reglas |
-| Flujos | Evaluación | `screening` | Ejecuta en orden los pasos de [evaluar una nota](evaluate-notes.md) y cierra la corrida |
+| Entrada | Comandos | `cli` | Recibe la orden, llama a un flujo y muestra lo que devuelve. Al evaluar, lee las notas y se las pasa. No contiene reglas |
+| Flujos | Evaluación | `screening` | Ejecuta en orden los pasos de [evaluar una nota](evaluate-notes.md) y guarda la corrida |
 | | Avisos | `alerts` | [Redacta avisos](alerts.md) y registra la respuesta del médico |
 | | Consultas | `queries` | [Muestra lo guardado](queries.md) |
 | | Medición | `measurement` | [Compara corridas](measurement.md) con las respuestas esperadas y comprueba las condiciones |
@@ -54,11 +54,12 @@ flowchart TB
     MODEL["Modelo de lenguaje"]
     DB[("Resultados")]
 
+    CLI -->|"1. lee"| READ
     CLI --> EVAL
-    EVAL -->|"1. lee<br/>4. comprueba citas"| READ
-    EVAL -->|"2. oculta"| PRIV
+    EVAL -->|"2. oculta y revisa"| PRIV
     EVAL -->|"3. obtiene datos"| ASSIST
     EVAL -.->|"3. o bien"| RULE
+    EVAL -->|"4. comprueba citas"| READ
     EVAL -->|"5. decide"| ELIG
     EVAL -->|"6. guarda"| STORE
     READ --> NOTES
@@ -123,11 +124,12 @@ flowchart LR
 
 ## Quién puede usar a quién
 
-Cada grupo usa solo los de abajo en la tabla, y los componentes de un mismo grupo no se llaman entre sí, salvo Estudio, que usa los Tipos comunes. Además:
+Cada grupo usa solo los de abajo en la tabla, y los componentes de un mismo grupo no se llaman entre sí, con dos excepciones: Estudio usa los Tipos comunes, y Lectura y citas toma de Privacidad el
+formato de las marcas, y nada más, para no mostrar una frase que traiga una. Además:
 
 - el Asistente no conoce los umbrales del estudio: en `study`, umbrales y nombres van en archivos distintos;
 - la Regla simple no usa la verificación del Asistente;
-- solo Medición lee las respuestas esperadas. Evaluación lee solo los códigos de nota de ese archivo;
+- solo Medición lee las respuestas esperadas. Al evaluar se leen solo los códigos de nota de ese archivo;
 - solo el cliente del modelo sale a la red;
 - la revisión previa al envío no usa los patrones ni las listas del paso que oculta: comparten solo el formato de las marcas, el tipo del texto ocultado y la función que quita mayúsculas y tildes.
 
@@ -138,10 +140,10 @@ Python no impide todo. La última columna dice qué pasa de verdad si alguien se
 | Garantía | Origen | Cómo se asegura | Si alguien se equivoca |
 |---|---|---|---|
 | El modelo no recibe un texto sin revisar | R6 | El cliente recibe un texto autorizado, un tipo propio que solo crea Privacidad. Los nombres ocultados van aparte | Pasar texto común falla al ejecutar |
-| Toda cita guardada es literal y sin marcas | R3, CA2 | Una sola comprobación, común al Asistente y la Regla simple | Falla al ejecutar, y Medición lo vuelve a comprobar con otro código |
+| Toda cita guardada es literal y sin marcas | R3, CA2 | Una sola comprobación, común al Asistente y la Regla simple | El criterio queda «no verificado» ([D55](minor-decisions.md#d55)), y Medición lo vuelve a comprobar con otro código |
 | Una falla no se vuelve «no candidato» | R5 | «No procesada» es otro tipo y otra tabla, sin campo de resultado. La evaluación exige los 7 criterios | Falla al ejecutar |
-| Ninguna nota se pierde | Nuestro | Al cerrar la corrida se cuadran las filas | Falla al ejecutar |
-| Nada queda a medias ni repetido | Nuestro | Una transacción por evaluación, y claves únicas | La base lo impide |
+| Ninguna nota se pierde | Nuestro | Cada nota da una evaluación o una «no procesada», y las filas apartadas se suman | Lo detecta una prueba |
+| Nada queda a medias ni repetido | Nuestro | Una transacción por corrida ([D122](minor-decisions.md#d122)), y claves únicas | La base lo impide |
 | El asistente no ve las respuestas ni los umbrales | R8 | Están en módulos que no importa | Lo mira quien revisa el cambio |
 | Los plazos usan la fecha de referencia | Requisitos, 4.1 | Es una constante del estudio. Elegibilidad no pide la hora al sistema | Lo detecta una prueba, y los casos límite |
 | Los errores no filtran texto | R6 | Toda excepción de una nota se convierte en un código fijo | Una prueba busca un dato personal en toda la salida |

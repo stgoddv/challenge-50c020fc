@@ -109,7 +109,7 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 - **Por qué.** «Revisar» dice que falta un dato clínico y lo mira el médico; una falla la mira alguien técnico. Si se mezclan, el médico revisa casos que no lo
   necesitan, y una falla se lee como una conclusión sobre el paciente. Y una nota mala no debe dejar sin evaluar a las otras 59.
 - **Alternativas.** Detener todo: una fila mala deja sin resultado al resto. Mandarla a «revisar»: esconde la falla.
-- **Costo.** Para saber qué pasó con una nota hay que mirar dos listas. Se cubre al cerrar la corrida: evaluadas más no procesadas debe dar las filas leídas.
+- **Costo.** Para saber qué pasó con una nota hay que mirar dos listas. Se cubre con una regla: cada fila termina en una de las dos, y el comando informa ambas.
 
 ## Privacidad
 

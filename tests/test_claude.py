@@ -168,6 +168,7 @@ def test_no_call_receives_what_could_charge_or_change_who_answers(program, monke
         "CLAUDE_CODE_USE_BEDROCK",
         "CLAUDE_CODE_EFFORT_LEVEL",
         "CLAUDECODE",
+        "BETA_TRACING_ENDPOINT",
     )
     kept = ("CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "HTTPS_PROXY")
     for name in (*removed, *kept, "CLAUDE_CODE_MAX_RETRIES"):

@@ -43,7 +43,7 @@ SETTINGS = {
 }
 
 # They could charge to an API key, send the note to another address or change the model.
-REMOVED_PREFIXES = ("ANTHROPIC_", "CLAUDE")
+REMOVED_PREFIXES = ("ANTHROPIC_", "CLAUDE", "BETA_TRACING_")
 # Where the subscription is, when it is not in the usual place.
 KEPT_VARIABLES = {"CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN"}
 # Any other way to sign in charges for each call.

@@ -1,6 +1,6 @@
 # Ocultar datos personales en notas clínicas en español
 
-Investigación del 2026-12-18.
+Investigación del 2026-12-18, ampliada el 2026-12-19 con derivaciones chilenas reales.
 
 ## Pregunta
 
@@ -52,6 +52,15 @@ lista suma poco, pero es la única que ve un nombre suelto sin etiqueta. El huec
 
 El costo de las parejas: unas 56 parejas clínicas ocultadas de más en los 250 casos, sin contar dos rótulos fijos del corpus. Entre ellas, «Etopósido y
 Cisplatino» y «Diabetes Mellitus». Por eso hace falta un vocabulario clínico permitido.
+
+### En derivaciones chilenas reales, lo que se escapaba eran apellidos de médicos
+
+Medición propia en [9.000 derivaciones reales de hospitales públicos chilenos](https://zenodo.org/records/7555181), que ya vienen desidentificadas pero conservan apellidos de médicos. Solo sirven para ver cómo se
+escribe y qué texto clínico se tapa, no cómo aparece el paciente.
+
+- Hay 145 menciones de «Dr.» o «Dra.». En 11 quedaba a la vista parte del nombre: un apellido en minúsculas («dr quilodran»), tras un signo («DR, QUILODRAN») o tras una inicial («Dra G. Quilodran»).
+- Aceptar un signo o iniciales tras «Dr.» y una lista de 100 apellidos cambió 7 textos, y en los 7 lo ocultado es un dato personal.
+- «SRA» suele ser «sin ruidos agregados», y «H. PYLORI» o «E. Chagas» tienen la forma de una inicial y un apellido. Por eso el signo y las iniciales se aceptan solo tras «Dr.».
 
 ### Validar el dígito del RUT produce filtraciones
 
@@ -121,7 +130,7 @@ lo que rompe la cita literal ([ClinicalNLP 2024](https://aclanthology.org/2024.c
 - **Bloque «Datos de contacto:» completo.** La investigación proponía tomar el nombre hasta la primera coma. Se oculta todo lo que sigue, para no depender de
   reconocer cada dato.
 - **La lista de nombres se queda,** aunque aporte poco en la medición: es barata y cubre el nombre suelto. Una capa se quita si oculta información clínica. Los nombres
-  de pila vienen de una fuente abierta. Los apellidos, unos 40, los escribimos nosotros, porque no encontramos una lista con licencia abierta ([D47](../design/minor-decisions.md#d47)).
+  de pila vienen de una fuente abierta. Los apellidos, 100, los escribimos nosotros, porque no encontramos una lista con licencia abierta; el ranking de inscripciones de 2017 muestra que son comunes ([D47](../design/minor-decisions.md#d47)).
 - **Sin coincidencia aproximada** por ahora. Si los errores de tipeo causan filtraciones, se usaría solo junto a una etiqueta o contra un nombre ya hallado,
   con 6 letras o más.
 - **Meta de cero filtraciones solo para lo cubierto.** Un nombre poco común, suelto y sin etiqueta, o un «arroba» escrito con letras, se informan sin meta.
@@ -239,6 +248,8 @@ Consultadas el 2026-12-18. «Abierta» significa leída completa o en la parte c
 | [López-García y otros, Málaga](https://riuma.uma.es/bitstreams/1ddb8e1e-b897-423a-a8fa-30479cfc4a0a/download) | Abierta |
 | [Comparación de métodos en español, ClinicalNLP 2026](https://aclanthology.org/2026.clinicalnlp-1.31.pdf) | Abierta |
 | [MEDDOCAN, resumen de la tarea, 2019](https://ceur-ws.org/Vol-2421/MEDDOCAN_overview.pdf) | Abierta |
+| [Chilean Waiting List Corpus](https://zenodo.org/records/7555181), licencia no comercial | Los 9.000 textos, procesados en el propio equipo |
+| [Apellidos inscritos en 2017, Registro Civil, publicados por Emol](https://www.emol.com/especiales/2018/actualidad/nacional/ranking-apellidos/RankingApellidos2017.json) | Datos completos; no declara licencia |
 | [DeidSharp, 2026](https://arxiv.org/pdf/2611.12709) y [Morpheus, 2026](https://arxiv.org/pdf/2610.25155) | Abiertas; sin revisión por pares |
 | [Philter, 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7156708/) y su [código](https://github.com/BCHSI/philter-ucsf) | Abiertos |
 | [Código de Presidio](https://github.com/data-privacy-stack/presidio) | Abierto |

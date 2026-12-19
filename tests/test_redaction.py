@@ -116,6 +116,48 @@ def test_a_name_after_a_title_is_hidden_if_capitalized_or_listed(label, name):
 
 
 @pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("DR, QUILODRAN", "DR, [NOMBRE]"),
+        ("DR- QUILODRAN", "DR- [NOMBRE]"),
+        ("DR-QUILODRAN", "DR-[NOMBRE]"),
+        ("Dr. – Quilodrán", "Dr. – [NOMBRE]"),
+        ("Dra.: Quilodrán", "Dra.: [NOMBRE]"),
+        ("Dra, de la Fuente", "Dra, de la [NOMBRE]"),
+        ("Drs. Quilodrán", "Drs. [NOMBRE]"),
+        ("Dres: Quilodrán", "Dres: [NOMBRE]"),
+    ],
+)
+def test_r6_a_name_after_a_doctor_title_and_a_sign_is_hidden(text, expected):
+    check(f"Evaluada por {text}, usa insulina.", f"Evaluada por {expected}, usa insulina.")
+
+
+@pytest.mark.parametrize(
+    "name", ["G. Quilodrán", "J.P. Quilodrán", "J. P. QUILODRAN", "Ñ. de la Fuente"]
+)
+@pytest.mark.parametrize("title", ["Dr. ", "DRA ", "Dra, "])
+def test_r6_the_initials_after_a_doctor_title_are_hidden_with_the_surname(title, name):
+    check(
+        f"Evaluada por {title}{name}, usa insulina.", f"Evaluada por {title}[NOMBRE], usa insulina."
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "MP + SRA - Tiroides normal.",
+        "Evaluada por dra, sin cambios.",
+        "Evaluada por DR, PACIENTE NO USA INSULINA.",
+        "Evaluada por DRA. A. NO USA INSULINA.",
+        "H. PYLORI negativo, E. Chagas negativo.",
+        "La señora, Tranquila. La doctora: Tranquila.",
+    ],
+)
+def test_r3_a_sign_or_an_initial_hides_nothing_without_a_doctor_and_a_name(text):
+    check(text, text)
+
+
+@pytest.mark.parametrize(
     "text",
     [
         "Su doctora descartó insuficiencia renal grave.",
@@ -230,7 +272,11 @@ def test_d47_a_listed_name_is_hidden_alone_with_any_capitals_or_accents(name):
     check(f"Hoy {name} refiere dolor.", "Hoy [NOMBRE] refiere dolor.")
 
 
-@pytest.mark.parametrize("name", ["Muñoz", "gonzalez", "PÉREZ", "carolina muñoz", "jose gonzalez"])
+@pytest.mark.parametrize(
+    "name",
+    ["Muñoz", "gonzalez", "PÉREZ", "carolina muñoz", "jose gonzalez"]
+    + ["tapia", "Henríquez", "NAVARRO", "marta quezada"],
+)
 def test_d47_a_common_surname_is_hidden_alone_or_after_a_listed_name(name):
     hidden = " ".join("[NOMBRE]" for _ in name.split())
     check(f"Se atiende a {name}, usa insulina.", f"Se atiende a {hidden}, usa insulina.")
@@ -295,6 +341,7 @@ def test_r3_a_text_without_personal_data_stays_identical(text):
 def test_d47_the_name_list_has_no_word_that_must_stay_visible():
     ordinary_words = {"rosa", "luz", "flor", "paz", "ana", "eva", "cesar", "marco", "segundo"}
     ordinary_words |= {"rojas", "flores", "fuentes", "reyes", "campos", "castillo", "cortes"}
+    ordinary_words |= {"romero", "bustos", "alvarado", "medina", "moya"}
     assert len(COMMON_NAMES) > 200
     assert COMMON_NAMES.isdisjoint(NEVER_HIDDEN | MONTHS | ordinary_words)
 

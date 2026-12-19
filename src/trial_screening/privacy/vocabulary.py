@@ -17,7 +17,11 @@ MONTHS = _words(
     "diciembre"
 )
 
-TITLES = _words("sr sra srta senor senora senorita dr dra doctor doctora don dona")
+# Only after these, a sign or initials can come before the name. Not after "sra", which in a
+# note can also mean "sin ruidos agregados".
+DOCTOR_ABBREVIATIONS = _words("dr dra drs dres")
+
+TITLES = DOCTOR_ABBREVIATIONS | _words("sr sra srta senor senora senorita doctor doctora don dona")
 
 # They stay visible: without them, what a relative does would read as done by the patient.
 RELATIVES = _words(
@@ -74,13 +78,21 @@ def _read_first_names() -> frozenset[str]:
     return frozenset(fold(line) for line in lines if not line.startswith("#"))
 
 
-# Written by us, without an external source: frequent in Chile, and not a common word nor a
-# clinical term. "Rojas", "Flores" or "Reyes" are left out for that reason.
+# Written by us. All are among the 150 most frequent of the births registered in Chile in 2017:
+# https://www.emol.com/especiales/2018/actualidad/nacional/ranking-apellidos/RankingApellidos2017.json
+# Left out, because in a clinical note they can also be something else:
+# - words: "Rojas", "Flores", "Reyes", "Romero", "Bustos"
+# - a score, a classification and a disease: "Alvarado", "Medina", "Moya"
 _COMMON_SURNAMES = _words(
-    "alvarez araya cardenas carrasco castro contreras diaz espinoza fernandez figueroa garcia "
-    "gomez gonzalez gutierrez guzman hernandez herrera jimenez lopez maldonado martinez miranda "
-    "munoz nunez orellana ortiz perez pizarro ramirez riquelme rodriguez sanchez sandoval "
-    "sepulveda silva soto valenzuela vasquez vergara zuniga"
+    "acevedo acuna aguilar aguilera alarcon alfaro alvarez arancibia aravena araya arias "
+    "arriagada astudillo bustamante cabrera caceres calderon cardenas carrasco carvajal castro "
+    "chavez cifuentes contreras cornejo diaz donoso escobar espinoza farias fernandez figueroa "
+    "gajardo gallardo garcia garrido godoy gomez gonzalez gutierrez guzman henriquez hernandez "
+    "herrera inostroza jara jimenez leiva lopez maldonado martinez mendez mendoza miranda molina "
+    "munoz navarrete navarro nunez ojeda olivares orellana ortega ortiz osorio pacheco perez "
+    "pizarro poblete ponce quezada ramirez riquelme rodriguez ruiz saavedra saez salazar sanchez "
+    "sandoval sanhueza sepulveda silva soto tapia troncoso ulloa valdes valenzuela vargas "
+    "vasquez velasquez venegas vergara vidal villalobos villarroel yanez zapata zuniga"
 )
 
 COMMON_NAMES = _read_first_names() | _COMMON_SURNAMES

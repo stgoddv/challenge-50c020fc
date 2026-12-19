@@ -8,6 +8,7 @@ from trial_screening.privacy.text import Marker, RedactedText, fold
 from trial_screening.privacy.vocabulary import (
     BEFORE_A_NAME,
     COMMON_NAMES,
+    DOCTOR_ABBREVIATIONS,
     MONTHS,
     NEVER_HIDDEN,
     PARTICLES,
@@ -59,7 +60,9 @@ CONTACT_BLOCK = re.compile(r"datos de contacto\s*:\s*(\S.*)", re.DOTALL)
 
 _LETTER = r"[^\W\d_]"
 WORD = re.compile(rf"(?<!\w){_LETTER}+(?!\w)")
-CAPITALIZED_WORD = re.compile(rf"(?<!\w)[A-ZÀ-ÖØ-Þ](?:['’-]?{_LETTER})+(?!\w)")
+_DOCTOR = _one_of(DOCTOR_ABBREVIATIONS)
+# "DR-QUILODRAN" is a title and a name, not a compound name.
+CAPITALIZED_WORD = re.compile(rf"(?<!\w)(?!(?i:{_DOCTOR})-)[A-ZÀ-ÖØ-Þ](?:['’-]?{_LETTER})+(?!\w)")
 _PARTICLES = rf"(?:{_one_of(PARTICLES)}\s+)*"
 BETWEEN_NAMES = re.compile(rf"\s+{_PARTICLES}", re.IGNORECASE)
 # "Nieto Soto, Rosa"
@@ -68,6 +71,11 @@ BEFORE_FIRST_NAME = re.compile(r",\s+")
 _GAP = r"(?:\s*:\s*|\s+)"
 # Searched in the folded text
 TITLE = re.compile(rf"(?<!\w)(?:{_one_of(TITLES)}(?:\.\s*|\s+)|nombre\s*:\s*){_PARTICLES}")
+# "Dr, Quilodrán", "Dra.: Quilodrán", "Dr. J.P. Quilodrán"
+DOCTOR = re.compile(
+    rf"(?<!\w){_DOCTOR}\.?\s*(?:(?:[,:]|{_DASH})\s*)?"
+    rf"(?P<initials>(?:[a-z]\.\s*){{1,2}})?{_PARTICLES}"
+)
 INTRODUCTION = re.compile(rf"(?<!\w){_one_of(BEFORE_A_NAME)}{_GAP}{_PARTICLES}")
 # Searched in the original text: only in lowercase is it surely the relative, and not a surname
 RELATIVE_IN_LOWERCASE = re.compile(
@@ -109,14 +117,21 @@ def _find_capitalized_names(text: str, folded: str) -> Iterator[Span]:
         match.end()
         for label, searched in (
             (TITLE, folded),
+            (DOCTOR, folded),
             (INTRODUCTION, folded),
             (RELATIVE_IN_LOWERCASE, text),
         )
         for match in label.finditer(searched)
     }
+    initials_starts = {
+        match.end(): match.start("initials")
+        for match in DOCTOR.finditer(folded)
+        if match["initials"]
+    }
     for group in _group_capitalized_words(text, folded):
-        if len(group) > 1 or group[0].start() in label_ends:
-            yield Span(group[0].start(), group[-1].end(), Marker.NAME)
+        start = group[0].start()
+        if len(group) > 1 or start in label_ends:
+            yield Span(initials_starts.get(start, start), group[-1].end(), Marker.NAME)
 
 
 def _group_capitalized_words(text: str, folded: str) -> list[list[re.Match]]:

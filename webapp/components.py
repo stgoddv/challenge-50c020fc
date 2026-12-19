@@ -16,6 +16,7 @@ OUTCOME_COLORS = {
     Outcome.REVIEW: "orange",
     Outcome.NOT_CANDIDATE: "gray",
 }
+OPERATOR_PAGE = "operator_page.py"
 # What a page remembers when the user goes to another one.
 RUN_ID = "run_id"
 # The list where a patient was opened, which one, and when.
@@ -40,6 +41,13 @@ def show_title(title: str, description: str) -> None:
 def show_table(rows: Sequence[Mapping[str, str]]) -> None:
     """Shows rows with the same columns."""
     st.table(rows, border="horizontal", hide_index=True)
+
+
+def show_nothing_yet(message: str) -> None:
+    """Says that there is nothing to see yet, and leads to where the notes are evaluated."""
+    st.info(message)
+    if st.button("Ir a evaluar las notas", type="primary", icon=":material/arrow_forward:"):
+        st.switch_page(OPERATOR_PAGE)
 
 
 def choose_run(runs: Sequence[SavedRun]) -> int | None:

@@ -14,6 +14,7 @@ from components import (
     is_just_opened,
     show_criteria,
     show_note_title,
+    show_nothing_yet,
     show_title,
 )
 from run_rows import describe_history, describe_status, lacks_alerts
@@ -46,7 +47,7 @@ def main() -> None:
     # The keyword rule is only for comparing: it creates no alerts.
     runs = [each for each in list_runs(cli.DATABASE) if each.evaluator is Evaluator.ASSISTANT]
     if not runs:
-        st.info("Todavía no hay avisos. Aparecen cuando el operador evalúa las notas.")
+        show_nothing_yet("Todavía no hay avisos. Aparecen cuando el operador evalúa las notas.")
         return
     left, right = st.columns([3, 2])
     with left:

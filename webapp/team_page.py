@@ -13,6 +13,7 @@ from components import (
     get_open_note,
     show_criteria,
     show_note_title,
+    show_nothing_yet,
     show_table,
     show_title,
 )
@@ -36,7 +37,7 @@ def main() -> None:
     )
     saved_runs = list_runs(cli.DATABASE)
     if not saved_runs:
-        st.info("Todavía no hay evaluaciones. Las hace el operador.")
+        show_nothing_yet("Todavía no hay evaluaciones. Las hace el operador.")
         return
     run_id = choose_run(saved_runs)
     if run_id is None:

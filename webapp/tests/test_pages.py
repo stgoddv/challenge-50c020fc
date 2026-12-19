@@ -145,6 +145,13 @@ def test_without_runs_the_doctor_is_told_to_wait(open_page):
     assert "Todavía no hay avisos" in open_page(DOCTOR_PAGE).info[0].value
 
 
+@pytest.mark.parametrize("page", [DOCTOR_PAGE, TEAM])
+def test_without_runs_a_button_leads_to_evaluate_the_notes(open_page, page):
+    app = open_page(page)
+    press(app, "Ir a evaluar las notas")
+    assert "Evaluar las notas" in app.title[0].value
+
+
 def test_d82_no_run_is_chosen_beforehand_and_the_keyword_rule_is_not_offered(open_page):
     run_id = save_sample(build_run())
     save_sample(build_run(Evaluator.KEYWORD_RULE))

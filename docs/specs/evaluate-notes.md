@@ -91,7 +91,7 @@ oculta información clínica.
 | Teléfono justo después de «fono», «teléfono», «tel», «cel» o «celular» | Además, de 6 a 8 dígitos, juntos o en dos grupos, con o sin el código de área o el 9 delante, que puede ir entre paréntesis y con otro separador: «212345», «(45) 212345», «32-2345678», «87654321», «9-87654321». La palabra queda visible, y también lo que sigue al número: «fono 212345 54 años» queda «fono [TELEFONO] 54 años». Si lo que sigue es otro número de 6 dígitos o más («fonos: 212345 212346»), no se oculta, y lo bloquea el paso 3 |
 
 Sin una de esas palabras delante, un número de otra forma, como «5550 4118», o uno al que le siguen más dígitos, no se oculta, y lo bloquea el paso 3 si queda un «+56» o si entre sus dígitos hay solo espacios, o un solo punto o guion. Así no queda un dato
-a medio ocultar, ni se pierde en silencio un rango de años como «2019-2023». **No lo ve ningún paso** si, sin +56, sus dígitos están separados por una barra, una coma, un punto o un guion con espacios, o un salto de línea: buscarlo así
+a medio ocultar, ni se pierde en silencio un rango de años como «2019-2023». **No lo ve ningún paso** si, sin +56, sus dígitos están separados por una barra, una coma, un guion bajo, dos guiones seguidos, un punto o un guion con espacios, o un salto de línea: buscarlo así
 uniría números clínicos distintos, como «en 2019» y «1000 mg» en la línea siguiente. Tampoco ve un teléfono de 6 dígitos sin su etiqueta («212345»), ni el segundo de dos separados por un signo o una palabra («fono 212345, 212346»): se escribe igual que un conteo de laboratorio. Por lo mismo, «cel 250000» se oculta aunque sean células:
 ningún criterio usa ese dato.
 

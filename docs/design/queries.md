@@ -42,7 +42,7 @@ distinguen quién pregunta. Es un límite: login y roles son [camino a producci�
   - dice cuántos pacientes suyos quedaron como «no candidato», y sus códigos, para que pueda abrir el detalle si algo le extraña. No es un aviso
     ([D86](minor-decisions.md#d86));
   - si no tiene avisos, lo dice. Si todavía no se generan los de la corrida, también;
-  - si la corrida tiene notas sin procesar, lo dice, porque alguna podría ser de un paciente suyo;
+  - si la corrida tiene notas sin procesar, lo dice, porque alguna podría ser de un paciente suyo.
 - **Qué no hace:** no registra la respuesta ni envía nada.
 - **Origen:** HU1, R7, S5.
 

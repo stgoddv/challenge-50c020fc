@@ -114,7 +114,7 @@ Los tres primeros ejemplos salen de las notas sin etiqueta, y los otros dos, de 
 
 - **Resguardo:** si el aviso pasa de 60 palabras, salen las citas del criterio que más palabras suma, y en su lugar queda su nombre. Se repite hasta que quepa, y al final se dice una vez «Ver detalle»
   ([D72](minor-decisions.md#d72)). Nunca omite lo que falta, el código del paciente ni que la decisión es del médico.
-- **Qué se pierde:** la cita más larga podría ser justo la que hay que confirmar, como «Insulina suspendida, evaluar reinicio». El médico la ve en el detalle.
+- **Qué se pierde:** la cita más larga podría ser justo la que hay que confirmar, como «Insulina suspendida». El médico la ve en el detalle.
 - **Siempre cabe:** sin ninguna cita, el aviso más largo tiene 56 palabras. Una prueba recorre las 64.512 combinaciones de valores y motivos que dan las reglas.
 - **Cuánto se usa:** en las 30 notas sin etiqueta, los 16 avisos tienen entre 47 y 54 palabras y ninguno perdió una cita. En los 14 casos propios de ajuste, que traen frases más largas, 3 de 10.
 

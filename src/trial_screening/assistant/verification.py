@@ -61,12 +61,13 @@ def _find_support[Content](
     fact: ExtractedFact,
     mentions: Iterable[Mention[Content]],
     says_the_same: Callable[[Content], bool],
+    is_date: bool = False,
 ) -> Reading[Content] | NoReading:
     """Looks for a mention that says the same, and whose fact is in the words the model copied."""
     if fact.status is FactStatus.NOT_FOUND:
         return NoReading(UnknownReason.MISSING)
     if fact.status is FactStatus.UNCLEAR:
-        return _explain_doubt(text, criterion, fact.fragment, mentions)
+        return _explain_doubt(text, criterion, fact.fragment, is_date)
     for fragment in find_fragment(text, fact.fragment):
         for mention in mentions:
             if _overlap(fragment, mention.fact) and says_the_same(mention.content):
@@ -75,32 +76,26 @@ def _find_support[Content](
     return UNVERIFIED
 
 
-def _explain_doubt(
-    text: str, criterion: Criterion, copied: str, mentions: Iterable[Mention]
-) -> NoReading:
-    """Shows the words that the model finds unclear, if they are about the criterion."""
+def _explain_doubt(text: str, criterion: Criterion, copied: str, is_date: bool) -> NoReading:
+    """Shows the whole segment that the model finds unclear, or only its words about a date."""
     segments = list(find_segments(text, criterion))
     for fragment in find_fragment(text, copied):
         for segment in segments:
             if _overlap(fragment, segment):
-                shared = (max(fragment[0], segment[0]), min(fragment[1], segment[1]))
-                words = [shared, *_find_words_not_to_cut(text, fragment, segment, mentions)]
-                quote = _quote(text, fragment, words)
+                if is_date:
+                    shared = (max(fragment[0], segment[0]), min(fragment[1], segment[1]))
+                    quote = _quote(text, fragment, [shared])
+                else:
+                    # A part of it could leave out the word that changes what it says.
+                    quote = quote_span(text, *_strip(text, segment))
                 return NoReading(UnknownReason.DOUBTFUL, quotes=(quote,))
     return UNVERIFIED
 
 
-def _find_words_not_to_cut(
-    text: str, fragment: Span, segment: Span, mentions: Iterable[Mention]
-) -> list[Span]:
-    """Returns the denials and the numbers that the fragment touches: cut, they say otherwise."""
-    denials = [
-        mention.denial
-        for mention in mentions
-        if mention.denial and _overlap(fragment, (mention.start, mention.end))
-    ]
-    numbers = [number[1:] for number in find_numbers(text, *segment)]
-    return denials + [number for number in numbers if _overlap(fragment, number)]
+def _strip(text: str, span: Span) -> Span:
+    """Leaves out the spaces at both ends of a piece of the text."""
+    piece = text[slice(*span)]
+    return span[0] + len(piece) - len(piece.lstrip()), span[0] + len(piece.rstrip())
 
 
 def _quote(text: str, fragment: Span, words: list[Span]) -> Quote:
@@ -214,7 +209,9 @@ def _verify_date(
     """Returns the date with its quote, or why there is none."""
     expected = next((found.content for found in find_dates(fact.value)), None)
     dated = [replace(mention, fact=mention.date) for mention in mentions if mention.date]
-    support = _find_support(text, criterion, fact, dated, lambda content: content.date == expected)
+    support = _find_support(
+        text, criterion, fact, dated, lambda content: content.date == expected, is_date=True
+    )
     if isinstance(support, NoReading):
         return support, ()
     return support.content.date, support.quotes

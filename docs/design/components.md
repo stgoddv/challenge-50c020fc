@@ -34,7 +34,8 @@ Un componente se separa si cambia por un motivo propio, si se describe en una fr
 - **Que la cita esté en la nota se comprueba en Lectura y citas,** y no en el Asistente, para que valga también para la Regla simple
   ([D54](minor-decisions.md#d54)).
 - **Los textos en español van en un solo módulo,** porque los comparten avisos, consultas y reporte.
-- **La tabla de nombres va en Estudio,** porque dice cómo se nombra cada criterio. La usan la verificación y las instrucciones del modelo ([D49](minor-decisions.md#d49)).
+- **La tabla de nombres va en Estudio,** porque dice cómo se nombra cada criterio. La usan la verificación y las instrucciones del modelo ([D49](minor-decisions.md#d49)), y Avisos, para saber si
+  una cita dice de qué criterio es.
 
 ## Evaluar notas
 
@@ -85,16 +86,18 @@ flowchart LR
     VIEWS["<b>Consultas</b><br/>Muestra avisos, detalle<br/>y datos que faltan"]
     STORE["<b>Almacenamiento</b><br/>Guarda y consulta<br/>resultados"]
     ELIG["<b>Elegibilidad</b><br/>Evalúa los 7 criterios<br/>y clasifica"]
+    PRIV["<b>Privacidad</b><br/>Quita mayúsculas<br/>y tildes"]
     DB[("Resultados")]
 
     CLI --> ALERTS & VIEWS
+    ALERTS -->|"compara<br/>palabras"| PRIV
     ALERTS -->|"lee resultados,<br/>guarda avisos"| STORE
     VIEWS -->|"lee"| STORE
     VIEWS -->|"causas del<br/>resultado"| ELIG
     STORE --> DB
 
     classDef own fill:#1f4e79,stroke:#8ab4d8,color:#ffffff
-    class CLI,ALERTS,VIEWS,STORE,ELIG,DB own
+    class CLI,ALERTS,VIEWS,STORE,ELIG,PRIV,DB own
 ```
 
 ## Medir

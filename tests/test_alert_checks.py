@@ -152,6 +152,20 @@ def test_ca6_the_limit_is_60_words():
     assert find_fault("PAC-901", "La decisión", "y " * (spare + 1) + "La decisión")
 
 
+def test_ca6_two_criteria_may_share_a_quote_that_fits_only_once():
+    shared = "Refiere que no usa insulina ni participa en otros estudios clínicos"
+    note = build_note(
+        answer(Criterion.AGE, Value.MET, "57 años"),
+        answer(Criterion.DIAGNOSIS, Value.MET, "Diabetes tipo 2 desde marzo de 2019"),
+        answer(Criterion.RENAL, Value.NOT_MET, "velocidad de filtración glomerular 72 mL/min"),
+        answer(Criterion.INSULIN, Value.NOT_MET, shared),
+        answer(Criterion.OTHER_STUDY, Value.NOT_MET, shared),
+    )
+    body = write_alert(note)
+    assert body.count(shared) == 1
+    assert check(Condition.ALERTS, {note.patient_id: body}, notes=(note,)).failures == ()
+
+
 def test_r7_a_name_is_enough_if_the_quote_did_not_fit():
     assert find_fault("PAC-901", "«HbA1c 9,0 %»", "HbA1c") == ()
 

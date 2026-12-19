@@ -1,7 +1,6 @@
 """Looks for what is wrong in the alerts of a run, without the code that writes them."""
 
 import re
-from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping
 
 from trial_screening.domain import (
@@ -98,15 +97,15 @@ def _is_right(note: NoteEvaluation, body: str) -> bool:
 
 def _is_right_group(note: NoteEvaluation, heading: str, text: str) -> bool:
     """Tells whether a part of an alert has the criteria that go in it, whole, and no other."""
-    shown = Counter(QUOTE.findall(text))
+    shown = set(QUOTE.findall(text))
     words = COMMENT.sub("", QUOTE.sub("", text)).lower()
-    expected = Counter()
+    expected = set()
     for evaluation in note.evaluation.criteria:
-        quotes = Counter(quote.fragment for quote in evaluation.quotes)
+        quotes = {quote.fragment for quote in evaluation.quotes}
         if _choose_heading(evaluation) != heading:
             is_right = CRITERION_NAMES[evaluation.criterion].lower() not in words
         elif quotes and quotes <= shown:
-            expected += quotes
+            expected |= quotes
             is_right = not evaluation.unknown_reason or _names(words, evaluation)
         else:
             is_right = _names(words, evaluation)

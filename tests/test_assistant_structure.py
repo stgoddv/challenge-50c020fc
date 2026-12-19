@@ -34,13 +34,13 @@ def find_imported_names(path):
     return names
 
 
-def test_r6_only_the_client_of_the_model_uses_the_network():
+def test_r6_only_the_clients_of_the_models_can_take_a_note_out():
     users = {
         path.relative_to(PACKAGE).as_posix()
         for path in PACKAGE.rglob("*.py")
         if NETWORK_MODULES & {name.split(".")[0] for name in find_imported_names(path)}
     }
-    assert users == {"assistant/ollama.py"}
+    assert users == {"assistant/claude.py", "assistant/ollama.py"}
 
 
 @pytest.mark.parametrize(

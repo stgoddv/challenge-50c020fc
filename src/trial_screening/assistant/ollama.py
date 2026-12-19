@@ -1,4 +1,4 @@
-"""Asks the model, which runs on this computer. Nothing else in the project uses the network."""
+"""Asks the model that runs on this computer. What it receives does not go out."""
 
 import json
 from contextlib import closing

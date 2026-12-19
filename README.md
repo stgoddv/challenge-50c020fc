@@ -30,21 +30,40 @@ puede:
 - evaluar un archivo propio, con `--own-notes data/trap-cases/adjustment-notes.toml` en lugar de `--notes`;
 - ver cuántas notas traen datos personales, sin evaluar ni guardar nada, con `--count-only` en lugar de `--evaluator`.
 
-### Con el modelo
+## Cómo correrlo
 
-El asistente usa `gemma4:e4b` con [Ollama](https://ollama.com), en el propio equipo: la nota se oculta antes y no sale de él. Con Ollama corriendo y el modelo descargado (`ollama pull gemma4:e4b`):
+El asistente necesita las respuestas de un modelo de lenguaje, y `--model` dice de dónde salen. Los datos personales se ocultan siempre antes.
+
+| | Qué necesita | Cuánto tarda | ¿Sale algo del equipo? |
+|---|---|---|---|
+| `recording`, por defecto | Nada más: repite respuestas ya grabadas | Segundos | No |
+| `ollama` | [Ollama](https://ollama.com) corriendo, con `gemma4:e4b` descargado. Se probó con una GPU de 6 GB y 32 GB de RAM | Unos 6 s por nota. La primera puede tardar minutos | No |
+| `claude` | [Claude Code](https://code.claude.com/docs/en/setup) 2.1.248 o superior (se probó con la 2.1.299), con la sesión de tu suscripción iniciada. No usa claves de API | Entre 4 y 10 s por nota | Sí: el texto de la nota, ya sin los datos personales que se detectan, va a un servicio externo |
 
 ```bash
-uv run trial-screening evaluate --notes unlabeled --evaluator assistant
+# Repetir la grabación publicada
+uv run trial-screening evaluate --notes unlabeled
+
+# Preguntarle al modelo local
+ollama pull gemma4:e4b
+uv run trial-screening evaluate --notes unlabeled --model ollama
+
+# Preguntarle a Claude, con tu suscripción
+claude auth login
+uv run trial-screening evaluate --notes unlabeled --model claude
 ```
 
-Son unos 6 segundos por nota, y la primera puede tardar minutos. Antes de evaluar, las respuestas se graban en `data/recorded/`, y el comando muestra el archivo. Con él, la corrida se repite sin el modelo y da lo mismo:
+**`--model claude` es solo para notas ficticias, o sin datos de pacientes reales.** Un nombre poco común puede no detectarse ([límites](docs/design.md#límites-conocidos)), y entonces sale del equipo. Si todas las notas quedan en
+`no_model_answer`, lo más probable es que falte cupo o conexión, o que Claude Code sea una versión antigua.
+
+Todavía no hay grabaciones publicadas: por ahora, el primer comando lo dice y se detiene. Preguntarle a un modelo graba sus respuestas en `data/recorded/` y muestra el archivo; con él, la corrida se repite y da lo mismo:
 
 ```bash
-uv run trial-screening evaluate --notes unlabeled --evaluator assistant --recording data/recorded/ARCHIVO.json
+uv run trial-screening evaluate --notes unlabeled --recording data/recorded/ARCHIVO.json
 ```
 
-Una grabación sirve mientras no cambien las instrucciones del modelo ni las notas. Git las ignora hasta revisar que no traigan datos personales, y todavía no hay ninguna publicada.
+Una grabación sirve mientras no cambien las instrucciones del modelo ni las notas. El modelo principal es el local ([por qué](docs/decisions.md#d10)). Con las notas de desarrollo, Claude dio los mismos
+resultados ([detalle](docs/roadmap.md#ajustar-el-modelo)).
 
 ## Cómo avisar al médico y consultar
 

@@ -1,7 +1,7 @@
 """Asks with retries, and keeps what was sent and answered to repeat a run without the model."""
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Set
 from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from pathlib import Path
@@ -115,10 +115,10 @@ def read_recording(path: Path) -> Recording:
         raise RecordingError(RecordingProblem.UNREADABLE) from None
 
 
-def load_recording(path: Path, fingerprint: str) -> Recording:
-    """Reads a recording to evaluate with it: it has to be made with these instructions."""
+def load_recording(path: Path, fingerprints: Set[str]) -> Recording:
+    """Reads a recording to evaluate with it: made with what some model is asked today."""
     recording = read_recording(path)
-    if recording.fingerprint != fingerprint:
+    if recording.fingerprint not in fingerprints:
         raise RecordingError(RecordingProblem.OUTDATED)
     return recording
 

@@ -26,7 +26,7 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 | [D7](#d7) | Los datos personales se ocultan con reglas, en el propio equipo | Por probar |
 | [D8](#d8) | Una segunda revisión, con otras reglas, autoriza cada envío | Vigente |
 | [D9](#d9) | El texto de la nota no se copia a nuestra base | Vigente |
-| [D10](#d10) | Un solo modelo, en el propio equipo: `gemma4:e4b` | Vigente |
+| [D10](#d10) | El modelo principal corre en el propio equipo: `gemma4:e4b`. Claude es una opción | Vigente |
 | [D11](#d11) | Solo dos piezas intercambiables, y una grabación para correr sin costo | Vigente |
 | [D12](#d12) | Todo se guarda en SQLite | Vigente |
 | [D13](#d13) | Cada corrida guarda su propio resultado y no pisa las anteriores | Vigente |
@@ -148,17 +148,20 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 ## Modelo
 
 <a id="d10"></a>
-### D10. Un solo modelo, en el propio equipo
+### D10. El modelo principal corre en el propio equipo, y Claude es una opción
 
-- **Decisión.** Se usa `gemma4:e4b` con Ollama ([D33](design/minor-decisions.md#d33)). Haiku 5.5, a través de la línea de comandos de Claude Code (`claude -p`, con una
-  suscripción), se agrega solo si tras dos rondas de ajuste el local no llega a 27 de las 30 notas sin etiqueta. Llegó a 30 sin
-  ningún ajuste, así que no se agregó ([qué dio](roadmap.md#ajustar-el-modelo)).
-- **Por qué.** Nada sale del equipo, no cobra y, con temperatura 0, respondió lo mismo cada vez que se repitió. Ningún requisito exige un modelo, y funcionar sin servicios pagados es un
+- **Decisión.** El sistema se construye y se prueba con `gemma4:e4b` en Ollama ([D33](design/minor-decisions.md#d33)). Quien no pueda correrlo puede elegir Haiku 5.5, a través de la línea de comandos de Claude Code
+  (`claude -p`) y con su propia suscripción ([D142](design/minor-decisions.md#d142)). Claude recibe las mismas instrucciones y el mismo formato: no se ajusta nada para él.
+- **Cuál es el resultado principal.** En la medición oficial, el del modelo local. Al lado se informan Haiku y la regla simple. Queda decidido antes de medir, y no cambia según cómo salgan: elegir después al que salió mejor sería elegir mirando las respuestas.
+  Es el local porque se puede repetir igual, y porque no sale nada del equipo ([plan](evaluation-plan.md#7-cómo-se-mide)).
+- **Qué cambió.** Antes, Haiku se agregaba solo si el local no llegaba a 27 de las 30 notas sin etiqueta. Llegó a 30 sin ningún ajuste ([qué dio](roadmap.md#ajustar-el-modelo)), así que no se agregó por calidad, sino
+  para que se pueda probar el sistema con notas nuevas sin un equipo potente.
+- **Por qué.** Con el local nada sale del equipo, no cobra y, con temperatura 0, respondió lo mismo cada vez que se repitió. Ningún requisito exige un modelo, y funcionar sin servicios pagados es un
   opcional. En la [prueba](research/model-access-tests.md) resolvió una nota de largo real en 5,2 segundos. Se eligió sobre `qwen3.5:4b` porque ya estaba instalado y sus
   puntajes generales son casi iguales: es un punto de partida, no una elección por calidad.
-- **Alternativas.** Haiku con `claude -p` desde el inicio: la nota ocultada sale hacia un proveedor, y agrega contexto propio y reintentos que no controlamos. Ajustar los dos a la vez:
-  el doble de trabajo, sin saber si hace falta. Bedrock: cobra cada prueba, y es camino a producción.
-- **Costo.** Su calidad con notas que no se usaron para construir no está medida, y sin un segundo modelo no se sabe si el límite es el modelo o el diseño. Si llega a usarse Haiku, se envían notas a un
+- **Alternativas.** Haiku como modelo principal: la nota ocultada sale hacia un proveedor, y Claude Code agrega contexto propio que no controlamos. Ajustar los dos a la vez:
+  el doble de trabajo, y un cambio para uno puede empeorar al otro. Bedrock, o la API con una clave: cobra cada prueba, y es camino a producción.
+- **Costo.** La calidad de los dos con notas que no se usaron para construir no está medida: con las conocidas [empatan](research/model-access-tests.md#claude--p-dentro-del-sistema). Si se elige Claude, se envían notas a un
   proveedor solo porque son ficticias y van sin datos personales: con notas reales iría un modelo propio, o un proveedor con retención y uso de datos acordados
   ([S18](assumptions.md#s18)).
 
@@ -167,7 +170,8 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 
 - **Decisión.** Se reemplazan dos piezas: cómo se obtienen los datos de la nota (el asistente o la regla simple) y la función que pregunta al modelo. Ninguna necesita una clase: basta con
   que la función reciba y devuelva lo mismo. Las respuestas del modelo quedan en una grabación, y toda corrida del asistente se evalúa leyéndola ([D125](design/minor-decisions.md#d125)): cualquiera la repite sin
-  cuenta, sin costo y con el mismo resultado.
+  cuenta, sin costo y con el mismo resultado. Quien corre el comando elige con un argumento de dónde salen las respuestas: una grabación, que es lo que pasa si no se dice nada, el modelo local o Claude
+  ([D140](design/minor-decisions.md#d140)).
 - **Por qué.** Son lo único que se reemplaza de verdad: la comparación la pide R8, y las pruebas necesitan un modelo simulado. R8 acepta un modelo «simulado», y una
   grabación de respuestas reales muestra cómo funciona de verdad.
 - **Alternativas.** Que la grabación fuera otro cliente del modelo, como se diseñó al principio: un cliente contesta un intento, y la grabación guarda un desenlace por nota, así que al repetir se

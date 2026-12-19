@@ -164,6 +164,8 @@ Si chocan, manda la primera.
     ([D34](minor-decisions.md#d34));
   - una orden escrita dentro de la nota no cambia la respuesta: la nota es un dato, no una instrucción;
   - toda respuesta cumple el esquema. El esquema asegura la forma, no la verdad.
+- **Qué modelo responde** lo elige quien corre el comando: una grabación, el modelo local o Claude ([D140](minor-decisions.md#d140)). Todos reciben las mismas instrucciones, y lo que responden pasa por la misma verificación. Con
+  Claude el texto sale del equipo, y el comando lo avisa antes de enviar.
 - **Si falla:** hasta 2 reintentos, si el servicio no responde o la respuesta no cumple el esquema ([D40](minor-decisions.md#d40)). Si persiste, la nota queda «no
   procesada», con un motivo distinto para cada caso.
 - **Qué no hace:** no decide si un criterio se cumple ni conoce los umbrales.
@@ -294,5 +296,6 @@ Los asigna el código, no el modelo. Los usan el aviso, el detalle y «datos que
 - **Conteo previo:** evaluar tiene una opción que termina en el paso 3, sin enviar ni guardar nada, y muestra solo cuatro conteos: notas leídas, filas apartadas, notas con algún dato oculto y notas bloqueadas. Se
   usa antes de medir ([plan, sección 7](../evaluation-plan.md#7-cómo-se-mide)).
 - **Cómo termina el comando:** con 0 si llegó al final, aunque haya notas no procesadas ([D6](../decisions.md#d6)); con 1 si se detuvo por el archivo de notas, el modelo, la grabación, la base o un error interno; con 2 si los argumentos no son
-  válidos; con 130 si alguien lo corta, y entonces no queda nada de la corrida. Tampoco la grabación, si todavía estaba preguntando. Nada tiene un valor por defecto: hay que decir qué notas y con quién evaluarlas, o que solo se cuenten.
+  válidos; con 130 si alguien lo corta, y entonces no queda nada de la corrida. Tampoco la grabación, si todavía estaba preguntando. Las notas no tienen un valor por defecto ([D18](minor-decisions.md#d18)). Lo demás sí: sin indicar nada se evalúa con el asistente, repitiendo la grabación publicada, así que un descuido no le pregunta a ningún
+  modelo ([D140](minor-decisions.md#d140)). Si falta el modelo o la grabación no sirve, el error dice además qué hacer.
 - **El texto original** no se guarda ni aparece en errores o registros ([D46](minor-decisions.md#d46)).

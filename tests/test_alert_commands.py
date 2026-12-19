@@ -60,8 +60,8 @@ texto = "{text}"
 def run(tmp_path, monkeypatch, capsys):
     """Runs a command in an empty project and returns its exit code and what it printed."""
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("trial_screening.cli.describe_model", lambda: MODEL_NAME)
-    monkeypatch.setattr("trial_screening.cli.ask_ollama", MODEL)
+    monkeypatch.setattr("trial_screening.assistant.ollama.describe_model", lambda: MODEL_NAME)
+    monkeypatch.setattr("trial_screening.assistant.ollama.ask_ollama", MODEL)
 
     def run_command(*arguments):
         capsys.readouterr()
@@ -77,8 +77,8 @@ def evaluated(run, tmp_path):
     """The run 1, of the assistant, and the run 2, of the keyword rule."""
     notes = "".join(write_note(number, *note) for number, note in enumerate(NOTES, start=1))
     (tmp_path / "own.toml").write_text(notes, encoding="utf-8")
-    for evaluator in ("assistant", "keyword_rule"):
-        assert run("evaluate", "--own-notes", "own.toml", "--evaluator", evaluator)[0] == 0
+    for option in (("--model", "ollama"), ("--evaluator", "keyword_rule")):
+        assert run("evaluate", "--own-notes", "own.toml", *option)[0] == 0
 
 
 def test_hu1_from_the_run_to_the_answer_of_the_doctor(run, evaluated):
@@ -255,7 +255,7 @@ def measure(run, tmp_path):
     """Evaluates a candidate with the assistant, and returns what measuring says of a condition."""
     note = write_note(1, "PAC-801", "MED-01", CANDIDATE_TEXT) + EXPECTED
     (tmp_path / "own.toml").write_text(note, encoding="utf-8")
-    run("evaluate", "--own-notes", "own.toml", "--evaluator", "assistant")
+    run("evaluate", "--own-notes", "own.toml", "--model", "ollama")
 
     def read_condition(name):
         code, report, _ = run("measure", "--run", "1")

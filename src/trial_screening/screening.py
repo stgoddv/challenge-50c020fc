@@ -8,7 +8,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from trial_screening import keyword_rule
-from trial_screening.assistant import ollama
+from trial_screening.assistant import claude, ollama
 from trial_screening.assistant.facts import UnansweredError, find_facts
 from trial_screening.assistant.recording import (
     AskModel,
@@ -57,7 +57,9 @@ class PrivacyCount:
     blocked: int
 
 
-def record_answers(batch: NoteBatch, ask: AskModel, model: str, folder: Path) -> Path:
+def record_answers(
+    batch: NoteBatch, ask: AskModel, model: str, fingerprint: str, folder: Path
+) -> Path:
     """Asks the model about every note, and returns the new file with what was sent and answered."""
     exchanges = []
     for note in batch.notes:
@@ -68,7 +70,7 @@ def record_answers(batch: NoteBatch, ask: AskModel, model: str, folder: Path) ->
             continue
         exchanges.append(ask_with_retries(ask, note.note_id, text))
     path = folder / f"{datetime.now(UTC):%Y%m%d-%H%M%S}.json"
-    save_recording(path, Recording(model, ollama.compute_fingerprint(), tuple(exchanges)))
+    save_recording(path, Recording(model, fingerprint, tuple(exchanges)))
     return path
 
 
@@ -86,7 +88,8 @@ def run_screening(
     started_at, version = datetime.now(UTC), compute_version(Path(__file__).parent)
     recording = None
     if recording_file is not None:
-        recording = load_recording(recording_file, ollama.compute_fingerprint())
+        fingerprints = {ollama.compute_fingerprint(), claude.compute_fingerprint()}
+        recording = load_recording(recording_file, fingerprints)
     results = [
         _process_note(note, _choose_finder(evaluator, recording, note.note_id))
         for note in batch.notes

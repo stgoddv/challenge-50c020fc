@@ -62,8 +62,8 @@ erDiagram
 
 ### Qué es una corrida
 
-Cada vez que se evalúa un grupo de notas, con el asistente o con la regla simple, se crea una corrida ([D13](../decisions.md#d13)). En la medición oficial son cuatro, todas sobre las mismas 60 notas: la oficial del
-asistente, dos más para ver si cambia el resultado, y la regla simple.
+Cada vez que se evalúa un grupo de notas, con el asistente o con la regla simple, se crea una corrida ([D13](../decisions.md#d13)). En la medición oficial son cinco, todas sobre las mismas 60 notas: la oficial del
+asistente, dos más para ver si cambia el resultado, una con Claude y la regla simple.
 
 ### De quién es el resultado
 
@@ -97,7 +97,7 @@ erDiagram
         text notes_fingerprint "huella de codigos y textos"
         text started_at "en UTC"
         text version "huella de instrucciones y codigo"
-        text model "nombre y huella. Solo del asistente"
+        text model "cual respondio. Solo del asistente"
         text recording_file "ruta relativa. Solo del asistente"
     }
     evaluations {
@@ -160,7 +160,7 @@ evidentes:
 | Campo | Para qué |
 |---|---|
 | `quotes`, varias por criterio | El diagnóstico puede llevar dos, del tipo y de la fecha, y una contradicción muestra dos frases |
-| `model` | Saber qué modelo respondió: su nombre y el comienzo de su huella, porque el mismo nombre puede pasar a otros pesos al descargarlo de nuevo. También está en la grabación, pero ese archivo puede borrarse |
+| `model` | Saber qué modelo respondió. Del local, su nombre y el comienzo de su huella, porque el mismo nombre puede pasar a otros pesos al descargarlo de nuevo. De Claude, su nombre completo, que es lo único que informa. También está en la grabación, pero ese archivo puede borrarse |
 | `notes_fingerprint` | Saber si el archivo todavía trae las notas que leyó la corrida. Se calcula de sus códigos y textos, sin la respuesta esperada: corregirla no invalida la corrida. No cubre el sexo: si se corrige, hay que volver a evaluar. Si no calza, no se mide ni se compara ([D124](minor-decisions.md#d124)) |
 | `version` | Saber si dos corridas son comparables. Se calcula del contenido ([D68](minor-decisions.md#d68)) |
 | `recording_file` | Saber qué archivo tiene lo enviado en esa corrida; al repetir, es el archivo usado. Sin él, CA3 podría medirse con la grabación de otra ([D25](minor-decisions.md#d25)) |

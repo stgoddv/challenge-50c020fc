@@ -22,9 +22,12 @@ required-version = ">=0.13.12"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# They need the model installed. To run them: pytest -m ollama
-addopts = "-m 'not ollama'"
-markers = ["ollama: asks the real model, which has to be running on this computer"]
+# They need a model installed. To run them: pytest -m ollama, or pytest -m claude
+addopts = "-m 'not ollama and not claude'"
+markers = [
+    "ollama: asks the real model, which has to be running on this computer",
+    "claude: asks Claude once, with the subscription of whoever runs it",
+]
 
 [tool.ruff]
 line-length = 100

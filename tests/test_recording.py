@@ -25,6 +25,8 @@ from trial_screening.privacy.review import AuthorizedText
 
 PERSONAL_DATA = "Eulogia Quilodrán"
 FINGERPRINT = "5b1f"
+# A recording may be of any of the two models.
+FINGERPRINTS = {"0a77", FINGERPRINT}
 NOT_FOUND = {"fragment": "", "status": "not_found", "value": ""}
 NO_FACTS = {each.name: NOT_FOUND for each in fields(Extraction)}
 INVENTED_AGE = {"fragment": "99 años", "status": "found", "value": "99 años"}
@@ -138,7 +140,7 @@ def test_d40_a_well_formed_answer_is_never_asked_again():
 
 def test_a_recording_is_read_exactly_as_it_was_saved(path):
     save_recording(path, RECORDING)
-    assert load_recording(path, FINGERPRINT) == RECORDING
+    assert load_recording(path, FINGERPRINTS) == RECORDING
 
 
 def test_d25_the_file_keeps_what_was_sent_and_one_outcome_for_a_person_to_read(path):
@@ -176,7 +178,7 @@ def test_a_recording_never_replaces_another(path):
     with pytest.raises(RecordingError) as raised:
         save_recording(path, replace(RECORDING, exchanges=()))
     assert raised.value.problem is RecordingProblem.NOT_WRITTEN
-    assert load_recording(path, FINGERPRINT) == RECORDING
+    assert load_recording(path, FINGERPRINTS) == RECORDING
 
 
 def test_d69_a_folder_that_cannot_be_used_does_not_show_its_path(tmp_path):
@@ -190,7 +192,7 @@ def test_d69_a_folder_that_cannot_be_used_does_not_show_its_path(tmp_path):
 def test_a_recording_made_with_other_instructions_is_outdated(path):
     save_recording(path, RECORDING)
     with pytest.raises(RecordingError) as raised:
-        load_recording(path, "9c2e")
+        load_recording(path, {"9c2e", "0a77"})
     assert str(raised.value) == "outdated_recording"
 
 
@@ -218,7 +220,7 @@ def test_the_exchange_of_the_broken_files_is_valid(path):
     """Without this, a case below could be rejected for another reason."""
     path.parent.mkdir()
     path.write_text(describe_exchange(), encoding="utf-8")
-    assert len(load_recording(path, FINGERPRINT).exchanges) == 1
+    assert len(load_recording(path, FINGERPRINTS).exchanges) == 1
 
 
 @pytest.mark.parametrize(
@@ -246,7 +248,7 @@ def test_d69_a_broken_recording_is_an_error_that_does_not_repeat_it(path, conten
     path.parent.mkdir()
     path.write_text(content, encoding="utf-8")
     with pytest.raises(RecordingError) as raised:
-        load_recording(path, FINGERPRINT)
+        load_recording(path, FINGERPRINTS)
     assert_hides_the_detail(raised.value, "unreadable_recording")
 
 
@@ -257,13 +259,13 @@ def test_a_recording_with_a_repeated_note_is_not_read(path):
     content["exchanges"] *= 2
     path.write_text(json.dumps(content), encoding="utf-8")
     with pytest.raises(RecordingError) as raised:
-        load_recording(path, FINGERPRINT)
+        load_recording(path, FINGERPRINTS)
     assert_hides_the_detail(raised.value, "unreadable_recording")
 
 
 def test_d69_a_recording_that_is_not_there_does_not_show_its_path(tmp_path):
     with pytest.raises(RecordingError) as raised:
-        load_recording(tmp_path / PERSONAL_DATA, FINGERPRINT)
+        load_recording(tmp_path / PERSONAL_DATA, FINGERPRINTS)
     assert_hides_the_detail(raised.value, "unreadable_recording")
 
 

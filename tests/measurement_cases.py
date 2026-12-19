@@ -3,6 +3,7 @@
 Each one changes only what it names: the rest is what a candidate has.
 """
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from trial_screening.domain import (
@@ -21,6 +22,8 @@ from trial_screening.domain import (
     Value,
 )
 from trial_screening.measurement.answers import ExpectedAnswer
+from trial_screening.measurement.measuring import measure_run
+from trial_screening.notes.reading import compute_fingerprint
 
 CANDIDATE, NOT_CANDIDATE, REVIEW = Outcome.CANDIDATE, Outcome.NOT_CANDIDATE, Outcome.REVIEW
 MET, NOT_MET, UNKNOWN = Value.MET, Value.NOT_MET, Value.UNKNOWN
@@ -78,6 +81,7 @@ def build_run(*evaluations, unprocessed=()):
     return Run(
         evaluator=Evaluator.KEYWORD_RULE,
         source_file="data/notas.csv",
+        notes_fingerprint="5c1e",
         started_at=datetime(2026, 12, 20, 15, 2, tzinfo=UTC),
         version="3f9a",
         evaluations=evaluations,
@@ -91,6 +95,14 @@ def write_texts(note_ids):
         note_id: " ".join(write_phrase(note_id, criterion) for criterion in Criterion)
         for note_id in note_ids
     }
+
+
+def measure(run, answers, texts=None, run_id=1):
+    """Measures a run that read these texts or, without them, those that its quotes come from."""
+    if texts is None:
+        texts = write_texts([*answers, *(note.note_id for note in run.evaluations)])
+    run = replace(run, notes_fingerprint=compute_fingerprint(texts))
+    return measure_run(run_id, run, answers, texts)
 
 
 ANSWERS = {

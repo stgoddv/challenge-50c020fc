@@ -314,9 +314,48 @@ def test_without_any_run_the_command_says_so_and_creates_nothing(run, database):
     assert not database.exists()
 
 
-def test_a_run_of_notes_without_expected_answers_is_not_measured(run, database, own_run, tmp_path):
-    (tmp_path / "own.toml").write_text(OWN_NOTE.replace("CASO-001", "CASO-002"), encoding="utf-8")
-    assert run("measure", "--run", "1") == (1, "", "Error: no_answers_for_run\n")
+ANOTHER_NOTE = OWN_NOTE.replace("CASO-001", "CASO-002").replace("PAC-801", "PAC-802")
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        pytest.param(OWN_NOTE.replace("No usa", "Ayer inició glargina. No usa"), id="text"),
+        pytest.param(OWN_NOTE.replace("CASO-001", "CASO-002"), id="code"),
+        pytest.param(OWN_NOTE + ANOTHER_NOTE, id="one note more"),
+    ],
+)
+def test_a_run_whose_notes_have_changed_is_not_measured_nor_compared(
+    run, own_run, tmp_path, content
+):
+    (tmp_path / "own.toml").write_text(content, encoding="utf-8")
+    run("evaluate", "--own-notes", "own.toml", "--evaluator", "keyword_rule")
+    assert run("measure", "--run", "1") == (1, "", "Error: notes_changed\n")
+    assert run("measure", "--run", "2")[0] == 0
+    result = run("measure", "--run", "1", "--compare-with", "2")
+    assert result == (1, "", "Error: runs_not_comparable\n")
+
+
+def test_a_run_is_not_measured_with_another_file_of_the_same_name(run, own_run, tmp_path):
+    """Of a file outside the project, only its name is saved."""
+    outside = tmp_path.parent / "outside"
+    outside.mkdir(exist_ok=True)
+    changed = OWN_NOTE.replace("No usa insulina", "Usa insulina")
+    (outside / "own.toml").write_text(changed, encoding="utf-8")
+    path = str(outside / "own.toml")
+    run("evaluate", "--own-notes", path, "--evaluator", "keyword_rule")
+    assert run("measure", "--run", "2") == (1, "", "Error: notes_changed\n")
+
+
+def test_a_corrected_answer_does_not_invalidate_the_run(run, own_run, tmp_path):
+    before = run("measure", "--run", "1")[1]
+    corrected = OWN_NOTE.replace('insulina = "no_cumple"', 'insulina = "cumple"')
+    assert corrected != OWN_NOTE
+    (tmp_path / "own.toml").write_text(corrected, encoding="utf-8")
+    code, after, _ = run("measure", "--run", "1")
+    assert code == 0
+    assert find_row(before, "| Insulina (exclusión) | 1 de 1")
+    assert find_row(after, "| Insulina (exclusión) | 0 de 1")
 
 
 def test_a_run_whose_file_is_not_there_is_not_measured(run, own_run, tmp_path):

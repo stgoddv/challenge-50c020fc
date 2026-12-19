@@ -98,6 +98,7 @@ TO_REVIEW = Evaluation(
 RUN = Run(
     evaluator=Evaluator.KEYWORD_RULE,
     source_file="data/niñez/notas.csv",
+    notes_fingerprint="5c1e",
     started_at=datetime(2026, 12, 19, 15, 30, 12, 345678, tzinfo=UTC),
     version="3f7a",
     evaluations=(
@@ -238,6 +239,7 @@ VALID_ROWS = {
     "runs": {
         "evaluator": "keyword_rule",
         "source_file": "notas.csv",
+        "notes_fingerprint": "5c1e",
         "started_at": "2026-12-19T15:30:12+00:00",
         "version": "3f7a",
     },
@@ -302,6 +304,9 @@ def test_the_valid_rows_are_accepted(connection, table):
         pytest.param("runs", {"evaluator": "other"}, "evaluator IN", id="evaluator"),
         pytest.param("runs", {"source_file": ""}, "source_file <> ''", id="empty source file"),
         pytest.param("runs", {"version": ""}, "version <> ''", id="empty version"),
+        pytest.param(
+            "runs", {"notes_fingerprint": ""}, "notes_fingerprint <> ''", id="empty fingerprint"
+        ),
         pytest.param("evaluations", {"run_id": 999}, "FOREIGN KEY", id="evaluation of no run"),
         pytest.param(
             "evaluations",

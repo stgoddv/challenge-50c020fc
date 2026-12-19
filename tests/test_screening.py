@@ -32,6 +32,7 @@ from trial_screening.domain import (
 from trial_screening.notes.reading import (
     NoteBatch,
     NoteSelection,
+    compute_fingerprint,
     read_official_notes,
     read_own_notes,
 )
@@ -349,6 +350,13 @@ def test_d68_the_version_changes_with_any_file_of_the_package(tmp_path):
     changed = compute_version(tmp_path)
     (tmp_path / "instructions.txt").write_text("", encoding="utf-8")
     assert len({original, changed, compute_version(tmp_path)}) == 3
+
+
+def test_a_run_keeps_the_fingerprint_of_the_notes_it_read(screen):
+    one, other = batch_of("Usa insulina."), batch_of("Sin insulina.")
+    fingerprint = screen(one).notes_fingerprint
+    assert fingerprint == compute_fingerprint({note.note_id: note.text for note in one.notes})
+    assert screen(other).notes_fingerprint != fingerprint
 
 
 # The count of personal data

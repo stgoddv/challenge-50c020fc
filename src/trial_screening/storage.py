@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS runs (
     id INTEGER PRIMARY KEY,
     evaluator TEXT NOT NULL CHECK (evaluator IN ('keyword_rule')),
     source_file TEXT NOT NULL CHECK (source_file <> ''),
+    notes_fingerprint TEXT NOT NULL CHECK (notes_fingerprint <> ''),
     started_at TEXT NOT NULL,
     version TEXT NOT NULL CHECK (version <> '')
 ) STRICT;
@@ -186,6 +187,7 @@ def _insert_run(connection: sqlite3.Connection, run: Run) -> int:
         "runs",
         evaluator=run.evaluator,
         source_file=run.source_file,
+        notes_fingerprint=run.notes_fingerprint,
         started_at=run.started_at.astimezone(UTC).isoformat(),
         version=run.version,
     )
@@ -257,6 +259,7 @@ def _read_run(connection: sqlite3.Connection, run_id: int) -> Run | None:
     return Run(
         evaluator=Evaluator(run["evaluator"]),
         source_file=run["source_file"],
+        notes_fingerprint=run["notes_fingerprint"],
         started_at=datetime.fromisoformat(run["started_at"]),
         version=run["version"],
         evaluations=tuple(_read_evaluation(connection, row) for row in evaluations),

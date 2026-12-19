@@ -167,15 +167,18 @@ def _measure(options: argparse.Namespace) -> int:
 
 
 def _read_expected(run: Run) -> tuple[AnswerGroup, Answers, Mapping[str, str]]:
-    """Reads the answers for the file of a run, and the original text of its notes."""
+    """Reads the answers for the file of a run, and the text of the notes it should have read."""
     source = Path(run.source_file)
     if source == OFFICIAL_NOTES:
         group, answers = AnswerGroup.UNLABELED, read_csv_answers(UNLABELED_ANSWERS)
+        # The run may have read only a part of this file. Our own files are always read whole.
+        run_ids = {note.note_id for note in (*run.evaluations, *run.unprocessed)}
         batch = read_official_notes(source, OFFICIAL_LABELS, NoteSelection.ALL)
+        notes = [note for note in batch.notes if note.note_id in run_ids]
     else:
         group, answers = AnswerGroup.OWN, read_own_answers(source)
-        batch = read_own_notes(source)
-    return group, answers, {note.note_id: note.text for note in batch.notes}
+        notes = read_own_notes(source).notes
+    return group, answers, {note.note_id: note.text for note in notes}
 
 
 def _show_run(run_id: int, run: Run) -> None:

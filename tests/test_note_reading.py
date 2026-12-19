@@ -14,6 +14,7 @@ from trial_screening.notes.reading import (
     NoteFileError,
     NoteFileProblem,
     NoteSelection,
+    compute_fingerprint,
     read_official_notes,
     read_own_notes,
 )
@@ -313,6 +314,19 @@ def test_d69_a_reading_error_does_not_show_the_content(tmp_path, content):
     with pytest.raises(NoteFileError) as error:
         read_official_notes(notes_path, labels_path, NoteSelection.ALL)
     assert PERSONAL_DATA not in "".join(traceback.format_exception(error.value))
+
+
+def test_the_fingerprint_changes_with_any_code_or_text_but_not_with_their_order():
+    texts = {"CASO-001": "Usa insulina.", "CASO-002": "Sin insulina."}
+    others = [
+        {**texts, "CASO-002": "Sin  insulina."},
+        {"CASO-001": texts["CASO-002"], "CASO-002": texts["CASO-001"]},
+        {"CASO-001": texts["CASO-001"]},
+        {"CASO-001": texts["CASO-001"], "CASO-003": texts["CASO-002"]},
+    ]
+    fingerprint = compute_fingerprint(texts)
+    assert compute_fingerprint(dict(reversed(texts.items()))) == fingerprint
+    assert len({fingerprint, *map(compute_fingerprint, others)}) == 5
 
 
 # With the official files, only counts and hashes are compared: a failure must not show a note.

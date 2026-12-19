@@ -19,6 +19,7 @@ from measurement_cases import (
     UNKNOWN,
     build_run,
     expect,
+    measure,
     obtain,
     write_texts,
 )
@@ -37,14 +38,9 @@ from trial_screening.measurement.measuring import (
     require_comparable,
     sort_errors,
 )
+from trial_screening.notes.reading import compute_fingerprint
 
 UNLABELED_ANSWERS = Path(__file__).parent.parent / "data" / "expected" / "unlabeled-notes.csv"
-
-
-def measure(run, answers=ANSWERS, texts=None):
-    """Measures a run, with the text that its quotes come from."""
-    note_ids = [*answers, *(note.note_id for note in run.evaluations)]
-    return measure_run(1, run, answers, texts or write_texts(note_ids))
 
 
 def get_check(measurement, condition):
@@ -69,7 +65,7 @@ ten_notes = pytest.mark.parametrize(
 
 @ten_notes
 def test_the_table_has_what_was_expected_in_its_rows(run):
-    counts = count_outcomes(measure(run).comparisons)
+    counts = count_outcomes(measure(run, ANSWERS).comparisons)
     obtained = (CANDIDATE, NOT_CANDIDATE, REVIEW, None)
     assert {row: [counts[row, column] for column in obtained] for row in Outcome} == {
         CANDIDATE: [1, 1, 1, 0],
@@ -81,12 +77,12 @@ def test_the_table_has_what_was_expected_in_its_rows(run):
 
 @ten_notes
 def test_the_main_figure_counts_the_right_outcomes(run):
-    assert count_correct(measure(run)) == 4
+    assert count_correct(measure(run, ANSWERS)) == 4
 
 
 @ten_notes
 def test_the_right_values_are_counted_by_criterion(run):
-    assert count_correct_values(measure(run).comparisons) == {
+    assert count_correct_values(measure(run, ANSWERS).comparisons) == {
         Criterion.AGE: 9,
         Criterion.DIAGNOSIS: 8,
         Criterion.HBA1C: 8,
@@ -99,7 +95,7 @@ def test_the_right_values_are_counted_by_criterion(run):
 
 @ten_notes
 def test_the_conditions_say_on_how_many_cases_and_where_they_fail(run):
-    assert measure(run).checks == (
+    assert measure(run, ANSWERS).checks == (
         Check(Condition.CANDIDATES_KEPT, 3, (Finding("NOTA-103"),)),
         # Nine notes with seven criteria, less the four that are unknown.
         Check(Condition.LITERAL_QUOTES, 59, ()),
@@ -111,7 +107,7 @@ def test_the_conditions_say_on_how_many_cases_and_where_they_fail(run):
 
 @ten_notes
 def test_the_errors_go_from_the_most_to_the_least_serious(run):
-    assert list_errors(measure(run)) == [
+    assert list_errors(measure(run, ANSWERS)) == [
         "NOTA-103",
         "NOTA-106",
         "NOTA-102",
@@ -123,12 +119,15 @@ def test_the_errors_go_from_the_most_to_the_least_serious(run):
 
 
 def test_the_notes_that_only_one_run_gets_right_are_told_apart():
-    assert find_only_correct(measure(RUN), measure(OTHER_RUN)) == ("NOTA-101",)
-    assert find_only_correct(measure(OTHER_RUN), measure(RUN)) == ("NOTA-102", "NOTA-108")
+    assert find_only_correct(measure(RUN, ANSWERS), measure(OTHER_RUN, ANSWERS)) == ("NOTA-101",)
+    assert find_only_correct(measure(OTHER_RUN, ANSWERS), measure(RUN, ANSWERS)) == (
+        "NOTA-102",
+        "NOTA-108",
+    )
 
 
 def test_a_comparison_keeps_why_its_note_was_not_processed():
-    comparisons = {each.note_id: each for each in measure(RUN).comparisons}
+    comparisons = {each.note_id: each for each in measure(RUN, ANSWERS).comparisons}
     assert comparisons["NOTA-108"].obtained is None
     assert comparisons["NOTA-108"].unprocessed_reason is UnprocessedReason.POSSIBLE_PERSONAL_DATA
     assert comparisons["NOTA-101"].unprocessed_reason is None
@@ -295,6 +294,15 @@ def test_a_run_with_none_of_the_expected_notes_is_not_measured():
     assert str(error.value) == "no_answers_for_run"
 
 
+def test_a_run_whose_notes_have_changed_is_not_measured():
+    run = replace(RUN, notes_fingerprint=compute_fingerprint(TEXTS))
+    assert measure_run(1, run, ANSWERS, TEXTS).checks
+    with pytest.raises(MeasurementError) as error:
+        measure_run(1, run, ANSWERS, TEXTS | {"NOTA-101": TEXTS["NOTA-101"] + " Usa insulina."})
+    assert error.value.problem is MeasurementProblem.NOTES_CHANGED
+    assert str(error.value) == "notes_changed"
+
+
 def test_the_expected_notes_that_the_run_does_not_have_count_as_errors():
     measurement = measure(RUN, ANSWERS | {"NOTA-201": expect(CANDIDATE)})
     assert len(measurement.comparisons) == 11
@@ -316,6 +324,7 @@ def test_r8_only_a_run_of_the_keyword_rule_is_shown_next_to_another():
     [
         pytest.param(replace(RUN, source_file="data/otras.csv"), id="another file"),
         pytest.param(replace(RUN, version="9b1c"), id="another version"),
+        pytest.param(replace(RUN, notes_fingerprint="9b1c"), id="another text"),
         pytest.param(replace(RUN, unprocessed=()), id="one note less"),
         pytest.param(RUN_WITHOUT_ITS_ID, id="a note without its id"),
     ],

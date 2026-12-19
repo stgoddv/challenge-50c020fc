@@ -16,6 +16,7 @@ from trial_screening.domain import (
 )
 from trial_screening.measurement.answers import Answers, ExpectedAnswer
 from trial_screening.measurement.checks import Finding, find_altered_quotes, find_visible_data
+from trial_screening.notes.reading import compute_fingerprint
 
 # The first limit is a requirement. The others are ours: the minimums are for a group of 30 notes
 # with 10 candidates.
@@ -80,6 +81,7 @@ class Measurement:
 class MeasurementProblem(StrEnum):
     """Why a run cannot be measured, or its report saved."""
 
+    NOTES_CHANGED = "notes_changed"
     NO_ANSWERS_FOR_RUN = "no_answers_for_run"
     RUNS_NOT_COMPARABLE = "runs_not_comparable"
     REPORT_EXISTS = "report_exists"
@@ -96,7 +98,9 @@ class MeasurementError(Exception):
 
 
 def measure_run(run_id: int, run: Run, answers: Answers, texts: Mapping[str, str]) -> Measurement:
-    """Compares a run with the answers, and checks it against the original text of its notes."""
+    """Compares a run with the answers, and checks it against the text of the notes it read."""
+    if compute_fingerprint(texts) != run.notes_fingerprint:
+        raise MeasurementError(MeasurementProblem.NOTES_CHANGED)
     if answers.keys().isdisjoint(_count_note_ids(run)):
         raise MeasurementError(MeasurementProblem.NO_ANSWERS_FOR_RUN)
     comparisons = _compare(run, answers)
@@ -113,7 +117,9 @@ def measure_run(run_id: int, run: Run, answers: Answers, texts: Mapping[str, str
 def require_comparable(main: Run, other: Run) -> None:
     """Raises unless the other is a run of the keyword rule on the same notes with the same code."""
     have_same_origin = (main.source_file, main.version) == (other.source_file, other.version)
-    have_same_notes = _count_note_ids(main) == _count_note_ids(other)
+    have_same_notes = main.notes_fingerprint == other.notes_fingerprint and _count_note_ids(
+        main
+    ) == _count_note_ids(other)
     is_keyword_rule = other.evaluator is Evaluator.KEYWORD_RULE
     if not (have_same_origin and have_same_notes and is_keyword_rule):
         raise MeasurementError(MeasurementProblem.RUNS_NOT_COMPARABLE)

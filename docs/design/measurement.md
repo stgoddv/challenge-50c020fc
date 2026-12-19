@@ -53,9 +53,10 @@ Hoy se miden corridas de la regla simple. Los avisos, la grabación, el costo y 
   - es el único lugar que lee las **respuestas** oficiales. Evaluar puede leer solo los códigos de nota, para elegir cuáles procesar;
   - sirve igual para las notas oficiales y para las propias, cambiando las respuestas esperadas;
   - las columnas se leen por su nombre. Si falta una, o si una palabra no es de las oficiales, se detiene: con columnas corridas saldrían cifras creíbles pero falsas. El error no dice la nota ni el valor;
-  - dos corridas se comparan solo si leyeron el mismo archivo, con las mismas notas y la misma versión del código, y si la segunda es de la regla simple ([D124](minor-decisions.md#d124)).
-- **Si falla:** si no se indica la corrida, o no existe, se detiene y muestra las que hay ([D82](minor-decisions.md#d82)). También se detiene si ninguna nota de la corrida tiene respuesta esperada, o si ya no encuentra el archivo
-  de las notas. De un archivo que estaba fuera del proyecto solo se guardó el nombre, así que esa corrida no se puede medir.
+  - dos corridas se comparan solo si leyeron el mismo archivo, con las mismas notas, el mismo texto y la misma versión del código, y si la segunda es de la regla simple ([D124](minor-decisions.md#d124)).
+- **Si falla:** si no se indica la corrida, o no existe, se detiene y muestra las que hay ([D82](minor-decisions.md#d82)). También se detiene si ninguna nota de la corrida tiene respuesta esperada, si ya no encuentra el archivo
+  de las notas, o si sus notas ya no son las que leyó la corrida (`notes_changed`). Cambiar solo una respuesta esperada no lo impide. De un archivo que estaba fuera del proyecto solo se guardó el nombre, así que esa corrida
+  no se puede medir, salvo que se copien las mismas notas a la raíz del proyecto.
 - **Qué no hace:** no corrige respuestas oficiales ni completa resultados.
 - **Origen:** R8, HU5 y el plan de evaluación.
 

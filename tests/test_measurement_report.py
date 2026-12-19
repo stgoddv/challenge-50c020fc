@@ -17,6 +17,7 @@ from measurement_cases import (
     UNKNOWN,
     build_run,
     expect,
+    measure,
     obtain,
     write_texts,
 )
@@ -35,7 +36,6 @@ from trial_screening.measurement.measuring import (
     Condition,
     MeasurementError,
     MeasurementProblem,
-    measure_run,
 )
 from trial_screening.measurement.report import (
     CONDITION_NAMES,
@@ -54,8 +54,7 @@ MARKDOWN = r"*8,4* _y_ <b> ![i](x) `c` \| ~~d~~ &lt;"
 
 def report_on(answers, *evaluations, texts=None, group=AnswerGroup.UNLABELED):
     """Returns the report of a run with these notes."""
-    run = build_run(*evaluations)
-    return write_report(group, measure_run(1, run, answers, texts or write_texts(answers)))
+    return write_report(group, measure(build_run(*evaluations), answers, texts))
 
 
 def report_on_hba1c(evaluation, text=""):
@@ -77,7 +76,7 @@ def find_rows(report, start):
 
 def test_the_report_of_two_runs_is_the_one_written_by_hand():
     main, other = (
-        measure_run(number, run, ANSWERS, TEXTS) for number, run in ((7, RUN), (8, OTHER_RUN))
+        measure(run, ANSWERS, TEXTS, number) for number, run in ((7, RUN), (8, OTHER_RUN))
     )
     expected = EXPECTED_REPORT.read_text(encoding="utf-8")
     assert write_report(AnswerGroup.UNLABELED, main, other) == expected

@@ -2,12 +2,14 @@
 
 import csv
 import io
+import json
 import re
 import tomllib
 import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
+from hashlib import sha256
 from pathlib import Path
 
 from trial_screening.domain import Note, Sex, UnprocessedNote, UnprocessedReason
@@ -100,6 +102,11 @@ def read_own_rows(path: Path) -> list[Row]:
         raise NoteFileError(NoteFileProblem.INVALID_FORMAT)
     _reject_repeated(rows)
     return rows
+
+
+def compute_fingerprint(texts: Mapping[str, str]) -> str:
+    """Returns a fingerprint that changes with any note id or text, but not with their order."""
+    return sha256(json.dumps(sorted(texts.items())).encode()).hexdigest()
 
 
 def read_csv_records(path: Path) -> tuple[list[str], list[list[str]]]:

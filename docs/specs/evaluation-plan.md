@@ -160,7 +160,7 @@ medición y se aclara en los resultados.
 - [x] Lectura a ciegas hecha, como dice el punto 1 de esta sección.
 - [ ] Modelo e instrucciones fijos.
 - [x] El comando de medir acepta las respuestas oficiales ([D123](minor-decisions.md#d123)), con una prueba que compara solo los conteos de CA1: 30 respuestas; 10, 14 y 6.
-- [ ] Casos reservados escritos, con sus respuestas revisadas por una persona, y sin usar.
+- [ ] Casos reservados escritos, con sus respuestas revisadas a ciegas por otros modelos, y sin usar. El plan pedía que las revisara una persona, y se cambió antes de medir: no se hizo.
 - [ ] Revisión de seguridad y privacidad del código hecha.
 - [ ] Una persona disponible ese día para listar los datos personales de las 10 notas.
 
@@ -195,7 +195,7 @@ parecidas.
 - Aquí 1 de cada 3 notas es de un candidato. En la práctica serían menos, y habría más avisos equivocados por cada acierto.
 - Son notas ficticias y parecidas entre sí, también a las usadas para desarrollar. Por eso los márgenes anteriores son optimistas, y el resultado no
   se puede trasladar a notas reales.
-- Las respuestas esperadas de los casos propios las revisa una persona sin formación clínica. En un uso real las validaría alguien clínico.
+- Las respuestas esperadas de los casos propios las revisaron otros modelos, a ciegas, y no una persona. En un uso real las validaría alguien clínico.
 - Con temperatura 0, las dos corridas extra comprueban que el resultado se repite, no cuánto varía
   ([D33](minor-decisions.md#d33)).
 

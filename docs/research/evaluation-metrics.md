@@ -67,14 +67,14 @@ especificidad, F1, valor predictivo negativo y MCC. Referencias, no comparables 
 | Resultado | Compatible con una tasa real de |
 |---|---|
 | 27 de 30 | 74 % a 97 % |
-| 28 de 30 | 79 % a 98 % |
-| 29 de 30 | 83 % a 99 % |
-| 30 de 30 | 89 % a 100 % |
-| 9 de 10 candidatos detectados | 60 % a 98 % |
+| 28 de 30 | 78 % a 99 % |
+| 29 de 30 | 83 % a 100 % |
+| 30 de 30 | al menos 90 % |
+| 9 de 10 candidatos detectados | 59 % a 99 % |
 | 0 de 10 candidatos descartados | hasta 26 % de descartes |
-| 0 de 6 «revisar» descartados | hasta 39 % de descartes |
+| 0 de 6 «revisar» descartados | hasta 40 % de descartes |
 
-Las cinco primeras filas son intervalos de Wilson del 95 %; las dos últimas, límites superiores exactos del 95 %, de un lado.
+Donde hubo alguna falla son intervalos de Wilson del 95 %; donde no hubo ninguna, límites exactos del 95 %, de un lado. Todos, redondeados hacia afuera ([D132](../design/minor-decisions.md#d132)).
 
 Los límites del plan (27 de 30, 9 de 10 y 0 de 6) atrapan un sistema malo, pero no demuestran que uno sea bueno:
 
@@ -133,6 +133,17 @@ la regla acierta 85 %, de 25 % si acierta 80 % y de 62 % si acierta 70 %.
 Tampoco se usan la especificidad, que mezcla N y R, ni el acierto «solo entre lo que decide»: el sistema A acierta 21 de 21 ahí y
 perdió 3 candidatos. No hace falta un intervalo para la diferencia con la regla: bastan los dos conteos.
 
+### Qué se agregó antes de medir
+
+El 2026-12-19 se buscó, sin mirar ningún resultado, qué faltaba para saber si el asistente funciona o no. Se agregaron dos medidas y cambió cómo se informan otras ([plan](../evaluation-plan.md#5-qué-más-se-informa)):
+
+| Medida | Qué la respalda |
+|---|---|
+| Notas correctas por completo | Ni el resultado ni la explicación bastan para saber si el motivo era bueno: en [Wornow y otros][6], el 75 % de las decisiones incorrectas traía una explicación que los médicos consideraron correcta, en todo o en parte. La medida exacta es nuestra: no encontramos un artículo que la informe |
+| Inventado, omitido y mal leído | [TrialGPT][1] confunde «no excluido» con «sin información». Usar mal un dato ausente es una de las cuatro fallas que [MSK-MATCH][8] encontró en el modelo solo. Un [estudio de resúmenes clínicos][26] también separa lo inventado de lo omitido, cada uno con su total |
+| Sin margen sobre criterios | [MIMIC-CTRL-2026][9] calcula sus intervalos remuestreando pacientes y no criterios, porque los de un mismo paciente no son independientes |
+| Límite exacto en vez de la regla de 3 | El [texto que la explica][27] la da para más de 30 casos |
+
 ## Qué tan firme es
 
 - **Bien respaldado:** que una métrica global esconde errores graves, y que lo no concluyente debe contarse en el total. Los márgenes y
@@ -149,6 +160,8 @@ perdió 3 candidatos. No hace falta un intervalo para la diferencia con la regla
 ## Detalle para construir
 
 ### Tabla de resultados para el README
+
+Es la propuesta inicial. Lo que se informa hoy está en el [plan](../evaluation-plan.md#5-qué-más-se-informa).
 
 > **Resultado.** El asistente descartó a _ de 10 candidatos y acertó _ de 30 notas. La regla simple descartó a _ y acertó _.
 > Con 30 notas, una diferencia de pocas notas puede ser azar.
@@ -186,7 +199,7 @@ nunca sumados; y una frase sobre las alternativas: «No usamos F1 porque no dist
 | Pares con un solo cambio | Par resuelto: las dos versiones correctas. Aparte, los pares con la misma respuesta en ambas | Quien responde siempre lo mismo acierta la mitad de las notas y ningún par cuando el cambio altera la respuesta ([contrast sets][12]) |
 | Notas en «revisar» | Siempre junto al 6 correcto | Menos no es mejor: 3 de 30 puede significar que inventó datos |
 | Costo por nota | Total gastado, con reintentos y fallas, dividido por las notas intentadas | Lo fallido también se paga |
-| Tiempo por nota | Mediana y máximo | Con 60 notas, un percentil 95 son 3 notas |
+| Tiempo por nota | Mediana y máximo; el p95, desde 60 notas | Con 30, el p95 es el penúltimo valor |
 
 ### Sistemas para probar la evaluación
 
@@ -229,6 +242,8 @@ Consultadas el 2026-12-18. Ninguna se leyó completa.
 [Fagerland y otros, 2013][11] · [Contrast Sets, 2020][12] · [revisión de alcance, JCO CCI, 2025][13] ·
 [Verifiable by Construction, 2026][15] · [Opitz, 2024][24] · [Atil y otros, versión 5, 2025][25]
 
+**Abiertas el 2026-12-19, en las partes citadas:** [invenciones y omisiones en resúmenes clínicos, 2025][26] · [regla de 3, BMJ, 1995][27]
+
 **Leídas solo en resumen:** [RECTIFIER, NEJM AI, 2024][7] · [Swaminathan y otros, JAMIA, 2023][23]
 
 **No se pudo leer:** PANCR-AI (JMIR Cancer, 2026). No se usa como evidencia.
@@ -249,3 +264,5 @@ Consultadas el 2026-12-18. Ninguna se leyó completa.
 [23]: https://doi.org/10.1093/jamia/ocad182
 [24]: https://arxiv.org/abs/2404.16958
 [25]: https://arxiv.org/abs/2408.04667
+[26]: https://pmc.ncbi.nlm.nih.gov/articles/PMC12075489/
+[27]: https://pmc.ncbi.nlm.nih.gov/articles/PMC2550668/

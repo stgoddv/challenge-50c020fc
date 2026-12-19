@@ -304,3 +304,47 @@ otro_estudio = "no_cumple"
     assert "Corrida 1, asistente" in report
     assert "Corrida 2, regla simple" in report
     assert "| **1 de 1** | **1 de 1** |" in report
+
+
+def test_the_measurement_reads_the_recording_and_the_list_of_a_person(
+    project, capsys, replace_model
+):
+    expected = "[note.expected]\nresultado = 'revisar'\n" + "".join(
+        f"{name} = 'sin_info'\n"
+        for name in (
+            "edad",
+            "diagnostico",
+            "hba1c",
+            "embarazo",
+            "renal",
+            "insulina",
+            "otro_estudio",
+        )
+    )
+    note = OWN_NOTE.replace("Usa insulina.", f"La paciente Sra. {PERSONAL_DATA} viene bien.")
+    (project / "own.toml").write_text(note + expected, encoding="utf-8")
+    (project / "list.txt").write_text(f"CASO-001,{PERSONAL_DATA}\n", encoding="utf-8")
+    replace_model(InventedModel({"viene": answer_with()}))
+    main(ASK_ABOUT_OWN)
+    capsys.readouterr()
+
+    measure = ["measure", "--run", "1", "--personal-data", "list.txt"]
+    assert main(measure) == 0
+    assert "Tampoco lo que listó una persona: 1 dato, de 1 nota |" in capsys.readouterr().out
+
+    assert main([*measure, "--repeat", "1"]) == 1
+    assert capsys.readouterr().err == "Error: runs_not_comparable\n"
+    assert main([*measure, "--repeat", "9"]) == 1
+    assert capsys.readouterr().err.startswith("Error: run_not_found\n")
+
+    [recording] = find_recordings(project)
+    sent = recording.read_text(encoding="utf-8").replace("[NOMBRE]", "Soto")
+    recording.write_text(sent, encoding="utf-8")
+    assert main(measure) == 0
+    output = capsys.readouterr().out
+    assert "posible dato personal: CASO-001 (lo enviado al modelo)" in output
+    assert "Soto" not in output
+
+    recording.unlink()
+    assert main(measure) == 1
+    assert capsys.readouterr().err == "Error: unreadable_recording\n"

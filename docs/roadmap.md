@@ -11,7 +11,7 @@ Primero el recorrido completo con la regla simple, después el modelo, y la medi
 | 4 | [Mejoras opcionales](#4-mejoras-opcionales) | No hay fin: se toman por relevancia |
 | 5 | [Camino a producción](#5-camino-a-producción) | Solo se describe |
 
-**Estado:** etapa 0 terminada, y programadas las reglas que evalúan y deciden, y los pasos 1 a 3 del MVP. Del paso 4 falta que el reporte informe el tiempo y busque datos personales en la grabación. El paso 5 está terminado: la verificación se programó antes que el modelo, para que nunca se aceptara una respuesta sin comprobarla, y [no hubo que ajustar](#ajustar-el-modelo).
+**Estado:** etapa 0 terminada, y programadas las reglas que evalúan y deciden, y los pasos 1 a 5 del MVP. Faltan los avisos y las vistas. La verificación se programó antes que el modelo, para que nunca se aceptara una respuesta sin comprobarla, y [no hubo que ajustar](#ajustar-el-modelo).
 
 ## 0. Base
 
@@ -70,7 +70,9 @@ Al cerrar el paso 5 se corren las 30 notas sin etiqueta y los casos de ajuste. L
 | Pacientes descartados por error, asistente | 0 | 0 |
 | Citas literales, asistente | 214 de 214 | 96 de 96 |
 | Notas no procesadas, asistente | 0 | 0 |
-| Tiempo por nota, mediana | 5,7 s | 6,2 s |
+| Correctas por completo, asistente | 30 | 14 |
+| Correctas por completo, regla simple | 30 | 12 |
+| Tiempo por nota, mediana y máximo | 5,7 y 6,3 s | 6,0 y 16,0 s |
 
 **Qué no demuestra.** No dice cuánto acierta el asistente con notas nuevas:
 

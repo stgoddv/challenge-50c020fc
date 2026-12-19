@@ -1,21 +1,36 @@
 """Compares a run with its expected answers: what it got right, and the conditions it breaks."""
 
 from collections import Counter
-from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from enum import StrEnum
 
+from trial_screening.assistant.recording import (
+    Exchange,
+    Recording,
+    RecordingError,
+    RecordingProblem,
+)
 from trial_screening.domain import (
     Criterion,
     Evaluation,
     Evaluator,
     Outcome,
     Run,
+    UnknownReason,
     UnprocessedReason,
     Value,
 )
 from trial_screening.measurement.answers import Answers, ExpectedAnswer
-from trial_screening.measurement.checks import Finding, find_altered_quotes, find_visible_data
+from trial_screening.measurement.checks import (
+    Finding,
+    PersonalData,
+    find_altered_quotes,
+    find_listed_data,
+    find_listed_parts,
+    find_visible_data,
+    find_withdrawn,
+)
 from trial_screening.notes.reading import compute_fingerprint
 
 # The first limit is a requirement. The others are ours: the minimums are for a group of 30 notes
@@ -49,6 +64,15 @@ class Condition(StrEnum):
     INSULIN_USE = "insulin_use"
 
 
+class ValueMistake(StrEnum):
+    """How the value of a criterion can be wrong. An unknown value is always the prudent one."""
+
+    INVENTED = "invented"
+    OMITTED = "omitted"
+    MISREAD = "misread"
+    UNPROCESSED = "unprocessed"
+
+
 @dataclass(frozen=True)
 class Check:
     """A condition, on how many cases it was checked, and where it breaks."""
@@ -56,6 +80,8 @@ class Check:
     condition: Condition
     cases: int
     failures: tuple[Finding, ...]
+    # What only a person can tell.
+    doubts: tuple[Finding, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -76,6 +102,14 @@ class Measurement:
     run: Run
     comparisons: tuple[NoteComparison, ...]
     checks: tuple[Check, ...]
+    # What was sent and answered about each note. The keyword rule sends nothing.
+    exchanges: tuple[Exchange, ...] = ()
+    personal_data: PersonalData | None = None
+    # The notes where something was hidden, and the person listed nothing.
+    unlisted: tuple[str, ...] = ()
+
+
+type RecordedRun = tuple[Run, Recording | None]
 
 
 class MeasurementProblem(StrEnum):
@@ -84,6 +118,8 @@ class MeasurementProblem(StrEnum):
     NOTES_CHANGED = "notes_changed"
     NO_ANSWERS_FOR_RUN = "no_answers_for_run"
     RUNS_NOT_COMPARABLE = "runs_not_comparable"
+    INVALID_PERSONAL_DATA = "invalid_personal_data"
+    PERSONAL_DATA_NOT_IN_NOTE = "personal_data_not_in_note"
     REPORT_EXISTS = "report_exists"
     REPORT_NOT_WRITTEN = "report_not_written"
 
@@ -97,31 +133,52 @@ class MeasurementError(Exception):
         self.problem = problem
 
 
-def measure_run(run_id: int, run: Run, answers: Answers, texts: Mapping[str, str]) -> Measurement:
-    """Compares a run with the answers, and checks it against the text of the notes it read."""
+def measure_run(
+    run_id: int,
+    run: Run,
+    answers: Answers,
+    texts: Mapping[str, str],
+    recording: Recording | None = None,
+    personal_data: PersonalData | None = None,
+) -> Measurement:
+    """Compares a run with the answers, and checks it against the notes and what was recorded."""
     if compute_fingerprint(texts) != run.notes_fingerprint:
         raise MeasurementError(MeasurementProblem.NOTES_CHANGED)
     if answers.keys().isdisjoint(_count_note_ids(run)):
         raise MeasurementError(MeasurementProblem.NO_ANSWERS_FOR_RUN)
+    recording = _select_exchanges(run, recording)
     comparisons = _compare(run, answers)
     checks = (
         _check_candidates_kept(comparisons),
         _check_literal_quotes(run, texts),
-        _check_no_personal_data(run),
+        _check_no_personal_data(run, recording, personal_data),
         _check_missing_hba1c(comparisons),
         _check_insulin_use(comparisons),
     )
-    return Measurement(run_id, run, comparisons, checks)
+    exchanges = recording.exchanges if recording else ()
+    unlisted = tuple(
+        each.note_id
+        for each in exchanges
+        if each.sent_text != texts[each.note_id] and each.note_id not in (personal_data or {})
+    )
+    return Measurement(run_id, run, comparisons, checks, exchanges, personal_data, unlisted)
 
 
 def require_comparable(main: Run, other: Run) -> None:
     """Raises unless the other is a run of the keyword rule on the same notes with the same code."""
-    have_same_origin = (main.source_file, main.version) == (other.source_file, other.version)
-    have_same_notes = main.notes_fingerprint == other.notes_fingerprint and _count_note_ids(
-        main
-    ) == _count_note_ids(other)
-    is_keyword_rule = other.evaluator is Evaluator.KEYWORD_RULE
-    if not (have_same_origin and have_same_notes and is_keyword_rule):
+    if not _have_same_conditions(main, other) or other.evaluator is not Evaluator.KEYWORD_RULE:
+        raise MeasurementError(MeasurementProblem.RUNS_NOT_COMPARABLE)
+
+
+def require_repetitions(main: RecordedRun, others: Sequence[RecordedRun]) -> None:
+    """Raises unless each run asked the same model again, on the same notes with the same code."""
+    run, _ = main
+    # Two runs of the same answers always agree, and would prove nothing. Comparing the names of
+    # their files would miss a copy, and the model never takes the same time twice.
+    asked = {recording.exchanges for _, recording in (main, *others) if recording}
+    if len(asked) <= len(others) or not all(
+        _have_same_conditions(run, other) and run.model == other.model for other, _ in others
+    ):
         raise MeasurementError(MeasurementProblem.RUNS_NOT_COMPARABLE)
 
 
@@ -145,6 +202,35 @@ def count_correct_values(comparisons: Iterable[NoteComparison]) -> Counter[Crite
     )
 
 
+def count_value_errors(
+    comparisons: Iterable[NoteComparison],
+) -> Counter[tuple[Criterion, ValueMistake]]:
+    """Counts the wrong values of each criterion by kind."""
+    return Counter(
+        (criterion, _classify_mistake(comparison, criterion))
+        for comparison in comparisons
+        for criterion in Criterion
+        if not _has_right_value(comparison, criterion)
+    )
+
+
+def count_fully_correct(comparisons: Iterable[NoteComparison]) -> int:
+    """Counts the notes with the right outcome and the seven right values."""
+    return sum(not _has_error(comparison) for comparison in comparisons)
+
+
+def count_unverified(run: Run) -> tuple[Counter[Criterion], int]:
+    """Counts the criteria left unknown because a fact was not accepted, and their notes."""
+    unverified = [
+        (note.note_id, each.criterion)
+        for note in run.evaluations
+        for each in note.evaluation.criteria
+        if each.unknown_reason is UnknownReason.UNVERIFIED
+    ]
+    note_ids = {note_id for note_id, _ in unverified}
+    return Counter(criterion for _, criterion in unverified), len(note_ids)
+
+
 def sort_errors(comparisons: Iterable[NoteComparison]) -> tuple[NoteComparison, ...]:
     """Returns the notes with something wrong, from the most to the least serious."""
     errors = [comparison for comparison in comparisons if _has_error(comparison)]
@@ -156,7 +242,50 @@ def find_only_correct(one: Measurement, other: Measurement) -> tuple[str, ...]:
     return tuple(sorted(_find_correct(one) - _find_correct(other)))
 
 
+def find_unstable(
+    measurement: Measurement, repetitions: Iterable[Run]
+) -> dict[str, tuple[Outcome | None, ...]]:
+    """Returns the outcomes of each compared note that does not have the same one in every run."""
+    runs = [_get_outcomes(run) for run in (measurement.run, *repetitions)]
+    outcomes_by_note = {
+        each.note_id: tuple(outcomes.get(each.note_id) for outcomes in runs)
+        for each in sorted(measurement.comparisons, key=lambda each: each.note_id)
+    }
+    return {
+        note_id: outcomes
+        for note_id, outcomes in outcomes_by_note.items()
+        if None in outcomes or len(set(outcomes)) > 1
+    }
+
+
 # From a run to its comparisons
+
+
+def _have_same_conditions(one: Run, other: Run) -> bool:
+    """Tells whether two runs read the same notes with the same code."""
+    return (one.source_file, one.version, one.notes_fingerprint, _count_note_ids(one)) == (
+        other.source_file,
+        other.version,
+        other.notes_fingerprint,
+        _count_note_ids(other),
+    )
+
+
+def _get_outcomes(run: Run) -> dict[str, Outcome]:
+    """Returns the outcome of each note that a run evaluated."""
+    return {note.note_id: note.evaluation.outcome for note in run.evaluations}
+
+
+def _select_exchanges(run: Run, recording: Recording | None) -> Recording | None:
+    """Leaves only the notes of the run, or raises if what was sent about one is not there."""
+    note_ids = _count_note_ids(run)
+    exchanges = tuple(
+        each for each in (recording.exchanges if recording else ()) if each.note_id in note_ids
+    )
+    recorded_ids = {each.note_id for each in exchanges}
+    if run.evaluator is Evaluator.ASSISTANT and not recorded_ids.issuperset(_get_outcomes(run)):
+        raise RecordingError(RecordingProblem.INCOMPLETE)
+    return recording and replace(recording, exchanges=exchanges)
 
 
 def _count_note_ids(run: Run) -> Counter[str | None]:
@@ -194,6 +323,17 @@ def _get_value(comparison: NoteComparison, criterion: Criterion) -> Value | None
 def _has_right_value(comparison: NoteComparison, criterion: Criterion) -> bool:
     """Tells whether a criterion has the expected value."""
     return _get_value(comparison, criterion) is comparison.expected.values[criterion]
+
+
+def _classify_mistake(comparison: NoteComparison, criterion: Criterion) -> ValueMistake:
+    """Returns the kind of a value that is wrong."""
+    if comparison.obtained is None:
+        return ValueMistake.UNPROCESSED
+    if comparison.expected.values[criterion] is Value.UNKNOWN:
+        return ValueMistake.INVENTED
+    if _get_value(comparison, criterion) is Value.UNKNOWN:
+        return ValueMistake.OMITTED
+    return ValueMistake.MISREAD
 
 
 def _has_right_outcome(comparison: NoteComparison) -> bool:
@@ -235,9 +375,19 @@ def _check_literal_quotes(run: Run, texts: Mapping[str, str]) -> Check:
     return Check(Condition.LITERAL_QUOTES, quote_count, find_altered_quotes(run, texts))
 
 
-def _check_no_personal_data(run: Run) -> Check:
-    """No quote of the run shows personal data that a pattern can see."""
-    return Check(Condition.NO_PERSONAL_DATA, len(run.evaluations), find_visible_data(run))
+def _check_no_personal_data(
+    run: Run, recording: Recording | None, personal_data: PersonalData | None
+) -> Check:
+    """No text that the run left shows what a pattern sees, or what a person listed."""
+    listed = personal_data or {}
+    failures = find_withdrawn(recording) + find_listed_data(run, recording, listed)
+    doubts = find_visible_data(run, recording) + find_listed_parts(run, recording, listed)
+    return Check(
+        Condition.NO_PERSONAL_DATA,
+        len(run.evaluations),
+        failures,
+        tuple(doubt for doubt in dict.fromkeys(doubts) if doubt not in failures),
+    )
 
 
 def _check_missing_hba1c(comparisons: Iterable[NoteComparison]) -> Check:

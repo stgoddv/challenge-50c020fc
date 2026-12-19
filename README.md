@@ -56,6 +56,8 @@ Compara la corrida con las respuestas esperadas y muestra un reporte en Markdown
 
 - ver qué corridas hay, con `measure` sin indicar ninguna;
 - mostrar al lado una corrida de la regla simple, con `--compare-with 2`;
+- ver en cuántas notas cambia el resultado al volver a preguntarle al modelo, con `--repeat 3 4`;
+- buscar los datos personales que listó una persona, con `--personal-data ARCHIVO`, en las citas y en lo enviado al modelo. Cada línea es un código de nota, una coma y un dato;
 - guardar el reporte en un archivo nuevo, con `--report ARCHIVO`. La carpeta debe existir.
 
 Por ahora compara solo con respuestas nuestras: las de las 30 notas sin respuesta oficial y las de los casos propios. Con esas notas se construyó el sistema, así que sirven para encontrar errores y no para decir cuánto acierta. Las

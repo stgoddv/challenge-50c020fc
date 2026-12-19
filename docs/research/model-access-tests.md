@@ -32,7 +32,7 @@ Las llamadas gastan del cupo normal de la suscripción, comprobado en la cuenta.
 Qué dice la documentación:
 
 - Si existe `ANTHROPIC_API_KEY`, `-p` la usa siempre y cobra por API ([variables de entorno](https://code.claude.com/docs/en/env-vars)).
-- Si la respuesta no cumple el esquema, reintenta solo hasta 4 veces (misma página). Nuestro diseño define uno.
+- Si la respuesta no cumple el esquema, reintenta solo hasta 4 veces (misma página). Nuestro diseño define dos.
 - La suscripción supone un uso individual y ordinario. Quien construye productos para otros debe usar una clave de API o un proveedor de nube
   ([condiciones](https://code.claude.com/docs/en/legal-and-compliance)). La página no menciona `claude -p` por su nombre.
 - `--bare` no acepta la suscripción; por eso se usó `--safe-mode` ([modo sin interfaz](https://code.claude.com/docs/en/headless)).
@@ -65,12 +65,12 @@ Ollama 0.40.21, GPU NVIDIA RTX 3060 de portátil con 6 GB y 32 GB de RAM. Temper
 
 ## Qué decidimos
 
-- Los dos se usan desde el inicio ([D10](../decisions.md#d10)), y cuál queda se decide con una regla escrita antes ([D31](../design/minor-decisions.md#d31)).
-- `claude -p` es para ajustar y medir en el equipo propio. Para usuarios iría Bedrock.
-- El adaptador quita la clave del entorno, apaga los reintentos y la segunda llamada, y manda la nota por la entrada estándar ([componentes](../design/components.md#el-cliente-del-modelo)).
+- Se parte solo con `gemma4:e4b`. `claude -p` se agrega si no alcanza ([D10](../decisions.md#d10)).
+- `claude -p` sería para ajustar y medir en el equipo propio. Para usuarios iría Bedrock.
+- Si se agrega, su adaptador quita `ANTHROPIC_API_KEY` del entorno, porque con ella cobraría por API; apaga los reintentos (`MAX_STRUCTURED_OUTPUT_RETRIES=1` y `CLAUDE_CODE_MAX_RETRIES`), la segunda llamada
+  (`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`) y las actualizaciones (`DISABLE_AUTOUPDATER=1`); manda la nota por la entrada estándar, y suma los tokens de caché, que llegan aparte.
 - Si el modelo dice que el dato no está, se ignora lo demás ([D34](../design/minor-decisions.md#d34)).
 - Se fijó un contexto de 8.192 para `gemma`, mayor que el de la prueba ([D33](../design/minor-decisions.md#d33)).
-- Lo ajustado con la suscripción se comprobaría con una corrida en Bedrock, si hay acceso ([mejoras](../roadmap.md#4-mejoras-opcionales)).
 
 ## Qué tan firme es
 

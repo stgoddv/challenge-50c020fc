@@ -10,7 +10,7 @@ Las partes del código, qué hace cada una y quién puede usar a quién. Los dia
 | Entrada | Comandos | `cli` | Recibe la orden, llama a un flujo y muestra lo que devuelve. No contiene reglas |
 | Flujos | Evaluación | `screening` | Ejecuta en orden los pasos de [evaluar una nota](evaluate-notes.md) y cierra la corrida |
 | | Avisos | `alerts` | [Redacta avisos](alerts.md) y registra la respuesta del médico |
-| | Consultas | `queries` | [Muestra lo guardado](queries.md) a quien puede verlo |
+| | Consultas | `queries` | [Muestra lo guardado](queries.md) |
 | | Medición | `measurement` | [Compara corridas](measurement.md) con las respuestas esperadas y comprueba las condiciones |
 | Obtener los datos de la nota | Asistente | `assistant` | Extrae los datos con el modelo y los [verifica](verification.md). Incluye el cliente del modelo |
 | | Regla simple | `keyword_rule` | Los obtiene con palabras clave, para comparar |
@@ -19,7 +19,7 @@ Las partes del código, qué hace cada una y quién puede usar a quién. Los dia
 | | Elegibilidad | `eligibility` | Evalúa los 7 criterios y clasifica |
 | | Almacenamiento | `storage` | Guarda y consulta. Único lugar con SQL |
 | Base | Tipos comunes | `domain` | Qué es cada cosa: nota, cita, evaluación, resultado |
-| | Estudio | `study` | Criterios, umbrales, tabla de términos y textos en español |
+| | Estudio | `study` | Criterios, umbrales, tabla de nombres y textos en español |
 
 En el código van en inglés; en los documentos, con sus nombres en español. Se parte con unos 20 archivos en total, y se divide el que crezca.
 
@@ -29,12 +29,12 @@ Un componente se separa si cambia por un motivo propio, si se describe en una fr
 ([D103](minor-decisions.md#d103)).
 
 - **Un componente por flujo, y no por paso.** Cada flujo tiene otro usuario y otro motivo para cambiar.
-- **Privacidad y Elegibilidad no van dentro de Evaluación,** porque Medición también las usa.
+- **Privacidad y Elegibilidad no van dentro de Evaluación,** porque cada una se prueba sola. Consultas también usa Elegibilidad.
 - **Extracción y verificación van juntas en el Asistente,** en archivos distintos. Hacia afuera son una sola pieza, que la Regla simple reemplaza completa.
 - **Que la cita esté en la nota se comprueba en Lectura y citas,** y no en el Asistente, para que valga también para la Regla simple
   ([D54](minor-decisions.md#d54)).
 - **Los textos en español van en un solo módulo,** porque los comparten avisos, consultas y reporte.
-- **La tabla de términos va en Estudio,** porque la usan la verificación, la privacidad y las instrucciones del modelo ([D49](minor-decisions.md#d49)).
+- **La tabla de nombres va en Estudio,** porque dice cómo se nombra cada criterio. La usan la verificación y las instrucciones del modelo ([D49](minor-decisions.md#d49)).
 
 ## Evaluar notas
 
@@ -103,23 +103,21 @@ flowchart LR
     CLI["<b>Comandos</b><br/>Reciben la orden y<br/>muestran el resultado"]
     MEAS["<b>Medición</b><br/>Calcula aciertos<br/>y condiciones"]
     STORE["<b>Almacenamiento</b><br/>Guarda y consulta<br/>resultados"]
-    ELIG["<b>Elegibilidad</b><br/>Evalúa los 7 criterios<br/>y clasifica"]
-    PRIV["<b>Privacidad</b><br/>Oculta y revisa<br/>datos personales"]
     READ["<b>Lectura y citas</b><br/>Lee notas y busca<br/>citas en ellas"]
     ANSWERS["Respuestas esperadas"]
+    RECORDED["Grabación del modelo"]
     REPORTS["Reportes"]
 
     CLI --> MEAS
     MEAS -->|"lee corridas"| STORE
-    MEAS -->|"mide al modelo<br/>sin verificar"| ELIG
-    MEAS -->|"comprueba<br/>lo enviado"| PRIV
-    MEAS -->|"comprueba<br/>las citas"| READ
+    MEAS -->|"lee las notas"| READ
     MEAS -->|"compara"| ANSWERS
+    MEAS -->|"busca datos personales<br/>en lo enviado"| RECORDED
     MEAS -->|"escribe"| REPORTS
 
     classDef own fill:#1f4e79,stroke:#8ab4d8,color:#ffffff
     classDef external fill:#5a5a5a,stroke:#b0b0b0,color:#ffffff
-    class CLI,MEAS,STORE,ELIG,PRIV,READ,REPORTS own
+    class CLI,MEAS,STORE,READ,RECORDED,REPORTS own
     class ANSWERS external
 ```
 
@@ -127,7 +125,7 @@ flowchart LR
 
 Cada grupo usa solo los de abajo en la tabla, y los componentes de un mismo grupo no se llaman entre sí, salvo Estudio, que usa los Tipos comunes. Además:
 
-- el Asistente no conoce los umbrales del estudio: en `study`, umbrales y términos van en archivos distintos;
+- el Asistente no conoce los umbrales del estudio: en `study`, umbrales y nombres van en archivos distintos;
 - la Regla simple no usa la verificación del Asistente;
 - solo Medición lee las respuestas esperadas. Evaluación lee solo los códigos de nota de ese archivo;
 - solo el cliente del modelo sale a la red;
@@ -144,40 +142,31 @@ Python no impide todo. La última columna dice qué pasa de verdad si alguien se
 | Una falla no se vuelve «no candidato» | R5 | «No procesada» es otro tipo y otra tabla, sin campo de resultado. La evaluación exige los 7 criterios | Falla al ejecutar |
 | Ninguna nota se pierde | Nuestro | Al cerrar la corrida se cuadran las filas | Falla al ejecutar |
 | Nada queda a medias ni repetido | Nuestro | Una transacción por evaluación, y claves únicas | La base lo impide |
-| El asistente no ve las respuestas ni los umbrales | R8 | Están en módulos que no importa | Lo detecta una prueba que revisa las importaciones |
-| Los plazos usan la fecha de referencia | Requisitos, 4.1 | Es una constante del estudio. Elegibilidad no pide la hora al sistema | La misma prueba, y los casos límite |
-| Nadie ve un paciente ajeno | HU1 | Cada vista exige quién pregunta, y los comandos no consultan la base directamente | Sin ese dato, falla. La identidad no se comprueba: es un límite |
+| El asistente no ve las respuestas ni los umbrales | R8 | Están en módulos que no importa | Lo mira quien revisa el cambio |
+| Los plazos usan la fecha de referencia | Requisitos, 4.1 | Es una constante del estudio. Elegibilidad no pide la hora al sistema | Lo detecta una prueba, y los casos límite |
 | Los errores no filtran texto | R6 | Toda excepción de una nota se convierte en un código fijo | Una prueba busca un dato personal en toda la salida |
 
 **Lo que la estructura no puede garantizar:** que solo un dato bien verificado descarte a un paciente (R5). Depende de que la verificación sea buena, y se cubre con pruebas y medición.
 
-**Al construir,** dos descuidos fáciles: las librerías de validación y de línea de comandos repiten por defecto el valor recibido en sus errores, y hay que desactivarlo; y el error de una extracción
-fallida debe llevar los tokens gastados, porque también se informan.
-
-**Pruebas que hacen cumplir lo anterior:** una recorre los 7 criterios y falla si a uno le falta su entrada en alguna tabla; otra revisa las importaciones. Conviene además abrir la base en modo de solo
-lectura para consultar, y crear el reporte de forma que falle si ya existe.
+**Al construir,** un descuido fácil: las librerías de validación y de línea de comandos repiten por defecto el valor recibido en sus errores, y hay que desactivarlo. Además, una prueba recorre los 7 criterios y
+falla si a uno le falta su entrada en alguna tabla.
 
 ## El cliente del modelo
 
-Una interfaz, `ModelClient`: recibe las instrucciones, el texto autorizado, el formato y los números de repetición y de intento, y devuelve la respuesta, los tokens y el tiempo. Cada canal tiene su propia clase
+Una interfaz, `ModelClient`: recibe las instrucciones, el texto autorizado y el formato, y devuelve la respuesta, los tokens y el tiempo. Cada canal tiene su propia clase
 ([D24](minor-decisions.md#d24)).
 
 | Adaptador | Para qué |
 |---|---|
-| `claude -p` | Ajustar y medir en el equipo propio. Nunca para usuarios: ahí va Bedrock |
-| Ollama | Modelos locales |
+| Ollama | El modelo local ([D10](../decisions.md#d10)) |
 | Grabación | Repite respuestas reales guardadas ([D11](../decisions.md#d11), [D25](minor-decisions.md#d25)) |
 | Respuestas inventadas | Solo en las pruebas, para simular fallas |
-| Bedrock | Se agrega cuando se use |
 
 - **Dentro de cada clase:** cómo se llama, cómo se pide el formato, el nombre del modelo, cómo se leen los tokens y la traducción de sus errores.
-- **Fuera, igual para todas:** instrucciones con el esquema, validación, verificación, reintentos y qué hacer si falla. Un error también trae sus tokens.
-- **`claude -p`:** se apagan sus reintentos (`MAX_STRUCTURED_OUTPUT_RETRIES=1` y `CLAUDE_CODE_MAX_RETRIES`), su segunda llamada (`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`) y las actualizaciones
-  (`DISABLE_AUTOUPDATER=1`); se usa el nombre completo del modelo y no un alias, que puede cambiar entre dos corridas; la versión del programa queda en `model_settings`; y se suman los tokens de caché, que
-  llegan en campos aparte. Además, la nota va por la entrada estándar y no como argumento; y se quita `ANTHROPIC_API_KEY` del entorno, porque con
-  ella cobraría por API. El comando y sus diferencias con Bedrock están en [pruebas de acceso](../research/model-access-tests.md).
-- **Grabar:** una opción de evaluar guarda las respuestas, con sus tokens y su tiempo, en `data/recorded/`, que git ignora hasta revisarla ([D26](minor-decisions.md#d26)). Las de notas etiquetadas se
-  graban recién en la primera medición.
+- **Fuera, igual para todas:** instrucciones con el esquema, validación, verificación, reintentos y qué hacer si falla.
+- **Si se agrega `claude -p`,** qué apagar y en qué se diferencia de una API está en [pruebas de acceso](../research/model-access-tests.md).
+- **Grabar:** cada corrida con el modelo deja un archivo en `data/recorded/`, con lo enviado y el desenlace de cada nota ([D25](minor-decisions.md#d25)). Git lo ignora hasta revisarlo ([D26](minor-decisions.md#d26)). Las
+  notas etiquetadas se graban recién en la primera medición.
 
 ## Por dónde entra el usuario
 

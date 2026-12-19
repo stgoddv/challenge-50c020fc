@@ -94,13 +94,13 @@ de lo que recomendaba la investigación:
 
 | Tema | Recomendaba la investigación | Se decidió | Por qué |
 |---|---|---|---|
-| Frases de sí o no | Aceptar solo frases reconocidas por completo | Dos lectores que deben coincidir. El código usa nombres por criterio y señales con dirección, y revisa todas las menciones de la nota | Rechazar 11 de 19 datos buenos no permite llegar a la meta. La frase completa tampoco servía: «usa insulina NPH, niega hipoglicemias» se rechazaba por un «niega» ajeno |
-| Contradicción | Menciones contrarias en la nota | Otra mención del paciente que lleva a un valor distinto del criterio. Nada más cuenta | Sin definición cerrada, casi todo pasa o casi todo se rechaza |
-| Lista sin insulina | Lista completa, actual, cerrada y sin palabras desconocidas | Vale si trae un encabezado de lista o un medicamento conocido, si va completa hasta el punto y si el código no encuentra en toda la nota una mención de insulina que la contradiga | El mínimo no exige reconocer cada palabra. Queda abierto que una marca ausente de la lista dé un candidato falso |
+| Frases de sí o no | Aceptar solo frases reconocidas por completo | Dos lectores que deben coincidir. El código busca el nombre del criterio, lee si hay un «no» en el mismo tramo y revisa todas las menciones de la nota | Rechazar 11 de 19 datos buenos no permite llegar a la meta. La frase completa tampoco servía: «usa insulina NPH, niega hipoglicemias» se rechazaba por un «niega» ajeno |
+| Contradicción | Menciones contrarias en la nota | Otra mención que lleva a un valor distinto del criterio | Sin definición cerrada, casi todo pasa o casi todo se rechaza |
+| Lista sin insulina | Lista completa, actual, cerrada y sin palabras desconocidas | Vale la frase completa que empieza con «Medicamentos:», si ninguna otra mención la contradice | El mínimo no exige reconocer cada palabra. Queda abierto que una marca escrita sin la palabra «insulina» dé un candidato falso ([T4](../process/technical-debt.md#t4)) |
 | Vara para descartar | Más exigente que para aceptar un dato | La misma para todos ([D52](../design/minor-decisions.md#d52)) | La duda ya termina en «revisar». Exigir más puede mandar descartes claros a «revisar» |
-| Segunda lectura con otro modelo | Como segunda fase, si se rechaza más del 10 % de los datos correctos | Solo si las pruebas la piden: un descarte falso que las reglas no resuelven, o demasiados datos buenos rechazados | Con 7 datos por nota, un 10 % ya afectaría a cerca de la mitad de las notas. La meta es por nota: máximo 1 cambia de resultado |
-| Reintento | Uno, por fallas de forma de la cita | Ninguno por la verificación. Solo se reintenta si el servicio no responde o la respuesta no cumple el esquema | Con número de frase la cita existe; si no respalda, reintentar invita a ajustarla |
-| «Hace N años» | Calcularlo solo si hay fecha de la nota | Se lee como «pasaron N o más», porque la nota es anterior a la fecha de referencia y desde entonces solo pasó más tiempo ([S9](../assumptions.md#s9), [D5](../decisions.md#d5)) | Permite decidir casos claros sin inventar un mes |
+| Segunda lectura con otro modelo | Como segunda fase, si se rechaza más del 10 % de los datos correctos | Solo si las pruebas la piden: un descarte falso que las reglas no resuelven | Con 7 datos por nota, un 10 % ya afectaría a cerca de la mitad de las notas |
+| Reintento | Uno, por fallas de forma de la cita | Ninguno por la verificación. Solo se reintenta si el servicio no responde o la respuesta no cumple el esquema | Si la cita no respalda, reintentar invita a ajustarla |
+| «Hace N años» | Calcularlo solo si hay fecha de la nota | No se lee, y queda en «revisar» ([D5](../decisions.md#d5)) | Ninguna de las 30 notas sin etiqueta lo trae. Es una de las [posibles reglas](../roadmap.md#posibles-reglas-si-aparecen-casos) |
 
 Se mantuvo: mostrar siempre el tramo copiado de la nota y nunca el texto del modelo; comparar textos exactos y no similitud; que el verificador acepte o rechace, pero no
 corrija ni conozca los umbrales; no convertir unidades; y que la segunda lectura, si llega, sea a ciegas.
@@ -110,7 +110,7 @@ corrija ni conozca los umbrales; no convertir unidades; y que la segunda lectura
 - **Bien respaldado:** que una cita literal no prueba respaldo, que la similitud no detecta un «no» y que un juez puede ser permisivo.
 - **Medido en otro contexto:** VERGE, FactEHR y Shao usan notas en inglés; gTrex, textos no clínicos; CoVe y Kim, preguntas generales.
 - **Boceto propio:** explica por qué fallan las reglas. No evalúa el sistema ni estima tasas.
-- **Juicio nuestro, sin evidencia publicada:** la regla de los dos lectores y los tamaños de sus ventanas. Se ajustan con los casos propios.
+- **Juicio nuestro, sin evidencia publicada:** la regla de los dos lectores y cómo lee el código. Se ajustan con los casos propios.
 - **Límite que no desaparece:** un error pasa si el modelo se equivoca y el código no conoce esa redacción. Cero errores en 60 casos malos solo permite afirmar
   «hasta 4,9 %» (95 % de confianza); en 100, «hasta 3,0 %», y eso si fueran representativos.
 - **Sin confirmar:** cualquiera de estas opciones en notas chilenas; NLI clínico en español; NegEx-MES original (se usó una reescritura de su lógica); el listado
@@ -141,6 +141,8 @@ Lo que encontró la investigación al comparar una cita con la nota. Sirve para 
 
 ### Insulinas
 
+El código solo busca la palabra «insulina» ([T4](../process/technical-debt.md#t4)). Esta lista sirve si un caso pide reconocer marcas.
+
 **Principios activos**, según la [OMS, ATC A10A](https://atcddd.fhi.no/atc_ddd_index/?code=A10AE) (actualizado el 2026-01-20): humana, lispro, asparta, glulisina, glargina,
 detemir, degludec e icodec. Mezclas: glargina + lixisenatida, degludec + liraglutida, degludec + asparta e icodec + semaglutida.
 
@@ -160,7 +162,7 @@ detemir, degludec e icodec. Mezclas: glargina + lixisenatida, degludec + liraglu
 ### Casos de prueba de la verificación
 
 La función recibe la nota, el criterio y una respuesta falsa o correcta, y devuelve si la acepta, el motivo y el tramo. No necesita modelo. El inventario propuesto tiene unos 110 casos;
-se parte con unos 40, más otros 40 reservados.
+se parte con [18](../../data/trap-cases/README.md#respuestas-falsas).
 
 | Grupo | Casos | Ejemplos |
 |---|---|---|

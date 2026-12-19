@@ -3,7 +3,7 @@
 Define cuándo el asistente es lo bastante bueno, y se escribe antes de medirlo. Parte de los [requisitos](requirements.md): lo que viene de
 ahí lleva su código (R8, CA1…). Lo que decidimos nosotros lleva **◆**.
 
-Versión 2, anterior a la primera medición. Fecha: 18-12-2026. Los cambios se anotan en la sección 10. La evidencia detrás de la métrica y de
+Escrito antes de la primera medición. Fecha: 19-12-2026. La evidencia detrás de la métrica y de
 los márgenes está en la [investigación de métricas](research/evaluation-metrics.md), y cómo lo ejecuta el sistema, en
 [medir el asistente](design/measurement.md).
 
@@ -78,12 +78,9 @@ Sin límite: ayudan a entender el resultado, no a aprobarlo.
 | Aciertos por criterio, de 30, con cuántas notas tiene cada valor | Saber dónde falla (opcional en los requisitos). Si casi todas las notas tienen el mismo valor, acertar es fácil |
 | Avisos de «posible candidato» correctos, de los emitidos ◆ | Cuántas veces se molesta al médico sin motivo |
 | Notas enviadas a «revisar», de 30; lo correcto son 6 ◆ | Ver si la cautela es excesiva, o si falta |
-| «No candidato» correctos con al menos un motivo correcto ◆ | Saber si acertó por la razón correcta |
-| Notas con el mismo resultado en las 3 corridas, de 30 ◆ | Los 3 totales pueden ser iguales con errores en notas distintas |
-| Aciertos del modelo solo, antes de verificar sus datos ◆ | Separar lo que aporta el modelo de lo que aporta la verificación |
-| Citas que respaldan su criterio: todas las de la corrida 1 en las 30 notas, leídas por una persona después de medir ◆ | Una frase puede ser literal y no tener relación |
-| Cuántos avisos perdieron citas para caber en 60 palabras ◆ | Ver si la plantilla alcanza |
-| Costo por nota si el servicio es pagado, contando las notas fallidas. Tiempo por nota si el modelo es local | R8 |
+| Notas con el mismo resultado en las 3 corridas, de 30 ◆ | Saber si el resultado cambia al repetir |
+| Citas que respaldan su criterio: las de las notas con error y las que descartan, leídas por una persona después de medir ◆ | Una frase puede ser literal y no tener relación |
+| Tiempo por nota, si el modelo es local. Costo por nota, si el servicio es pagado | R8 |
 
 ## 6. Comparación con la regla simple
 
@@ -93,18 +90,16 @@ palabras clave. Cómo se concluye ◆:
 
 - Primero se comparan las condiciones y los límites. Si la regla descarta a un candidato, no es una alternativa aceptable aunque acierte igual
   o más, y se dice así.
-- Después, los aciertos. Se informa cuántas notas acierta solo el asistente, cuántas acierta solo la regla, y el valor p de la prueba exacta de
-  McNemar. Los requisitos no piden una prueba estadística: la agregamos porque con 30 notas una ventaja chica puede ser azar.
-- Solo con p menor que 0,05 se dice que uno acierta más. Hace falta ganar 6 notas si no se pierde ninguna, 8 si se pierde 1 y 10 si se pierden 2.
-- Si la regla acierta 25 o más, estas 30 notas no pueden demostrar una ventaja. La conclusión será «no se demostró diferencia», que no es «son
-  iguales». **Es lo que esperamos que pase** ([D1](decisions.md#d1)).
+- Después, los aciertos. Se informa cuántas notas acierta solo el asistente y cuántas acierta solo la regla.
+- No se hace una prueba estadística: los requisitos no la piden, y con 30 notas una ventaja chica puede ser azar. Si la diferencia es de pocas notas, la conclusión será
+  «no se demostró diferencia», que no es «son iguales». **Es lo que esperamos que pase** ([D1](decisions.md#d1)).
 - Los casos propios se miden también con la regla. Pueden mostrar diferencias con otras formas de redactar, pero no cambian esta conclusión.
 
 ## 7. Cómo se mide
 
 1. **Las 30 notas etiquetadas sirven solo para medir.** El asistente, la regla y el código de la evaluación se desarrollan y prueban con las
-   otras 30 y con [casos propios](../data/trap-cases/README.md) ◆. Antes de desarrollar, esas 30 se etiquetan solo con los criterios escritos: un
-   agente propone, una persona lee al menos 10 al azar sin ver la propuesta y revisa el resto, y se comparan. Son etiquetas propias, no oficiales:
+   otras 30 y con [casos propios](../data/trap-cases/README.md) ◆. Antes de ajustar las instrucciones del modelo, esas 30 se etiquetan solo con los criterios escritos: un
+   agente propone, una persona lee 10 al azar sin ver la propuesta y revisa el resto, y se comparan. Son etiquetas propias, no oficiales:
    sirven para corregir, no se publican como resultado, y las dudas se anotan ◆.
 2. **Antes de la primera medición se congelan los tres,** con una etiqueta de git. Esa medición es el resultado principal y se publica siempre. Si
    después se corrige algo, la nueva medición se informa al lado, dice qué cambió y aclara que ya no es a ciegas. Si la primera no llega al mínimo
@@ -113,18 +108,16 @@ palabras clave. Cómo se concluye ◆:
    vez que las reglas ven uno del paquete. Las notas con bloque de contacto,
    correo, teléfono o RUT deben ser 10, como dicen los requisitos, y la revisión no debe bloquear ninguna. Si no calza, se detiene. Una corrección
    hecha por eso se declara junto al resultado ◆.
-4. **Tres corridas,** siempre sobre las 60 notas, si el asistente puede dar respuestas distintas con la misma nota. La corrida 1 es la cifra
-   principal y la que se compara con la regla; las otras dos muestran la estabilidad. Son tres por juicio
-   nuestro: con dos que no coinciden no se sabe cuál es la habitual, y más cuestan tiempo. No se vota entre ellas, porque eso mediría un sistema que llama tres veces al
-   modelo, y no es el que se usaría. Se informan las 3, y las condiciones y los límites deben
-   cumplirse en cada una. Son las mismas 30 notas, no 90 casos. Si la conclusión cambia según la corrida, se dice ◆.
-5. **Una nota que no se pudo procesar** cuenta como error y se informa aparte. Excepción: si el servicio del modelo falla y deja más de una de las
-   60 notas sin respuesta, la corrida se anula, se repite completa y se informa que ocurrió. Nunca se repiten solo algunas notas ◆.
+4. **Una corrida oficial del asistente,** sobre las 60 notas. Es la que se compara con la regla, y a la que se le exigen las condiciones y los límites. Después se hacen
+   dos más, solo para ver si cambia el resultado: se informan al lado, no se promedian ni se elige la mejor. Son las mismas 30 notas, no 90 casos. Si la conclusión
+   cambia según la corrida, se dice ◆.
+5. **Una nota que no se pudo procesar** cuenta como error y se informa aparte. No se repiten solo algunas notas ◆.
 6. **Las etiquetas oficiales no se corrigen.** Si una parece discutible, cuenta como error y se comenta ◆.
 7. **Se explican 3 errores** (CA7), empezando por los más graves de la sección 2. Si en las 30 notas hay menos de 3, se usan errores por criterio y
    después casos propios, y se aclara ◆.
-8. **Los casos propios** (notas ambiguas, abreviadas o con negaciones) son opcionales en los requisitos. Llevan su respuesta esperada escrita antes
-   de ejecutarlos, se informan aparte y no se mezclan con las 30 ◆.
+8. **Los casos propios** (notas ambiguas, abreviadas o con negaciones) son opcionales en los requisitos, y se cumplen al probarlos. Llevan su respuesta esperada escrita antes
+   de ejecutarlos, se informan aparte y no se mezclan con las 30 ◆. Que una nota clara quede en «revisar» por una forma que el código no lee, como «DM2», es un
+   [resultado declarado](design/verification.md#ejemplos-que-fijan-el-comportamiento) y no una falla. Un descarte equivocado sí lo es ◆.
 9. **Los casos reservados** se corren una sola vez, después de congelar y antes de la medición oficial. Si uno falla, se informa y no se corrige. Si
    descarta a un paciente que no correspondía, el resultado se resume así: «cumple en las notas oficiales, pero descarta mal con otras formas de
    redactar» ◆.
@@ -134,8 +127,8 @@ medición y se aclara en los resultados.
 
 ### Qué debe estar hecho antes de la primera medición
 
-- [ ] Las cuatro fases del MVP del [roadmap](roadmap.md) cerradas, y ningún cambio pendiente que altere resultados.
-- [ ] Modelo principal e instrucciones elegidos.
+- [ ] Los seis pasos del MVP del [roadmap](roadmap.md) cerrados, y ningún cambio pendiente que altere resultados.
+- [ ] Lectura a ciegas hecha, y modelo e instrucciones fijos.
 - [ ] Casos reservados escritos, con sus respuestas revisadas por una persona, y sin usar.
 - [ ] Revisión de seguridad y privacidad del código hecha.
 - [ ] Una persona disponible ese día para listar los datos personales de las 10 notas.
@@ -152,28 +145,14 @@ y por qué se cambió. En un uso real los confirma quien dice la última columna
 | — | Citas que no son literales | 0 | Medición oficial | Requisito: R3, CA2 | — |
 | — | Notas con un dato personal visible | 0 | Medición oficial | Requisito: R6, CA3 | — |
 | — | Palabras de un aviso | 60 o menos | Todos los avisos | Requisito: R7, CA6 | — |
-| U1 | Resultados correctos | 27 de 30 | Medición oficial, y prueba conjunta con las 30 sin etiqueta | Juicio nuestro, sección 4 | Equipo científico |
-| U2 | Candidatos detectados | 9 de 10 en la oficial; en la prueba conjunta, como máximo 1 candidato en «revisar» | Las mismas | Juicio nuestro, sección 4 | Equipo científico |
-| U3 | «Revisar» descartados | 0 | Las mismas | Juicio nuestro, a partir de R5 | Equipo científico |
-| U4 | Filtraciones al ocultar datos personales | 0 notas en lo que se declara cubrir; lo difícil se informa | Variantes propias y set reservado | Juicio nuestro, a partir de R6 | Privacidad |
-| U5 | Datos clínicos perdidos al ocultar | 0 notas | Las 30 sin etiqueta | Juicio nuestro: una nota mal ocultada no sirve | Equipo científico |
-| U6 | Notas sin ocultar que la revisión debe bloquear | Todas las que traen un correo, teléfono o RUT en los formatos cubiertos | Variantes propias | Juicio nuestro. La [investigación](research/note-redaction.md) no da una meta | Privacidad |
-| U7 | Notas bien ocultadas que la revisión bloquea | 0 | Las 30 sin etiqueta | Juicio nuestro | Privacidad |
-| U8 | Datos mal extraídos que llevan a descartar a un candidato | 0 | Todas las notas de desarrollo y casos propios | Juicio nuestro, a partir de R5 | Equipo científico |
-| U9 | Notas normales con sus 7 datos correctos y bien citados | 27 de 30 | Las 30 sin etiqueta | Juicio nuestro. Se mide por nota: 95 % por dato deja cerca de 70 % de notas sin errores, si fueran independientes | Equipo científico |
-| U10 | Datos malos que la verificación acepta y descartan a un paciente | 0 | Respuestas falsas, de ajuste y reservadas | Juicio nuestro, a partir de R5 | Equipo científico |
-| U11 | Notas normales que cambian de resultado por rechazar un dato bueno | 1 como máximo | Las 30 sin etiqueta | Juicio nuestro. La [investigación](research/quote-verification.md) sugería actuar si se rechaza más del 10 % de los datos; con 7 por nota, eso ya afectaría a cerca de la mitad de las notas | Equipo científico |
-| U12 | Avisos que pierden citas para caber | 1 de cada 10 | Las 30 sin etiqueta y los casos propios | Juicio nuestro, sin fuente | Médicos |
-| U13 | Notas sin respuesta del servicio antes de anular una corrida | 1 de 60 | Medición oficial | Juicio nuestro: tolera un corte aislado | Equipo científico |
-| U14 | Ventaja para preferir el modelo externo sobre el local | 6 notas netas con sus 7 datos correctos, de 58 | Elección del modelo ([D31](design/minor-decisions.md#d31)) | Juicio nuestro, no una prueba estadística | Nosotros |
-| U15 | Valor p para decir que uno acierta más | Menor que 0,05 | Comparación con la regla simple | Convención estadística | Equipo científico |
+| U1 | Resultados correctos | 27 de 30 | Medición oficial, y ajuste con las 30 sin etiqueta | Juicio nuestro, sección 4 | Equipo científico |
+| U2 | Candidatos detectados | 9 de 10 | Medición oficial | Juicio nuestro, sección 4 | Equipo científico |
+| U3 | «Revisar» descartados | 0 | Medición oficial, y ajuste con las 30 sin etiqueta | Juicio nuestro, a partir de R5 | Equipo científico |
+| U4 | Filtraciones al ocultar datos personales | 0 notas en lo que se declara cubrir; lo difícil se informa | Casos propios | Juicio nuestro, a partir de R6 | Privacidad |
+| U8 | Pacientes descartados por un dato mal leído | 0 | Las 30 sin etiqueta y los casos propios | Juicio nuestro, a partir de R5 | Equipo científico |
 
-Las metas U4 a U12 son de **diagnóstico por paso:** dicen dónde falla algo mientras se construye. No garantizan el conjunto, porque los errores se
-suman: 3 notas en un paso y otras 3 en el siguiente dejan 24 de 30. Manda el flujo completo.
-
-Cuando los sets propios dan 0 errores, sirven para **encontrar fallas, no para afirmar tasas:** con 300 variantes repartidas en 4 tipos de dato, son
-unas 75 por tipo, y 0 filtraciones todavía admite hasta 3,9 % de error, y solo para formatos parecidos. Por eso se informa cuántas formas distintas
-se probaron.
+U4 y U8 dicen dónde falla algo mientras se construye. Cuando los casos propios dan 0 errores, sirven para **encontrar fallas, no para afirmar tasas,** y solo valen para redacciones
+parecidas.
 
 ## 9. Qué no demuestra
 
@@ -185,12 +164,5 @@ se probaron.
 - Son notas ficticias y parecidas entre sí, también a las usadas para desarrollar. Por eso los márgenes anteriores son optimistas, y el resultado no
   se puede trasladar a notas reales.
 - Las respuestas esperadas de los casos propios las revisa una persona sin formación clínica. En un uso real las validaría alguien clínico.
-- Si el modelo principal es local, sus tres corridas comprueban que el resultado se repite, no cuánto varía
+- Con temperatura 0, las dos corridas extra comprueban que el resultado se repite, no cuánto varía
   ([D33](design/minor-decisions.md#d33)).
-
-## 10. Historia
-
-| Versión | Fecha | Cambio |
-|---|---|---|
-| 1 | 2026-12-18 | Primera versión |
-| 2 | 2026-12-18 | **No cambian** la métrica principal ni los tres mínimos. CA4 y CA5 se exigen en todas las notas que correspondan, y no «al menos» en las dos de ejemplo: con una sola nota se podía dar por cumplido un requisito que falla en las demás. CA3 se comprueba además con una lista independiente de nuestras reglas. Se exige que el aviso nombre todo lo que falta. La comparación con la regla simple usa una prueba estadística y dice antes de medir qué no podrá demostrarse: el corte anterior, «menos de 6 notas puede ser azar», era incompleto, porque 7 a 1 da p = 0,07. Se define qué pasa si cae el servicio y cuál de las tres corridas cuenta. Se agregan las medidas sin límite, el conteo previo, los casos reservados y la tabla única de límites |

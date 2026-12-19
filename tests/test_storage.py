@@ -706,3 +706,12 @@ def test_a_response_to_an_alert_that_does_not_exist_is_not_saved(database):
     with pytest.raises(StorageError):
         save_response(database, run_id, "PAC-812", AlertResponse(DoctorResponse.SEEN, ALERT_DATE))
     assert execute(database, "SELECT * FROM alert_responses") == []
+
+
+def test_a_database_from_before_the_alerts_gets_its_tables(database):
+    run_id = save_run(database, RUN)
+    for table in ("alert_responses", "alerts"):
+        execute(database, f"DROP TABLE {table}")
+    assert load_alerts(database, run_id) == ()
+    save_alerts(database, run_id, {"PAC-812": BODY}, ALERT_DATE)
+    assert load_alerts(database, run_id) == (Alert("PAC-812", BODY, ALERT_DATE),)

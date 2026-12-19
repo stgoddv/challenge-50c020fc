@@ -224,6 +224,8 @@ def _open_existing(database: Path) -> Iterator[sqlite3.Connection]:
         # Connecting would create an empty database.
         raise StorageError
     with _hide_error_details(), closing(_connect(database)) as connection:
+        # It may be from before a table was added.
+        connection.executescript(SCHEMA)
         yield connection
 
 

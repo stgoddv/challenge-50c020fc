@@ -12,7 +12,17 @@ es del médico.
 
 ## Cómo correr las pruebas
 
+Con [uv](https://docs.astral.sh/uv/) 0.13.12 o superior:
+
 ```bash
 uv sync
 uv run pytest
 ```
+
+Para contribuir, activar una vez el hook que rechaza las subidas directas a `main`:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Las mismas pruebas, el linter y la búsqueda de secretos y de dependencias con fallas conocidas corren en cada pull request.

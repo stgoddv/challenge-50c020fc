@@ -14,12 +14,12 @@ acotada, con la meta escrita antes y un tope de intentos. Se justifica si la par
 
 **La medición va antes que las mejoras:** lo que venga después ya no pone nada en riesgo. Ninguna fase del MVP depende de una mejora.
 
-**Estado:** terminando la etapa 0.
+**Estado:** etapa 0 terminada.
 
 ## 0. Base
 
 - `docs/` en limpio y aprobados.
-- En cada PR: pruebas, linter, búsqueda de secretos y de dependencias con fallas conocidas.
+- En cada PR: pruebas, linter, formato, búsqueda de secretos ([D114](design/minor-decisions.md#d114)) y de dependencias con fallas conocidas ([D115](design/minor-decisions.md#d115)).
 - Dos controles para `main` ([D110](design/minor-decisions.md#d110)).
 
 ## 1. Preparación

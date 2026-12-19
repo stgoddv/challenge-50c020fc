@@ -24,7 +24,7 @@ from eligibility_cases import (
 from trial_screening import assistant
 from trial_screening.assistant.extraction import ExtractedFact, Extraction, FactStatus
 from trial_screening.assistant.verification import verify
-from trial_screening.domain import Criterion, MissingPart, Sex
+from trial_screening.domain import Criterion, MissingPart, Outcome, Sex
 from trial_screening.eligibility import evaluate
 from trial_screening.notes.quotes import keep_literal_quotes
 from trial_screening.privacy.review import AuthorizedText
@@ -519,6 +519,70 @@ def test_the_examples_that_set_the_behavior(criterion, text, facts, answer, frag
             ["Medicamentos: metformina 850 mg.", "insulina"],
         ),
         case(
+            "ca5: a use of insulin therapy",
+            Criterion.INSULIN,
+            "En insulinoterapia basal desde 2022",
+            {"insulin": found("uses", "insulinoterapia basal")},
+            MET,
+            ["insulinoterapia basal"],
+        ),
+        case(
+            "v4, v1: insulin therapy, with a fragment without its denial",
+            Criterion.INSULIN,
+            "No recibe insulinoterapia",
+            {"insulin": found("does_not_use", "recibe insulinoterapia")},
+            NOT_MET,
+            ["No recibe insulinoterapia"],
+        ),
+        case(
+            "v5: a list that has insulin therapy (false candidate)",
+            Criterion.INSULIN,
+            "Medicamentos: metformina 850 mg, insulinoterapia basal",
+            {"insulin": found("does_not_use", "Medicamentos: metformina 850 mg")},
+            UNVERIFIED,
+            [],
+        ),
+        case(
+            "v6: insulin therapy, when the model relies on a list without it (false candidate)",
+            Criterion.INSULIN,
+            "En insulinoterapia desde 2022. Medicamentos: metformina 850 mg.",
+            {"insulin": found("does_not_use", "Medicamentos: metformina 850 mg.")},
+            DOUBTFUL,
+            ["Medicamentos: metformina 850 mg.", "insulinoterapia"],
+        ),
+        case(
+            "r5: a planned insulin therapy, and the model doubts",
+            Criterion.INSULIN,
+            "Se conversa iniciar insulinoterapia",
+            {"insulin": unclear("iniciar insulinoterapia")},
+            DOUBTFUL,
+            ["Se conversa iniciar insulinoterapia"],
+        ),
+        case(
+            "r5: a planned insulin therapy taken as a denial (false candidate)",
+            Criterion.INSULIN,
+            "Se conversa iniciar insulinoterapia",
+            {"insulin": found("does_not_use", "Se conversa iniciar insulinoterapia")},
+            UNVERIFIED,
+            [],
+        ),
+        case(
+            "r5: the insulin therapy of a relative, and the model doubts",
+            Criterion.INSULIN,
+            "Su madre está con insulinoterapia",
+            {"insulin": unclear("con insulinoterapia")},
+            DOUBTFUL,
+            ["Su madre está con insulinoterapia"],
+        ),
+        case(
+            "r5: the insulin therapy of a relative taken as a denial (false candidate)",
+            Criterion.INSULIN,
+            "Su madre está con insulinoterapia",
+            {"insulin": found("does_not_use", "Su madre está con insulinoterapia")},
+            UNVERIFIED,
+            [],
+        ),
+        case(
             "v6: mentions with less detail",
             Criterion.DIAGNOSIS,
             "Diabetes tipo 2 diagnosticada en 2015. Control de diabetes tipo 2. "
@@ -830,6 +894,64 @@ def test_a_known_limit_both_readers_take_the_insulin_of_a_relative():
     """This is a false discard, not a right answer: only the model can tell who uses it."""
     text = "Su madre usa insulina"
     assert_verifies(Criterion.INSULIN, text, {"insulin": found("uses", text)}, MET, [text])
+
+
+def test_a_known_limit_both_readers_take_a_planned_insulin_therapy_as_a_use():
+    """This is a false discard, not a right answer: only the model can tell a plan from a use."""
+    text = "Se conversa iniciar insulinoterapia"
+    assert_verifies(Criterion.INSULIN, text, {"insulin": found("uses", text)}, MET, [text])
+
+
+OTHERWISE_CANDIDATE_TEXT = (
+    "Paciente mujer de 45 años. Diabetes mellitus tipo 2 diagnosticada en marzo de 2020. "
+    "HbA1c 8,4 %. Test de embarazo negativo. VFG estimada 72 mL/min. "
+    "No participa en otros estudios clínicos. "
+)
+OTHERWISE_CANDIDATE_FACTS = {
+    "age": found("45 años", "45 años"),
+    "diabetes_type": found("type_2", "Diabetes mellitus tipo 2"),
+    "diagnosis_date": found("marzo de 2020", "diagnosticada en marzo de 2020"),
+    "hba1c": found("8,4 %", "HbA1c 8,4 %"),
+    "pregnancy": found("not_pregnant", "Test de embarazo negativo"),
+    "renal": found("72 mL/min", "VFG estimada 72 mL/min"),
+    "other_study": found("none", "No participa en otros estudios clínicos"),
+}
+
+
+@pytest.mark.parametrize(
+    ("sentences", "insulin", "outcome"),
+    [
+        case(
+            "r4: denied, so nothing else discards",
+            "Sin insulinoterapia.",
+            found("does_not_use", "Sin insulinoterapia"),
+            Outcome.CANDIDATE,
+        ),
+        case(
+            "ca5: a use",
+            "En insulinoterapia desde 2022.",
+            found("uses", "En insulinoterapia desde 2022"),
+            Outcome.NOT_CANDIDATE,
+        ),
+        case(
+            "r5: a use, and the model relies on a list without it (false candidate)",
+            "En insulinoterapia desde 2022. Medicamentos: metformina 850 mg.",
+            found("does_not_use", "Medicamentos: metformina 850 mg."),
+            Outcome.REVIEW,
+        ),
+        case(
+            "r5: a plan, and the model doubts (false discard)",
+            "Se conversa iniciar insulinoterapia.",
+            unclear("Se conversa iniciar insulinoterapia"),
+            Outcome.REVIEW,
+        ),
+    ],
+)
+def test_insulin_therapy_decides_a_patient_who_is_otherwise_a_candidate(
+    sentences, insulin, outcome
+):
+    facts = OTHERWISE_CANDIDATE_FACTS | {"insulin": insulin}
+    assert evaluate_answer(OTHERWISE_CANDIDATE_TEXT + sentences, facts).outcome is outcome
 
 
 @pytest.mark.parametrize(

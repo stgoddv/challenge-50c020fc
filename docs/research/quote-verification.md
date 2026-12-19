@@ -141,7 +141,7 @@ Lo que encontró la investigación al comparar una cita con la nota. Sirve para 
 
 ### Insulinas
 
-El código solo busca la palabra «insulina» ([T4](../specs/known-limits.md#t4)). Esta lista sirve si un caso pide reconocer marcas.
+El código solo busca las palabras «insulina» e «insulinoterapia» ([T4](../specs/known-limits.md#t4)). Esta lista sirve si un caso pide reconocer marcas.
 
 **Principios activos**, según la [OMS, ATC A10A](https://atcddd.fhi.no/atc_ddd_index/?code=A10AE) (actualizado el 2026-01-20): humana, lispro, asparta, glulisina, glargina,
 detemir, degludec e icodec. Mezclas: glargina + lixisenatida, degludec + liraglutida, degludec + asparta e icodec + semaglutida.

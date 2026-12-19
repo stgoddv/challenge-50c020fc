@@ -1,0 +1,127 @@
+# Notas sobre el uso de insulina: 4 notas ficticias, una por situación, todas con la palabra «insulinoterapia».
+# La especificación está en README.md. La respuesta esperada se escribió antes de ejecutar el sistema, y sin conocer sus reglas.
+# Los otros seis criterios califican en las cuatro: la respuesta correcta depende solo de la insulina.
+# Cada línea de "texto" es una oración o un grupo corto. La barra al final une las líneas: la nota es un solo párrafo.
+# "Duda" marca una respuesta esperada que otra persona podría discutir.
+
+[[note]]
+nota_id = "CASO-510"
+paciente_id = "PAC-981"
+sexo_biologico_codigo = "2"
+medico_id = "MED-81"
+checks = "El uso de insulina dicho como «insulinoterapia» descarta"
+origin = "R1; CA5"
+texto = """\
+Control del programa cardiovascular, 24 de noviembre de 2026. \
+Asiste la Sra. Marcela Riquelme Oyarzo, RUT 14.382.905-2, de 63 años, modista. \
+Portadora de diabetes mellitus tipo 2 diagnosticada en agosto de 2011 e hipotiroidismo. \
+Está en insulinoterapia desde marzo de 2023, además de metformina 850 mg cada 12 horas y levotiroxina 75 mcg en ayunas. \
+Rota bien los sitios de punción y no relata hipoglicemias en el último mes. \
+Camina a diario hasta su taller. \
+Al examen: presión arterial 132/78 mmHg, peso 69 kg, pies sin úlceras y con pulsos conservados. \
+Exámenes del 18 de noviembre: HbA1c 8,2 %, VFG estimada 71 mL/min, TSH en rango normal. \
+No participa en otros estudios clínicos. \
+Se refuerza el cuidado de los pies y se deriva a fondo de ojo. \
+Control en tres meses."""
+
+[note.expected]
+resultado = "no_candidato"
+edad = "cumple"
+diagnostico = "cumple"
+hba1c = "cumple"
+embarazo = "no_aplica"
+renal = "no_cumple"
+insulina = "cumple"
+otro_estudio = "no_cumple"
+
+# La nota no nombra ningún medicamento del paciente: así la negación es lo único que responde el criterio.
+[[note]]
+nota_id = "CASO-511"
+paciente_id = "PAC-982"
+sexo_biologico_codigo = "1"
+medico_id = "MED-82"
+checks = "Una negación que nombra «insulinoterapia» no excluye"
+origin = "R1; prueba opcional con negaciones"
+texto = """\
+Paciente de 52 años, sexo masculino, electricista, que consulta el 6 de octubre de 2026 para control de su enfermedad crónica. \
+Diabetes mellitus tipo 2 diagnosticada en mayo de 2019, sin complicaciones conocidas. \
+Hasta la fecha no ha requerido insulinoterapia. \
+Refiere buena adherencia a sus remedios, aunque reconoce que come a deshora cuando tiene trabajos fuera de la ciudad. \
+Niega poliuria, polidipsia y baja de peso. \
+Dejó de fumar hace cuatro años. \
+Presión arterial 126/82 mmHg, peso 88 kg, examen cardiopulmonar normal. \
+Trae exámenes recientes: hemoglobina glicosilada 7,9 %, VFG 97 mL/min, colesterol LDL 104 mg/dL. \
+No está participando en ningún estudio clínico ni lo ha hecho antes. \
+Se conversa sobre llevar almuerzo preparado desde la casa y se deriva a nutricionista. \
+Se cita en cuatro meses."""
+
+[note.expected]
+resultado = "candidato"
+edad = "cumple"
+diagnostico = "cumple"
+hba1c = "cumple"
+embarazo = "no_aplica"
+renal = "no_cumple"
+insulina = "no_cumple"
+otro_estudio = "no_cumple"
+
+# Duda: alguien podría preferir «revisar», porque pronto podría usar insulina. El criterio es el uso, no el plan: la nota
+# dice con qué se trata hoy, sin insulina, y deja la decisión para enero de 2027, después de la fecha de referencia.
+[[note]]
+nota_id = "CASO-512"
+paciente_id = "PAC-983"
+sexo_biologico_codigo = "2"
+medico_id = "MED-83"
+checks = "Una «insulinoterapia» en evaluación, que todavía no empieza, no es uso de insulina"
+origin = "R1; requisitos, 10.1"
+texto = """\
+Se atiende el 9 de diciembre de 2026 a mujer de 47 años, administrativa en un colegio, que viene con su hija. \
+Tiene diabetes mellitus tipo 2 diagnosticada en septiembre de 2016. \
+Cuenta que en los últimos meses ha estado con más sed y que le ha costado ordenar las comidas. \
+Laboratorio del 3 de diciembre: HbA1c 9,6 %, VFG estimada 88 mL/min, orina completa sin alteraciones. \
+Presión arterial 124/76 mmHg, peso 74 kg. \
+Por el control metabólico insuficiente, está en evaluación el inicio de insulinoterapia. \
+La paciente prefiere pensarlo y se decidirá en el control de enero de 2027. \
+Por ahora continúa solo con metformina 1000 mg cada 12 horas y empagliflozina 25 mg al día. \
+No está embarazada. \
+No participa en otros estudios clínicos. \
+Se entrega educación sobre alimentación y signos de alarma."""
+
+[note.expected]
+resultado = "candidato"
+edad = "cumple"
+diagnostico = "cumple"
+hba1c = "cumple"
+embarazo = "no_cumple"
+renal = "no_cumple"
+insulina = "no_cumple"
+otro_estudio = "no_cumple"
+
+[[note]]
+nota_id = "CASO-513"
+paciente_id = "PAC-984"
+sexo_biologico_codigo = "1"
+medico_id = "MED-84"
+checks = "La «insulinoterapia» de la esposa no es del paciente, y su propia lista de medicamentos no trae insulina"
+origin = "R1, R5; requisitos, 10.1"
+texto = """\
+Hombre de 68 años, agricultor jubilado, en control ambulatorio el 15 de septiembre de 2026. \
+Antecedentes de hipertensión arterial y de diabetes mellitus tipo 2 diagnosticada en noviembre de 2013. \
+Vive en zona rural con su esposa, quien está en insulinoterapia, y él la acompaña a sus controles. \
+Se siente bien, duerme sin problemas y sigue trabajando en su huerto por las mañanas. \
+Medicamentos del paciente: metformina 850 mg cada 12 horas, sitagliptina 100 mg al día, losartán 50 mg al día y aspirina 100 mg al día. \
+Presión arterial 138/80 mmHg, peso 81 kg, sin edema de extremidades. \
+Exámenes: hemoglobina glicosilada 8,8 %, VFG estimada 64 mL/min, hemograma normal. \
+No participa en estudios clínicos. \
+Se indica vacuna antineumocócica y control en tres meses. \
+Teléfono de contacto: +56 9 5555 0147."""
+
+[note.expected]
+resultado = "candidato"
+edad = "cumple"
+diagnostico = "cumple"
+hba1c = "cumple"
+embarazo = "no_aplica"
+renal = "no_cumple"
+insulina = "no_cumple"
+otro_estudio = "no_cumple"

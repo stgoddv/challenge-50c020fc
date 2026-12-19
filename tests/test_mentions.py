@@ -94,6 +94,11 @@ def test_a_longer_word_is_not_the_name():
     assert read("Prediabetes tipo 2 en 2015", Criterion.DIAGNOSIS) == []
 
 
+@pytest.mark.parametrize("word", ["Insulinorresistencia", "Preinsulinoterapia"])
+def test_a_longer_word_is_not_a_use_of_insulin(word):
+    assert read(f"{word} en 2015", Criterion.INSULIN) == []
+
+
 @pytest.mark.parametrize(
     ("criterion", "text", "number", "words"),
     [
@@ -176,6 +181,20 @@ def test_v2_a_number_that_is_not_read(criterion, text):
             "No fuma\nUsa insulina NPH",
             InsulinUse.USES,
             "insulina",
+        ),
+        case(
+            "v4: insulin therapy, denied",
+            Criterion.INSULIN,
+            "Sin insulinoterapia",
+            InsulinUse.DOES_NOT_USE,
+            "Sin insulinoterapia",
+        ),
+        case(
+            "insulin therapy in capital letters",
+            Criterion.INSULIN,
+            "INSULINOTERAPIA BASAL",
+            InsulinUse.USES,
+            "INSULINOTERAPIA",
         ),
         case(
             "v4: negative after",

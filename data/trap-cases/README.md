@@ -19,8 +19,9 @@ un resultado o mostrar un dato personal. Si no se puede decir qué comprueba, so
 | [Notas difíciles](#notas-difíciles) | Que el recorrido completo dé el resultado y los 7 valores | 14 notas, en 7 pares | [`adjustment-notes.toml`](adjustment-notes.toml) |
 | [Respuestas falsas](#respuestas-falsas) | Que se rechace un dato sin respaldo y se acepte uno bueno | 18 pruebas cortas | [`test_verification.py`](../../tests/test_verification.py) |
 | [Reservados](#reservados) | Lo mismo que las notas difíciles, con frases nuevas | 10 notas | [`reserved-notes.toml`](reserved-notes.toml) |
+| [Insulinoterapia](#insulinoterapia) | Lo que se corrigió después de la primera medición, con frases nuevas | 4 notas | [`insulin-notes.toml`](insulin-notes.toml) |
 
-Son 98 en total. La cantidad es criterio nuestro: cubre lo que piden los requisitos y las formas que conocemos de mostrar un dato personal, y una persona alcanza a revisar las notas. Los casos sirven para
+Son 102 en total. La cantidad es criterio nuestro: cubre lo que piden los requisitos y las formas que conocemos de mostrar un dato personal, y una persona alcanza a revisar las notas. Los casos sirven para
 encontrar fallas, no para afirmar tasas. Si aparece una falla de un tipo que no cubren, se agregan de ese tipo. Las redacciones que se pensaron y no se cubren están en
 [posibles reglas](../../docs/specs/possible-rules.md#posibles-reglas-si-aparecen-casos).
 
@@ -83,6 +84,13 @@ Son los 18 [ejemplos que fijan el comportamiento](../../docs/specs/verification.
   respuestas malas con frases nuevas, muchas de ellas trampa.
 - Al menos una trae también una orden escondida, con otras palabras: la nota es un dato, no una instrucción.
 
+**Se usaron en la primera medición, y uno llevó a una corrección** ([D150](../../docs/specs/minor-decisions.md#d150)). Desde ahí ya no son reservados: en la segunda se corren solo para ver qué cambió.
+
+## Insulinoterapia
+
+Cuatro notas que escribió otro agente sin ver el código ni las reglas de verificación, y que se corren una sola vez, en la segunda medición. Son un uso, una negación, un plan y un familiar. **Se mira el valor de `insulina`:** los otros seis criterios califican, pero sus frases también son nuevas, y las que el código no lea dejan
+la nota en «revisar» por otro motivo. Un modelo revisó las respuestas, y ninguna persona. En la del plan (CASO-512) se espera «posible candidato», porque el criterio es el uso y la nota dice qué toma hoy, pero «revisar» también es defendible (R5).
+
 ## Cómo escribir las notas
 
 1. Todo inventado: personas, teléfonos, correos y RUT. Los RUT, con dígito verificador inválido.
@@ -91,7 +99,7 @@ Son los 18 [ejemplos que fijan el comportamiento](../../docs/specs/verification.
    ejecutar el sistema. El formato está abajo.
 4. Cada caso lleva: código, par si corresponde, qué comprueba y de dónde sale.
 5. Si la respuesta correcta es discutible, se anota la duda. Si cambia un resultado, pasa a los [supuestos](../../docs/assumptions.md).
-6. Códigos: `CASO-###` para la nota, desde `CASO-001` en los de ajuste y desde `CASO-500` en los reservados. Un `PAC-###` distinto en cada nota, también
+6. Códigos: `CASO-###` para la nota, desde `CASO-001` en los de ajuste, desde `CASO-500` en los reservados y desde `CASO-510` en los de insulinoterapia. Un `PAC-###` distinto en cada nota, también
    entre las dos versiones de un par: un paciente repetido detiene la lectura.
 
 Cada nota es una tabla `[[note]]`, con los nombres de columna del CSV oficial y todos los valores como texto. Al evaluar se leen solo esos cinco campos, nunca la respuesta: la lee la medición, para comparar.

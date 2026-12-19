@@ -51,7 +51,7 @@ En los tres, el criterio queda `sin_info`. Se miran en ese orden: si la cita no 
 
 ## Nombres de cada criterio
 
-Una sola tabla, para verificar y para instruir al modelo ([D49](minor-decisions.md#d49)). Cada nombre está en los criterios del estudio o en las notas sin etiqueta.
+Una sola tabla, para verificar y para instruir al modelo ([D49](minor-decisions.md#d49)). Cada nombre está en los criterios del estudio o en las notas sin etiqueta, salvo «insulinoterapia», que salió de un caso propio ([D150](minor-decisions.md#d150)).
 
 | Criterio | Nombres | Dato que lo acompaña |
 |---|---|---|
@@ -61,7 +61,7 @@ Una sola tabla, para verificar y para instruir al modelo ([D49](minor-decisions.
 | `embarazo` | embarazo | Si ocurre: «Cursa embarazo de 12 semanas», «Test de embarazo negativo» |
 | `renal` | VFG, velocidad de filtración glomerular | Un número, en mL/min o sin unidad |
 | `renal` | insuficiencia renal grave | Si ocurre. Son las palabras del criterio ([S7](../assumptions.md#s7)) |
-| `insulina` | insulina | Si la usa |
+| `insulina` | insulina, insulinoterapia | Si la usa |
 | `otro_estudio` | «participa» o «participó», con «estudio» o «estudios» en el mismo tramo | Si participa hoy, o la fecha que trae: «No participa en otros estudios clínicos», «Participa actualmente en el estudio ABC-123», «Participó en un estudio que terminó en enero de 2025» |
 
 Se comparan sin mirar mayúsculas ni tildes, y como palabras completas: «prediabetes» no es «diabetes».

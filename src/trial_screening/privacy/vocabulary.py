@@ -56,10 +56,10 @@ _CLINICAL_WORDS = (
     "edad embarazada embarazo empagliflozina estable estimada estudio estudios examen examenes "
     "femenina femenino filtracion fisica fisico funcion glargina glicemia glicosilada glomerular "
     "grave habitos hallazgos hemoglobina hipertension hombre horas importancia insuficiencia "
-    "insulina ldl lesiones linagliptina losartan manana masculina masculino medicamentos mellitus "
-    "metformina mujer noche nph paciente participacion periodicos peso pies positivo presion "
-    "proximo recientes regular relevantes renal rutina semanas sintomas test tipo tratamiento ui "
-    "ultimo ultimos uso varon velocidad vfg"
+    "insulina insulinoterapia ldl lesiones linagliptina losartan manana masculina masculino "
+    "medicamentos mellitus metformina mujer noche nph paciente participacion periodicos peso "
+    "pies positivo presion proximo recientes regular relevantes renal rutina semanas sintomas "
+    "test tipo tratamiento ui ultimo ultimos uso varon velocidad vfg"
 )
 
 _LABELS = "datos contacto nombre telefono fono celular correo email mail electronico rut"

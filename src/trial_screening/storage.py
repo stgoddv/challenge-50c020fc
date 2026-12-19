@@ -3,6 +3,7 @@
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
@@ -30,6 +31,7 @@ CREATE TABLE IF NOT EXISTS runs (
     id INTEGER PRIMARY KEY,
     evaluator TEXT NOT NULL CHECK (evaluator IN ('keyword_rule')),
     source_file TEXT NOT NULL CHECK (source_file <> ''),
+    notes_fingerprint TEXT NOT NULL CHECK (notes_fingerprint <> ''),
     started_at TEXT NOT NULL,
     version TEXT NOT NULL CHECK (version <> '')
 ) STRICT;
@@ -90,6 +92,13 @@ CREATE TABLE IF NOT EXISTS unprocessed_notes (
 ) STRICT;
 """
 
+LIST_RUNS = """
+SELECT runs.*,
+    (SELECT count(*) FROM evaluations WHERE run_id = runs.id)
+    + (SELECT count(*) FROM unprocessed_notes WHERE run_id = runs.id) AS note_count
+FROM runs ORDER BY id
+"""
+
 
 class StorageError(Exception):
     """The database could not be used. It never carries the original message."""
@@ -97,6 +106,17 @@ class StorageError(Exception):
     def __init__(self) -> None:
         """Uses a fixed code as the whole message."""
         super().__init__("storage_error")
+
+
+@dataclass(frozen=True)
+class SavedRun:
+    """What identifies a saved run, to choose one."""
+
+    run_id: int
+    evaluator: Evaluator
+    source_file: str
+    started_at: datetime
+    note_count: int
 
 
 def save_run(database: Path, run: Run) -> int:
@@ -116,6 +136,24 @@ def load_run(database: Path, run_id: int) -> Run | None:
         raise StorageError
     with _hide_error_details(), closing(_connect(database)) as connection:
         return _read_run(connection, run_id)
+
+
+def list_runs(database: Path) -> tuple[SavedRun, ...]:
+    """Returns the saved runs, the oldest first. Without a database there is none."""
+    if not database.is_file():
+        return ()
+    with _hide_error_details(), closing(_connect(database)) as connection:
+        rows = connection.execute(LIST_RUNS).fetchall()
+        return tuple(
+            SavedRun(
+                run_id=row["id"],
+                evaluator=Evaluator(row["evaluator"]),
+                source_file=row["source_file"],
+                started_at=datetime.fromisoformat(row["started_at"]),
+                note_count=row["note_count"],
+            )
+            for row in rows
+        )
 
 
 @contextmanager
@@ -152,6 +190,7 @@ def _insert_run(connection: sqlite3.Connection, run: Run) -> int:
         "runs",
         evaluator=run.evaluator,
         source_file=run.source_file,
+        notes_fingerprint=run.notes_fingerprint,
         started_at=run.started_at.astimezone(UTC).isoformat(),
         version=run.version,
     )
@@ -223,6 +262,7 @@ def _read_run(connection: sqlite3.Connection, run_id: int) -> Run | None:
     return Run(
         evaluator=Evaluator(run["evaluator"]),
         source_file=run["source_file"],
+        notes_fingerprint=run["notes_fingerprint"],
         started_at=datetime.fromisoformat(run["started_at"]),
         version=run["version"],
         evaluations=tuple(_read_evaluation(connection, row) for row in evaluations),

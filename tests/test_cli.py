@@ -51,7 +51,7 @@ def dump(project):
 def test_evaluating_saves_the_run_and_says_what_was_not_processed(project, capsys):
     assert main(EVALUATE_UNLABELED) == 0
     assert capsys.readouterr().out == (
-        "Corrida 1, con la regla simple: 1 nota evaluada y 2 no procesadas.\n"
+        "Corrida 1, regla simple: 1 nota evaluada y 2 no procesadas.\n"
         "  fila 4: malformed_row\n"
         "  fila 2, NOTA-102: possible_personal_data\n"
     )
@@ -61,8 +61,8 @@ def test_evaluating_saves_the_run_and_says_what_was_not_processed(project, capsy
 def test_each_evaluation_is_another_run(project, capsys):
     assert [main(EVALUATE_OWN), main(EVALUATE_OWN)] == [0, 0]
     assert capsys.readouterr().out == (
-        "Corrida 1, con la regla simple: 1 nota evaluada y 0 no procesadas.\n"
-        "Corrida 2, con la regla simple: 1 nota evaluada y 0 no procesadas.\n"
+        "Corrida 1, regla simple: 1 nota evaluada y 0 no procesadas.\n"
+        "Corrida 2, regla simple: 1 nota evaluada y 0 no procesadas.\n"
     )
 
 

@@ -291,6 +291,7 @@ class Run:
 
     evaluator: Evaluator
     source_file: str
+    notes_fingerprint: str
     started_at: datetime
     version: str
     evaluations: tuple[NoteEvaluation, ...]

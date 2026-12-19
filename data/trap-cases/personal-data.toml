@@ -453,7 +453,7 @@ text = "Control con MARTA, sin síntomas nuevos. HbA1c 8,4 %."
 must_hide = ["MARTA"]
 must_keep = ["sin síntomas nuevos. HbA1c 8,4 %."]
 
-# --- Formas de escribir comunes en Chile ---
+# --- Otras formas de escribir un nombre o un teléfono ---
 
 [[case]]
 id = "PD-49"
@@ -484,12 +484,12 @@ must_keep = ["Derivada por la Dra.", "con HbA1c 8,4 %."]
 
 [[case]]
 id = "PD-52"
-checks = "«SRA» como «sin ruidos agregados» y una inicial que no es de una persona: nada que ocultar"
+checks = "«SRA» seguida de un guion y un examen, y una inicial que no es de una persona: nada que ocultar"
 origin = "Riesgo; R3"
 covered = true
-text = "MP + SRA - Tiroides normal. H. PYLORI negativo."
+text = "Acude con la SRA - Ecografía normal. S. AUREUS negativo."
 must_hide = []
-must_keep = ["MP + SRA - Tiroides normal. H. PYLORI negativo."]
+must_keep = ["Acude con la SRA - Ecografía normal. S. AUREUS negativo."]
 
 # La revisión no ve un número de 6 dígitos, así que el código y el número van por separado.
 [[case]]
@@ -524,6 +524,6 @@ id = "PD-56"
 checks = "«Fono» como fonoaudiología y «cel» como células: nada que ocultar"
 origin = "Riesgo; R3"
 covered = true
-text = "Derivada a fono 2026. Hemograma: cel normales, cel 120.000 por campo. HbA1c 8,4 %."
+text = "Evaluada por fono 2025. Frotis: cel aisladas, cel 340.000 por campo. HbA1c 8,4 %."
 must_hide = []
-must_keep = ["Derivada a fono 2026. Hemograma: cel normales, cel 120.000 por campo. HbA1c 8,4 %."]
+must_keep = ["Evaluada por fono 2025. Frotis: cel aisladas, cel 340.000 por campo. HbA1c 8,4 %."]

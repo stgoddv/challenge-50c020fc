@@ -1,6 +1,6 @@
-"""What exists in the problem: criteria, what a note says about each one, and the result."""
+"""What exists in the problem: notes, criteria, what a note says about each, and the result."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum
@@ -68,6 +68,34 @@ class Sex(StrEnum):
     INTERSEX = "intersex"
     NOT_REPORTED = "not_reported"
     UNKNOWN = "unknown"
+
+
+@dataclass(frozen=True)
+class Note:
+    """A clinical note, with its text exactly as written. The text is left out of the repr."""
+
+    row_number: int
+    note_id: str
+    patient_id: str
+    sex: Sex
+    doctor_id: str
+    text: str = field(repr=False)
+
+
+class UnprocessedReason(StrEnum):
+    """Why a note was not evaluated. It says nothing about the patient."""
+
+    MALFORMED_ROW = "malformed_row"
+    POSSIBLE_PERSONAL_DATA = "possible_personal_data"
+
+
+@dataclass(frozen=True)
+class UnprocessedNote:
+    """A row that was not evaluated. The id is present only when it is well formed."""
+
+    row_number: int
+    note_id: str | None
+    reason: UnprocessedReason
 
 
 @dataclass(frozen=True)

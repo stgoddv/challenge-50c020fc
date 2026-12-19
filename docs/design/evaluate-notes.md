@@ -146,7 +146,7 @@ Si chocan, manda la primera.
 |---|---|
 | Estado | `found`, `not_found` o `unclear` (la nota lo menciona, pero no deja claro si ocurre, como «insulina suspendida, evaluar reinicio») |
 | Dato | Números y fechas, como texto, tal como están escritos y con su unidad. En el tipo de diabetes y en los «sí o no», una palabra de una lista |
-| Fragmento | Un trozo corto copiado de la nota. Se pide con el valor y su nombre: valor «8,4 %», fragmento «HbA1c 8,4 %» ([D39](minor-decisions.md#d39)). Si viene sin el nombre, vale si en la nota van en el mismo tramo ([V2](verification.md#v2)) |
+| Fragmento | Un trozo corto copiado de la nota. Se pide con el valor y su nombre: valor «8,4 %», fragmento «HbA1c 8,4 %» ([D39](minor-decisions.md#d39)). Si viene sin el nombre, vale si muestra el valor y en la nota van en el mismo tramo ([V2](verification.md#v2)) |
 
 | Criterio | Dato que entrega |
 |---|---|

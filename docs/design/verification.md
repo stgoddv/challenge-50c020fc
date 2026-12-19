@@ -17,7 +17,7 @@ hacer: «Ante la duda se prefiere «revisar»».
 
 Los requisitos no la definen. Es un supuesto nuestro ([S21](../assumptions.md#s21)), con tres casos:
 
-1. **La cita no respalda la respuesta.** No está en la nota, su tramo no nombra el criterio, o el código lee ahí otro valor.
+1. **La cita no respalda la respuesta.** No está en la nota, no muestra el dato, su tramo no nombra el criterio, o el código lee ahí otro valor.
 2. **No se reconoce lo que dice la frase.** El modelo responde que es confusa, o el número o la fecha vienen en una forma que el código no sabe leer, o
    hay más de una edad o de una fecha en el mismo tramo y no se sabe cuál es. En los exámenes vale el número que sigue al nombre (V2).
 3. **La nota se contradice.** Otra mención del mismo criterio lleva a un valor distinto.
@@ -38,7 +38,8 @@ En los tres, el criterio queda `sin_info`. Se miran en ese orden: si la cita no 
 - **V1.** Al comparar se toleran solo diferencias que no cambian lo escrito: espacios, tipo de comillas y forma Unicode de una misma letra ([D113](minor-decisions.md#d113)). Se busca como palabras completas: «8,4» no está en «18,4». Si el fragmento deja fuera la
   palabra que niega, como «usa insulina» sacado de «No usa insulina», la cita pasa a ser la frase completa. Si esa frase trae una marca como `[NOMBRE]`, no queda cita que mostrar y el criterio queda
   `sin_info` ([D55](minor-decisions.md#d55)). Si una cita está dentro de otra del mismo dato, se muestra solo la más larga.
-- **V2.** El nombre se exige en el tramo de la nota y no en el fragmento, porque el modelo suele copiar «61 años» o «junio de 2015» solos. La coma o el punto de un decimal no separan: «8,4» y «8.4» son el mismo número. En los exámenes, el número va justo después del nombre, con «estimada» o dos puntos como lo único en medio («VFG
+- **V2.** El fragmento debe tocar el dato: el número, la fecha, el tipo de diabetes o, en los «sí o no», el nombre del criterio. En «HbA1c 8,4 % en ayunas», «en ayunas» no respalda nada. El nombre, en cambio, se exige en el tramo de la nota,
+  porque el modelo suele copiar «61 años» o «junio de 2015» solos. La coma o el punto de un decimal no separan: «8,4» y «8.4» son el mismo número. En los exámenes, el número va justo después del nombre, con «estimada» o dos puntos como lo único en medio («VFG
   estimada 72 mL/min»), y su unidad es la del criterio o no trae («hemoglobina glicosilada 8,4»). Así, «HbA1c previa 11,2 %» y «VFG > 60» no se reconocen.
 - **V4.** El código lee el «no» en la nota, aunque el fragmento del modelo lo haya dejado fuera.
 - **V5.** La lista vale solo si el modelo se apoya en ella. Una lista sin insulina no contradice un uso escrito aparte: «Usa insulina NPH. Medicamentos: metformina 850 mg» excluye (CA5). Al revés sí: si el modelo cita la lista, ese uso la
@@ -96,6 +97,8 @@ Del 14 al 18 no hay una regla para cada uno: caen en la duda. Cubren el opcional
 | Límite | Ejemplo | Qué pasa |
 |---|---|---|
 | **Un descarte falso,** si los dos lectores se equivocan igual | «Su madre usa insulina», y el modelo responde que la usa el paciente | El código lee lo mismo, y se descarta. La defensa es el modelo, y por eso se prueba con casos propios |
+| **Lo mismo, en los exámenes** | Un rango («HbA1c 7,2 - 7,8 %», del que se lee solo el primer número), una meta («HbA1c 7,0 % como meta»), otra unidad escrita sin «/» («HbA1c 66 mmol») o un riesgo («Riesgo de insuficiencia renal grave») | Igual: el código lee el número o las palabras junto a su nombre, y **puede descartar** |
+| **Un diagnóstico claro en «revisar»** | «Diabetes tipo 2, diagnosticada en 2015»: la coma separa la fecha | No se pierde a nadie, pero se revisa un caso de más |
 | **Un uso claro de insulina en «revisar»** | «Sin hipoglicemias con insulina NPH»: el código lee el «sin» como que no la usa | No se pierde a nadie, pero incumple CA5 |
 | **Un candidato falso** | «Medicamentos: metformina, Lantus 10 UI», si el modelo no reconoce la marca: el código tampoco ([T4](../process/technical-debt.md#t4)) | Un aviso de más. El médico ve la lista citada |
 

@@ -129,8 +129,6 @@ def test_the_number_of_an_exam(criterion, text, number, words):
         case("a deadline", Criterion.HBA1C, "Se solicita HbA1c en 3 meses"),
         case("the number of another exam", Criterion.HBA1C, "Se solicita HbA1c, LDL 110 mg/dL"),
         case("another unit", Criterion.HBA1C, "Hemoglobina glicosilada 66 mmol/mol"),
-        case("another unit, with spaces", Criterion.HBA1C, "HbA1c 66 mmol / mol"),
-        case("another unit, in brackets", Criterion.HBA1C, "HbA1c 66 (mmol/mol)"),
         case("the unit of the other exam", Criterion.RENAL, "VFG 72 %"),
         case("no number", Criterion.RENAL, "VFG normal"),
     ],

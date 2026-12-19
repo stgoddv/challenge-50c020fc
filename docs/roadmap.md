@@ -93,7 +93,10 @@ regla se agrega.
 | Con dos exámenes, cuál manda; y qué hacer con uno «previo» o «al diagnóstico» | «HbA1c 8,1 % en agosto. HbA1c 7,3 % en noviembre», «HbA1c 11,2 % al diagnóstico» | El primero, «revisar». El segundo se lee como actual, y **puede descartar** |
 | Equivalencias de la función renal | «Función renal normal», «en diálisis», «sin insuficiencia renal» | «Revisar» |
 | Algo más entre el nombre de un examen y su número | «HbA1c de 8,4 %», «VFG (CKD-EPI) 72» | «Revisar» |
-| Números con signo u otras unidades | «VFG > 60 mL/min», HbA1c en mmol/mol | «Revisar» |
+| Números con signo u otras unidades | «VFG > 60 mL/min», HbA1c en mmol/mol | «Revisar». Otra unidad escrita sin «/», como «HbA1c 66 mmol», **puede descartar** |
+| Un rango no es un solo número | «HbA1c 7,2 - 7,8 %» | Se lee el primer número, y **puede descartar** |
+| Una meta o un riesgo no es un resultado | «HbA1c 7,0 % como meta», «riesgo de insuficiencia renal grave» | «Revisar», si el modelo lo entiende. Si se equivoca, **puede descartar** |
+| La fecha separada de su nombre por una coma | «Diabetes tipo 2, diagnosticada en 2015» | «Revisar» |
 | Rechazar valores o fechas imposibles | «HbA1c 84 %», un diagnóstico de 2027 | Se lee como está, y **puede descartar** |
 | Separar la fecha del diagnóstico de otra que va con la diabetes | «Diabetes tipo 2 en tratamiento desde febrero de 2026» | «Revisar», si el modelo lo entiende. Si se equivoca, **puede descartar** |
 | Separar la edad de una duración | «Paciente con diabetes de 20 años de evolución» | «Revisar», o **puede descartar** si el modelo se equivoca |

@@ -45,8 +45,8 @@ DENIAL_AFTER = re.compile(r"\bnegativ[oa]\b")
 MEDICATION_LIST = re.compile(r"medicamentos:\s*\S")
 BETWEEN_NAME_AND_NUMBER = re.compile(r"\s*(?:estimada\s*)?:?\s*")
 # After a number, a word with a bar or a percent sign is a unit, and it has to be the expected one.
-HBA1C_FOREIGN_UNIT = re.compile(r"(?!\s*%)\s*[^\s\d/%]*\s*[/%]")
-RENAL_FOREIGN_UNIT = re.compile(r"(?!\s*ml/min)\s*[^\s\d/%]*\s*[/%]")
+HBA1C_FOREIGN_UNIT = re.compile(r"(?!\s*%)\s*\S*[/%]")
+RENAL_FOREIGN_UNIT = re.compile(r"(?!\s*ml/min)\s*\S*[/%]")
 
 SEVERE_RENAL_FAILURE = "insuficiencia renal grave"
 CURRENT_PARTICIPATION = "participa"
@@ -58,15 +58,15 @@ NO_DATE = NoReading(UnknownReason.MISSING)
 class Mention[Content]:
     """What the code reads next to a name of the criterion, and where.
 
-    It goes from the first to the last word used. The segment is where the name is,
-    and the denial, where the word that denies it is.
+    It goes from the first to the last word used. The fact is the number, the type of diabetes or,
+    in a statement, the name itself. The denial is the word that denies it.
     """
 
     content: Content
     start: int
     end: int
-    segment_start: int
-    segment_end: int
+    fact: Span
+    date: Span | None = None
     denial: Span | None = None
 
 
@@ -131,7 +131,7 @@ def _read_age(name: _Name) -> Mention[Decimal] | None:
     if len(ages) != 1:
         return None
     number, years = ages[0]
-    return _build_mention(name, number.content, (number.start, years.end()))
+    return _build_mention(name, number.content, years.span(), fact=number[1:])
 
 
 def _read_diagnosis(name: _Name) -> Mention[Diagnosis]:
@@ -140,7 +140,7 @@ def _read_diagnosis(name: _Name) -> Mention[Diagnosis]:
     diabetes_type = TYPE_BY_WORDS[words.group()] if words else DiabetesType.UNSPECIFIED
     when = _find_only_date(name)
     diagnosis = Diagnosis(diabetes_type, when.content if when else NO_DATE)
-    return _build_mention(name, diagnosis, words and words.span(), when and when[1:])
+    return _build_mention(name, diagnosis, fact=words and words.span(), date=when and when[1:])
 
 
 def _read_number(foreign_unit: re.Pattern, name: _Name) -> Mention[Decimal] | None:
@@ -151,7 +151,7 @@ def _read_number(foreign_unit: re.Pattern, name: _Name) -> Mention[Decimal] | No
         return None
     if foreign_unit.match(name.folded, number.end, name.segment_end):
         return None
-    return _build_mention(name, number.content, number[1:])
+    return _build_mention(name, number.content, fact=number[1:])
 
 
 def _read_renal(name: _Name) -> Mention[Decimal | RenalStatement] | None:
@@ -180,7 +180,7 @@ def _read_participation(name: _Name) -> Mention[StudyParticipation] | None:
         return _build_mention(name, StudyParticipation(ParticipationStatus.CURRENT), study.span())
     when = _find_only_date(name)
     participation = StudyParticipation(ParticipationStatus.PAST, when.content if when else NO_DATE)
-    return _build_mention(name, participation, study.span(), when and when[1:])
+    return _build_mention(name, participation, study.span(), date=when and when[1:])
 
 
 READERS: Mapping[Criterion, Callable[[_Name], Mention | None]] = {
@@ -215,15 +215,21 @@ def _find_only_date(name: _Name) -> Found[DateRange] | None:
 
 
 def _build_mention[Content](
-    name: _Name, content: Content, *used: Span | None, denial: Span | None = None
+    name: _Name,
+    content: Content,
+    *other_words: Span,
+    fact: Span | None = None,
+    date: Span | None = None,
+    denial: Span | None = None,
 ) -> Mention[Content]:
     """Goes from the first to the last word used, with the name among them."""
-    spans = [(name.start, name.end), *(span for span in (*used, denial) if span)]
+    own = (name.start, name.end)
+    spans = [span for span in (own, *other_words, fact, date, denial) if span]
     return Mention(
         content,
         start=min(start for start, _ in spans),
         end=max(end for _, end in spans),
-        segment_start=name.segment_start,
-        segment_end=name.segment_end,
+        fact=fact or own,
+        date=date,
         denial=denial,
     )

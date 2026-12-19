@@ -4,6 +4,7 @@ The code never corrects the model: when they differ there is a doubt, and the fa
 """
 
 from collections.abc import Callable, Iterable
+from dataclasses import replace
 
 from trial_screening.assistant.extraction import ExtractedFact, Extraction, FactStatus
 from trial_screening.assistant.mentions import (
@@ -61,15 +62,14 @@ def _find_support[Content](
     mentions: Iterable[Mention[Content]],
     says_the_same: Callable[[Content], bool],
 ) -> Reading[Content] | NoReading:
-    """Looks for a mention that says the same, in the segments of the words the model copied."""
+    """Looks for a mention that says the same, and whose fact is in the words the model copied."""
     if fact.status is FactStatus.NOT_FOUND:
         return NoReading(UnknownReason.MISSING)
     if fact.status is FactStatus.UNCLEAR:
         return _explain_doubt(text, criterion, fact.fragment)
     for fragment in find_fragment(text, fact.fragment):
         for mention in mentions:
-            segment = (mention.segment_start, mention.segment_end)
-            if _overlap(fragment, segment) and says_the_same(mention.content):
+            if _overlap(fragment, mention.fact) and says_the_same(mention.content):
                 return Reading(mention.content, (_quote(text, fragment, mention.denial),))
     return UNVERIFIED
 
@@ -174,8 +174,7 @@ def _verify_other_study(
         return support
     if support.content.status is not ParticipationStatus.PAST:
         return _gather(text, support.content, support.quotes, mentions)
-    past = [each for each in mentions if each.content.status is ParticipationStatus.PAST]
-    when, date_quotes = _verify_date(text, Criterion.OTHER_STUDY, date_fact, past)
+    when, date_quotes = _verify_date(text, Criterion.OTHER_STUDY, date_fact, mentions)
     participation = StudyParticipation(ParticipationStatus.PAST, when)
     return _gather(text, participation, support.quotes + date_quotes, mentions)
 
@@ -188,9 +187,8 @@ def _verify_date(
 ) -> tuple[DateRange | NoReading, tuple[Quote, ...]]:
     """Returns the date with its quote, or why there is none."""
     expected = next((found.content for found in find_dates(fact.value)), None)
-    support = _find_support(
-        text, criterion, fact, mentions, lambda content: content.date == expected
-    )
+    dated = [replace(mention, fact=mention.date) for mention in mentions if mention.date]
+    support = _find_support(text, criterion, fact, dated, lambda content: content.date == expected)
     if isinstance(support, NoReading):
         return support, ()
     return support.content.date, support.quotes

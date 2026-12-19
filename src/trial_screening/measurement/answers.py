@@ -7,6 +7,8 @@ from pathlib import Path
 from trial_screening.domain import Criterion, Outcome, Value
 from trial_screening.notes.reading import (
     NOTE_ID,
+    OFFICIAL_NOTE_ID,
+    OWN_NOTE_ID,
     NoteFileError,
     NoteFileProblem,
     Row,
@@ -50,12 +52,19 @@ def _read_answers(rows: Sequence[tuple[object, object]]) -> Answers:
     """Puts together the answers of a file, from each note id and its words."""
     answers = {}
     for note_id, words in rows:
-        if not isinstance(note_id, str) or not note_id or not isinstance(words, dict):
+        if not _is_note_id(note_id) or not isinstance(words, dict):
             raise NoteFileError(NoteFileProblem.INVALID_ANSWER)
         if note_id in answers:
             raise NoteFileError(NoteFileProblem.REPEATED_NOTE)
         answers[note_id] = _read_answer(words)
     return answers
+
+
+def _is_note_id(value: object) -> bool:
+    """Tells whether a value is a note id. The report shows it, so it cannot be any other text."""
+    return isinstance(value, str) and any(
+        pattern.fullmatch(value) for pattern in (OFFICIAL_NOTE_ID, OWN_NOTE_ID)
+    )
 
 
 def _read_answer(words: Row) -> ExpectedAnswer:

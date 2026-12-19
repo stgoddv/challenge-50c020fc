@@ -2,11 +2,18 @@
 
 import argparse
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import NoReturn
 
 from trial_screening.domain import Evaluator, Run
+from trial_screening.measurement.answers import Answers, read_csv_answers, read_own_answers
+from trial_screening.measurement.measuring import (
+    MeasurementError,
+    measure_run,
+    require_comparable,
+)
+from trial_screening.measurement.report import AnswerGroup, save_report, write_report
 from trial_screening.notes.reading import (
     NoteFileError,
     NoteSelection,
@@ -14,17 +21,19 @@ from trial_screening.notes.reading import (
     read_own_notes,
 )
 from trial_screening.screening import PrivacyCount, count_personal_data, run_screening
-from trial_screening.storage import StorageError
+from trial_screening.storage import SavedRun, StorageError, list_runs, load_run
+from trial_screening.study.wording import EVALUATOR_NAMES
 
 # From the root of the project, where the command is run.
 OFFICIAL_NOTES = Path("data/official/notas_clinicas.csv")
 OFFICIAL_LABELS = Path("data/official/etiquetas.csv")
+UNLABELED_ANSWERS = Path("data/expected/unlabeled-notes.csv")
 DATABASE = Path("output/results.db")
 
+FAILED = 1
+INVALID_ARGUMENTS = 2
 # What a shell expects from a command stopped with Ctrl+C.
 INTERRUPTED = 130
-
-EVALUATOR_NAMES = {Evaluator.KEYWORD_RULE: "la regla simple"}
 
 
 class ArgumentParser(argparse.ArgumentParser):
@@ -32,29 +41,42 @@ class ArgumentParser(argparse.ArgumentParser):
 
     def error(self, message: str) -> NoReturn:
         """Stops with a fixed code and how to use the command, without the original message."""
-        self.exit(2, f"Error: invalid_arguments\n{self.format_usage()}")
+        self.exit(INVALID_ARGUMENTS, f"Error: invalid_arguments\n{self.format_usage()}")
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
     """Runs the command and returns its exit code."""
+    for output in (sys.stdout, sys.stderr):
+        # On Windows, a sign of a note outside the local table would stop a report halfway.
+        output.reconfigure(encoding="utf-8")
     options = _build_parser().parse_args(arguments)
     try:
-        _evaluate(options)
-    except (NoteFileError, StorageError) as error:
+        return options.run_flow(options)
+    except (NoteFileError, StorageError, MeasurementError) as error:
         return _report_failure(str(error))
     except Exception:
         # The message is dropped because it may repeat a note.
         return _report_failure("internal_error")
     except KeyboardInterrupt:
         return _report_failure("interrupted", INTERRUPTED)
-    return 0
 
 
 def _build_parser() -> ArgumentParser:
     """Defines the command. Nothing has a default, so that an oversight is an error."""
     parser = ArgumentParser(prog="trial-screening")
     commands = parser.add_subparsers(required=True)
-    evaluate = commands.add_parser("evaluate", help="evalúa un grupo de notas y guarda la corrida")
+    _define_evaluate(
+        commands.add_parser("evaluate", help="evalúa un grupo de notas y guarda la corrida")
+    )
+    _define_measure(
+        commands.add_parser("measure", help="compara una corrida con las respuestas esperadas")
+    )
+    return parser
+
+
+def _define_evaluate(evaluate: argparse.ArgumentParser) -> None:
+    """Adds the options that choose the notes and what to do with them."""
+    evaluate.set_defaults(run_flow=_evaluate)
 
     notes = evaluate.add_mutually_exclusive_group(required=True)
     notes.add_argument(
@@ -79,10 +101,28 @@ def _build_parser() -> ArgumentParser:
         action="store_true",
         help="solo oculta y revisa los datos personales, y muestra conteos",
     )
-    return parser
 
 
-def _evaluate(options: argparse.Namespace) -> None:
+def _define_measure(measure: argparse.ArgumentParser) -> None:
+    """Adds the options that choose the runs and where the report goes."""
+    measure.set_defaults(run_flow=_measure)
+    # Not required here, because without it the command shows which runs there are.
+    measure.add_argument("--run", type=int, metavar="N", help="la corrida que se mide")
+    measure.add_argument(
+        "--compare-with",
+        type=int,
+        metavar="N",
+        help="una corrida de la regla simple, para mostrarla al lado",
+    )
+    measure.add_argument(
+        "--report",
+        type=Path,
+        metavar="ARCHIVO",
+        help="guarda el reporte en un archivo nuevo, en vez de mostrarlo",
+    )
+
+
+def _evaluate(options: argparse.Namespace) -> int:
     """Reads the chosen notes, and evaluates them or only counts their personal data."""
     if options.own_notes is None:
         source = OFFICIAL_NOTES
@@ -95,13 +135,53 @@ def _evaluate(options: argparse.Namespace) -> None:
         _show_count(count_personal_data(batch))
     else:
         _show_run(*run_screening(batch, source, options.evaluator, DATABASE))
+    return 0
+
+
+def _measure(options: argparse.Namespace) -> int:
+    """Compares one or two saved runs with the expected answers, and shows or saves the report."""
+    saved_runs = list_runs(DATABASE)
+    if options.run is None:
+        return _report_run_problem("run_required", saved_runs, INVALID_ARGUMENTS)
+    chosen_ids = [each for each in (options.run, options.compare_with) if each is not None]
+    if not {saved.run_id for saved in saved_runs}.issuperset(chosen_ids):
+        return _report_run_problem("run_not_found", saved_runs, FAILED)
+
+    runs = [load_run(DATABASE, run_id) for run_id in chosen_ids]
+    for other in runs[1:]:
+        require_comparable(runs[0], other)
+    group, answers, texts = _read_expected(runs[0])
+    measurements = [
+        measure_run(run_id, run, answers, texts)
+        for run_id, run in zip(chosen_ids, runs, strict=True)
+    ]
+    report = write_report(group, *measurements)
+
+    if options.report is None:
+        print(report, end="")
+    else:
+        save_report(options.report, report)
+        print(options.report)
+    return 0
+
+
+def _read_expected(run: Run) -> tuple[AnswerGroup, Answers, Mapping[str, str]]:
+    """Reads the answers for the file of a run, and the original text of its notes."""
+    source = Path(run.source_file)
+    if source == OFFICIAL_NOTES:
+        group, answers = AnswerGroup.UNLABELED, read_csv_answers(UNLABELED_ANSWERS)
+        batch = read_official_notes(source, OFFICIAL_LABELS, NoteSelection.ALL)
+    else:
+        group, answers = AnswerGroup.OWN, read_own_answers(source)
+        batch = read_own_notes(source)
+    return group, answers, {note.note_id: note.text for note in batch.notes}
 
 
 def _show_run(run_id: int, run: Run) -> None:
     """Shows how many notes were evaluated and which were not, but no result of a patient."""
     evaluated, unprocessed = len(run.evaluations), len(run.unprocessed)
     print(
-        f"Corrida {run_id}, con {EVALUATOR_NAMES[run.evaluator]}: "
+        f"Corrida {run_id}, {EVALUATOR_NAMES[run.evaluator]}: "
         f"{evaluated} {'nota evaluada' if evaluated == 1 else 'notas evaluadas'} y "
         f"{unprocessed} {'no procesada' if unprocessed == 1 else 'no procesadas'}."
     )
@@ -119,7 +199,24 @@ def _show_count(count: PrivacyCount) -> None:
     print("No se evaluó ni se envió nada.")
 
 
-def _report_failure(code: str, exit_code: int = 1) -> int:
+def _report_run_problem(code: str, saved_runs: Sequence[SavedRun], exit_code: int) -> int:
+    """Shows the code of a failure and the runs to choose from, and returns the exit code."""
+    _report_failure(code)
+    if not saved_runs:
+        print("No hay corridas guardadas. Se crean con «evaluate».", file=sys.stderr)
+        return exit_code
+    print("Corridas disponibles, con su fecha en hora UTC:", file=sys.stderr)
+    for saved in saved_runs:
+        print(
+            f"  {saved.run_id}  {EVALUATOR_NAMES[saved.evaluator]}  "
+            f"{saved.note_count} {'nota' if saved.note_count == 1 else 'notas'}  "
+            f"{saved.started_at:%Y-%m-%d %H:%M}  {saved.source_file}",
+            file=sys.stderr,
+        )
+    return exit_code
+
+
+def _report_failure(code: str, exit_code: int = FAILED) -> int:
     """Shows the code of a failure, without its details, and returns the exit code."""
     print(f"Error: {code}", file=sys.stderr)
     return exit_code

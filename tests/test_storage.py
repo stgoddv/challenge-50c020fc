@@ -25,7 +25,7 @@ from trial_screening.domain import (
     UnprocessedReason,
     Value,
 )
-from trial_screening.storage import StorageError, load_run, save_run
+from trial_screening.storage import SavedRun, StorageError, list_runs, load_run, save_run
 
 PERSONAL_DATA = "Rosa Soto"
 
@@ -163,6 +163,22 @@ def test_a_run_does_not_change_the_previous_ones(database):
     assert first_id != second_id
     assert load_run(database, first_id) == RUN
     assert load_run(database, second_id) == other
+
+
+def test_the_saved_runs_are_listed_with_all_their_notes(database):
+    other = replace(RUN, source_file="own.toml", evaluations=RUN.evaluations[:1], unprocessed=())
+    first_id, second_id = save_run(database, RUN), save_run(database, other)
+
+    evaluator, started_at = RUN.evaluator, RUN.started_at
+    assert list_runs(database) == (
+        SavedRun(first_id, evaluator, "data/niñez/notas.csv", started_at, note_count=5),
+        SavedRun(second_id, evaluator, "own.toml", started_at, note_count=1),
+    )
+
+
+def test_listing_the_runs_does_not_create_a_database(database):
+    assert list_runs(database) == ()
+    assert not database.exists()
 
 
 def test_a_run_without_notes_is_saved(database):

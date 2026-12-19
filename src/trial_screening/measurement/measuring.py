@@ -5,15 +5,24 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
-from trial_screening.domain import Criterion, Evaluation, Outcome, Run, UnprocessedReason, Value
+from trial_screening.domain import (
+    Criterion,
+    Evaluation,
+    Evaluator,
+    Outcome,
+    Run,
+    UnprocessedReason,
+    Value,
+)
 from trial_screening.measurement.answers import Answers, ExpectedAnswer
 from trial_screening.measurement.checks import Finding, find_altered_quotes, find_visible_data
 
-# Our own limits for a group of 30 notes: right outcomes, detected candidates out of 10, and
-# patients to review that were discarded.
+# The first limit is a requirement. The others are ours: the minimums are for a group of 30 notes
+# with 10 candidates.
+MAXIMUM_DISCARDED_CANDIDATES = 0
+MAXIMUM_DISCARDED_REVIEWS = 0
 MINIMUM_CORRECT = 27
 MINIMUM_DETECTED = 9
-MAXIMUM_DISCARDED_REVIEWS = 0
 
 # Pairs of expected and obtained outcome, from the most to the least serious. None is a note that
 # was not processed. The last group only has errors in the value of some criterion.
@@ -69,10 +78,12 @@ class Measurement:
 
 
 class MeasurementProblem(StrEnum):
-    """Why a run cannot be measured."""
+    """Why a run cannot be measured, or its report saved."""
 
     NO_ANSWERS_FOR_RUN = "no_answers_for_run"
     RUNS_NOT_COMPARABLE = "runs_not_comparable"
+    REPORT_EXISTS = "report_exists"
+    REPORT_NOT_WRITTEN = "report_not_written"
 
 
 class MeasurementError(Exception):
@@ -100,12 +111,11 @@ def measure_run(run_id: int, run: Run, answers: Answers, texts: Mapping[str, str
 
 
 def require_comparable(main: Run, other: Run) -> None:
-    """Raises unless both runs read the same notes of the same file with the same code."""
-    if (main.source_file, main.version, _count_note_ids(main)) != (
-        other.source_file,
-        other.version,
-        _count_note_ids(other),
-    ):
+    """Raises unless the other is a run of the keyword rule on the same notes with the same code."""
+    have_same_origin = (main.source_file, main.version) == (other.source_file, other.version)
+    have_same_notes = _count_note_ids(main) == _count_note_ids(other)
+    is_keyword_rule = other.evaluator is Evaluator.KEYWORD_RULE
+    if not (have_same_origin and have_same_notes and is_keyword_rule):
         raise MeasurementError(MeasurementProblem.RUNS_NOT_COMPARABLE)
 
 
@@ -201,8 +211,12 @@ def _find_correct(measurement: Measurement) -> set[str]:
 
 
 def _check_candidates_kept(comparisons: Iterable[NoteComparison]) -> Check:
-    """No candidate is discarded."""
-    cases = [each for each in comparisons if each.expected.outcome is Outcome.CANDIDATE]
+    """No candidate is discarded. One that was not processed proves nothing, so it is not a case."""
+    cases = [
+        each
+        for each in comparisons
+        if each.expected.outcome is Outcome.CANDIDATE and each.obtained is not None
+    ]
     failures = [each for each in cases if _get_outcome(each) is Outcome.NOT_CANDIDATE]
     return _build_check(Condition.CANDIDATES_KEPT, cases, failures)
 

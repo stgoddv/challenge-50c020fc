@@ -11,7 +11,7 @@ from measurement_cases import (
     EVALUATIONS,
     MET,
     NOT_CANDIDATE,
-    NOT_MET,
+    OTHER_RUN,
     REVIEW,
     RUN,
     RUN_WITHOUT_ITS_ID,
@@ -123,16 +123,8 @@ def test_the_errors_go_from_the_most_to_the_least_serious(run):
 
 
 def test_the_notes_that_only_one_run_gets_right_are_told_apart():
-    fixed = {
-        "NOTA-101": obtain("NOTA-101", REVIEW, hba1c=UNKNOWN),
-        "NOTA-102": obtain("NOTA-102", CANDIDATE),
-    }
-    other = build_run(
-        *(fixed.get(note.note_id, note) for note in EVALUATIONS),
-        obtain("NOTA-108", NOT_CANDIDATE, age=NOT_MET),
-    )
-    assert find_only_correct(measure(RUN), measure(other)) == ("NOTA-101",)
-    assert find_only_correct(measure(other), measure(RUN)) == ("NOTA-102", "NOTA-108")
+    assert find_only_correct(measure(RUN), measure(OTHER_RUN)) == ("NOTA-101",)
+    assert find_only_correct(measure(OTHER_RUN), measure(RUN)) == ("NOTA-102", "NOTA-108")
 
 
 def test_a_comparison_keeps_why_its_note_was_not_processed():
@@ -178,7 +170,7 @@ def test_ca1_always_not_candidate_gets_14_of_30_and_loses_the_10_candidates(unla
     assert (candidates_kept.cases, len(candidates_kept.failures)) == (10, 10)
 
 
-def test_a_system_that_processes_nothing_gets_0_of_30(unlabeled):
+def test_ca1_a_system_that_processes_nothing_gets_0_of_30_and_keeps_no_candidate(unlabeled):
     rows = enumerate(unlabeled, start=1)
     reason = UnprocessedReason.INTERNAL_ERROR
     run = build_run(unprocessed=tuple(UnprocessedNote(*row, reason) for row in rows))
@@ -186,6 +178,7 @@ def test_a_system_that_processes_nothing_gets_0_of_30(unlabeled):
     assert count_correct(measurement) == 0
     assert count_outcomes(measurement.comparisons).total() == 30
     assert count_correct_values(measurement.comparisons).total() == 0
+    assert get_check(measurement, Condition.CANDIDATES_KEPT).cases == 0
 
 
 # One condition at a time
@@ -246,6 +239,14 @@ def test_an_unprocessed_note_does_not_meet_what_was_expected_of_it():
     assert get_check(measurement, Condition.MISSING_HBA1C).failures == (Finding("NOTA-102"),)
 
 
+def test_ca1_a_candidate_that_was_not_processed_is_not_a_case():
+    answers = {"NOTA-101": expect(CANDIDATE), "NOTA-102": expect(CANDIDATE)}
+    candidates_kept = get_check(
+        measure(build_run(obtain("NOTA-101", CANDIDATE)), answers), Condition.CANDIDATES_KEPT
+    )
+    assert (candidates_kept.cases, candidates_kept.failures) == (1, ())
+
+
 def test_a_condition_without_cases_says_so():
     measurement = measure(build_run(obtain("NOTA-101", REVIEW)), {"NOTA-101": expect(REVIEW)})
     cases = {check.condition: check.cases for check in measurement.checks}
@@ -293,6 +294,12 @@ def test_the_expected_notes_that_the_run_does_not_have_count_as_errors():
 
 def test_two_runs_of_the_same_notes_are_comparable_even_if_one_processed_fewer():
     require_comparable(RUN, build_run(*EVALUATIONS, obtain("NOTA-108", REVIEW)))
+
+
+def test_r8_only_a_run_of_the_keyword_rule_is_shown_next_to_another():
+    with pytest.raises(MeasurementError) as error:
+        require_comparable(RUN, replace(RUN, evaluator="assistant"))
+    assert error.value.problem is MeasurementProblem.RUNS_NOT_COMPARABLE
 
 
 @pytest.mark.parametrize(

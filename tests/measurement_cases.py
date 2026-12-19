@@ -126,3 +126,12 @@ RUN = build_run(
 RUN_WITHOUT_ITS_ID = build_run(
     *EVALUATIONS, unprocessed=(UnprocessedNote(8, None, UnprocessedReason.MALFORMED_ROW),)
 )
+# Another run of the same notes: it gets right two that the first one misses, and loses one.
+_FIXED = {
+    "NOTA-101": obtain("NOTA-101", REVIEW, hba1c=UNKNOWN),
+    "NOTA-102": obtain("NOTA-102", CANDIDATE),
+}
+OTHER_RUN = build_run(
+    *(_FIXED.get(note.note_id, note) for note in EVALUATIONS),
+    obtain("NOTA-108", NOT_CANDIDATE, age=NOT_MET),
+)

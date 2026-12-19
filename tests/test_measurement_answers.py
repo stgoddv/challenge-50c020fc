@@ -158,6 +158,7 @@ def test_each_note_keeps_its_own_answer(read):
         pytest.param(words(edad="candidato"), id="outcome as value"),
         pytest.param(words(renal="no_aplica"), id="not applicable outside pregnancy"),
         pytest.param(words(note_id=""), id="empty note id"),
+        pytest.param(words(note_id=PERSONAL_DATA), id="personal data as note id"),
         pytest.param(words(insulina=PERSONAL_DATA), id="personal data"),
     ],
 )

@@ -4,22 +4,14 @@ It tells whether the second reader understands how the notes are written, not wh
 does. Only counts and our own codes are compared, so that a failure does not show a note.
 """
 
-import tomllib
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import fields, replace
 from datetime import date
 from decimal import Decimal
 
 import pytest
 
-from test_screening import (
-    ADJUSTMENT_PATH,
-    OUTCOMES,
-    VALUES,
-    get_answers,
-    read_adjustment,
-    read_unlabeled,
-)
+from test_screening import ADJUSTMENT_PATH, DATA, read_adjustment, read_unlabeled
 from trial_screening import keyword_rule
 from trial_screening.assistant.extraction import (
     CHOICES,
@@ -41,11 +33,13 @@ from trial_screening.domain import (
     Value,
 )
 from trial_screening.eligibility import evaluate
+from trial_screening.measurement.answers import Answers, read_csv_answers, read_own_answers
 from trial_screening.notes.quotes import keep_literal_quotes
 from trial_screening.notes.values import MONTH_NUMBERS
 from trial_screening.privacy.redaction import redact
 from trial_screening.privacy.review import AuthorizedText
 
+UNLABELED_ANSWERS = DATA / "expected" / "unlabeled-notes.csv"
 NOT_FOUND = ExtractedFact("", FactStatus.NOT_FOUND, "")
 MONTH_NAMES = {number: name for name, number in MONTH_NUMBERS.items()}
 NUMBERS = ("28", "39 años", "11,2 %")
@@ -104,34 +98,35 @@ def read_with_the_rule(note: Note) -> tuple[AuthorizedText, NoteFacts]:
     return text, keyword_rule.find_facts(text, note.sex)
 
 
-def test_the_second_reader_agrees_with_the_rule_in_every_unlabeled_note():
-    notes = read_unlabeled().notes
-    differences = 0
+def find_differences(notes: Iterable[Note], expected: Answers) -> set[tuple[str, str]]:
+    """Returns the note and the name of each answer that is not the expected one."""
+    differences = set()
     for note in notes:
         text, facts = read_with_the_rule(note)
-        by_rule = get_answers(evaluate(keep_literal_quotes(facts, note.text)))
-        verified = get_answers(evaluate_answer(note, text, answer_like_the_rule(facts)))
-        differences += sum(verified[name] is not by_rule[name] for name in by_rule)
-    assert (len(notes), differences) == (30, 0)
+        evaluation = evaluate_answer(note, text, answer_like_the_rule(facts))
+        right = expected[note.note_id]
+        if evaluation.outcome is not right.outcome:
+            differences.add((note.note_id, "outcome"))
+        differences |= {
+            (note.note_id, each.criterion.value)
+            for each in evaluation.criteria
+            if each.value is not right.values[each.criterion]
+        }
+    return differences
+
+
+def test_the_second_reader_understands_every_unlabeled_note():
+    notes = read_unlabeled().notes
+    differences = find_differences(notes, read_csv_answers(UNLABELED_ANSWERS))
+    assert (len(notes), len(differences)) == (30, 0)
 
 
 def test_only_an_answer_that_was_already_wrong_differs_in_the_adjustment_notes():
-    cases = tomllib.loads(ADJUSTMENT_PATH.read_text(encoding="utf-8"))["note"]
-    expected = {case["nota_id"]: case["expected"] for case in cases}
-    differences = set()
-    for note in read_adjustment().notes:
-        text, facts = read_with_the_rule(note)
-        answers = get_answers(evaluate_answer(note, text, answer_like_the_rule(facts)))
-        differences |= {
-            (note.note_id, name)
-            for name, answer in answers.items()
-            if answer is not (OUTCOMES | VALUES)[expected[note.note_id][name]]
-        }
-    assert differences == {
-        ("CASO-004", "insulina"),
-        ("CASO-004", "resultado"),
-        ("CASO-011", "insulina"),
-        ("CASO-011", "resultado"),
+    assert find_differences(read_adjustment().notes, read_own_answers(ADJUSTMENT_PATH)) == {
+        ("CASO-004", "insulin"),
+        ("CASO-004", "outcome"),
+        ("CASO-011", "insulin"),
+        ("CASO-011", "outcome"),
     }
 
 

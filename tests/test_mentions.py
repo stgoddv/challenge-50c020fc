@@ -5,6 +5,7 @@ import pytest
 from eligibility_cases import NOT_MENTIONED, case, days, past
 from trial_screening.assistant.mentions import (
     READERS,
+    _find_names,
     find_medication_list,
     find_segments,
     read_mentions,
@@ -154,6 +155,13 @@ def test_v2_a_number_that_is_not_read(criterion, text):
             InsulinUse.DOES_NOT_USE,
             "sin insulina",
         ),
+        case(
+            "v4: the closest of two denials",
+            Criterion.INSULIN,
+            "No fuma y vive sin insulina",
+            InsulinUse.DOES_NOT_USE,
+            "sin insulina",
+        ),
         case("no denial", Criterion.INSULIN, "Usa insulina NPH", InsulinUse.USES, "insulina"),
         case(
             "v4: the denial of something else",
@@ -251,6 +259,11 @@ def test_other_study(text, content, words):
 
 def test_taking_part_in_something_else_is_not_read():
     assert read("Participa en talleres", Criterion.OTHER_STUDY) == []
+
+
+def test_r6_a_name_does_not_show_the_note_when_it_is_printed():
+    name = next(_find_names("Usa insulina NPH", Criterion.INSULIN))
+    assert "insulina" not in repr(name)
 
 
 def test_every_mention_is_read_in_the_order_of_the_note():

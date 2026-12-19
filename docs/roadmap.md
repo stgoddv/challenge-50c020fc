@@ -101,8 +101,8 @@ regla se agrega.
 | Rechazar valores o fechas imposibles | «HbA1c 84 %», un diagnóstico de 2027 | Se lee como está, y **puede descartar** |
 | Separar la fecha del diagnóstico de otra que va con la diabetes | «Diabetes tipo 2 en tratamiento desde febrero de 2026» | «Revisar», si el modelo lo entiende. Si se equivoca, **puede descartar** |
 | Separar la edad de una duración | «Paciente con diabetes de 20 años de evolución» | «Revisar», o **puede descartar** si el modelo se equivoca |
-| Más formas de negar, y hasta dónde llega un «no» | «Niega uso de insulina», «sin hipoglicemias con insulina NPH» | «Revisar» |
-| Abreviaturas y otros nombres | «DM2», «Hb glicosilada», «s/ insulina», «embarazada», «mujer de 58 años» | «Revisar» |
+| Más formas de negar, y hasta dónde llega un «no» | «Niega uso de insulina», «sin hipoglicemias con insulina NPH» | «Revisar». «Insulina: no» y «no tiene diabetes tipo 1» **pueden descartar** si el modelo se equivoca |
+| Abreviaturas y otros nombres | «DM2», «Hb glicosilada», «s/ insulina», «embarazada», «mujer de 58 años», «ha participado» | «Revisar». Con «ha participado», un candidato falso si otra frase niega la participación de hoy |
 | Usos de la palabra que no son el criterio | «Resistencia a la insulina», «embarazo en 2015» | «Revisar» |
 | Avisar que el modelo omitió un dato que la nota sí trae | Responde que no hay HbA1c, y la nota trae una | «Revisar», y el motivo dice que falta el dato |
 

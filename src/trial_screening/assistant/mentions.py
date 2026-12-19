@@ -5,7 +5,7 @@ It is the second reader, much more basic than the model: what it does not recogn
 
 import re
 from collections.abc import Callable, Iterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from functools import partial
 
@@ -74,8 +74,8 @@ class Mention[Content]:
 class _Name:
     """A name of a criterion in the note, and the segment where its fact has to be."""
 
-    text: str
-    folded: str
+    text: str = field(repr=False)
+    folded: str = field(repr=False)
     start: int
     end: int
     segment_start: int

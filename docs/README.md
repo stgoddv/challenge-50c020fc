@@ -15,7 +15,7 @@ En orden de lectura. Con los cuatro primeros se entiende el proyecto; el resto e
 8. **[Verificar una cita](design/verification.md).** Cómo se comprueba que una frase respalda un dato: las reglas, con ejemplos, y qué queda abierto.
 9. **[Avisar al médico](design/alerts.md).** Cómo se arma el aviso y se registra la respuesta.
 10. **[Consultar resultados](design/queries.md).** Las tres vistas.
-11. **[Medir el asistente](design/measurement.md).** Cómo se compara con las respuestas oficiales y con la regla simple.
+11. **[Medir el asistente](design/measurement.md).** Cómo se compara con las respuestas esperadas y con la regla simple.
 12. **[Modelo de datos](design/data-model.md).** Entidades, tablas y qué no se guarda.
 13. **[Componentes](design/components.md).** Las partes del código, sus dependencias y sus garantías.
 14. **[Decisiones menores](design/minor-decisions.md).** Los detalles de implementación, en tablas.

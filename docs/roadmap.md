@@ -11,7 +11,7 @@ Primero el recorrido completo con la regla simple, después el modelo, y la medi
 | 4 | [Mejoras opcionales](#4-mejoras-opcionales) | No hay fin: se toman por relevancia |
 | 5 | [Camino a producción](#5-camino-a-producción) | Solo se describe |
 
-**Estado:** etapa 0 terminada, y programadas las reglas que evalúan y deciden, y los pasos 1 y 2 del MVP.
+**Estado:** etapa 0 terminada, y programadas las reglas que evalúan y deciden, y los pasos 1 a 3 del MVP.
 
 ## 0. Base
 
@@ -23,11 +23,12 @@ Primero el recorrido completo con la regla simple, después el modelo, y la medi
 
 1. **Evaluar criterios y decidir,** con los tipos comunes y los datos del estudio. Terminado.
 2. **[Casos propios](../data/trap-cases/README.md):** los de ajuste, que se usan durante el desarrollo, y los reservados, que escribe otro agente en un archivo aparte que nadie corre hasta congelar.
-3. **Lectura a ciegas.** Una persona etiqueta 10 de las 30 notas sin etiqueta, sin ver ninguna propuesta ([D99](design/minor-decisions.md#d99)).
-4. **Respuestas esperadas de las 30 notas sin etiqueta:** resultado y valor de los 7 criterios, en `data/expected/unlabeled-notes.csv`, con las mismas columnas que las oficiales. Las propone un agente, y una persona las
-   revisa **después** de su lectura a ciegas.
+3. **Lectura a ciegas.** Terminado. Una persona leyó 10 de las 30 notas sin etiqueta, sin ver ninguna propuesta, y no encontró criterios mal entendidos ([D99](design/minor-decisions.md#d99)). Cómo fue, y en qué no es del
+   todo a ciegas, está en el [plan](evaluation-plan.md#7-cómo-se-mide).
+4. **Respuestas esperadas de las 30 notas sin etiqueta:** resultado y valor de los 7 criterios, en `data/expected/unlabeled-notes.csv`, con las mismas columnas que las oficiales. Terminado.
+   Una persona leyó 10. Las otras 20 las leyó un modelo, y una persona no las revisó.
 
-Los puntos 2 a 4 pueden avanzar junto con el MVP. Tienen que estar listos antes de ajustar las instrucciones del modelo.
+El punto 2 puede avanzar junto con el MVP. Tiene que estar listo antes de ajustar las instrucciones del modelo.
 
 ## 2. MVP
 
@@ -48,7 +49,7 @@ Cada paso termina cuando se cumplen los criterios de aceptación de su documento
 - el reporte detecta fallas puestas a propósito: una cita alterada, un dato personal, un candidato descartado y, desde el paso 6, un aviso largo;
 - una prueba pone un dato personal en una nota defectuosa y no aparece en ninguna salida;
 - todas las combinaciones de valores y motivos caben en un aviso de 60 palabras. Es lo primero que se prueba en el paso 6;
-- las respuestas oficiales no se abren en esta etapa: se prueba con los casos de ajuste y las notas sin etiqueta.
+- las respuestas oficiales no se abren en esta etapa, y el comando de medir no las acepta ([D123](design/minor-decisions.md#d123)): se prueba con los casos de ajuste y las notas sin etiqueta.
 
 El README se escribe a medida que se avanza. Si algo cambia lo diseñado, se ajusta `docs/` en el mismo PR.
 
@@ -103,7 +104,8 @@ regla se agrega.
 
 ## 3. Medición y primera versión
 
-1. **Antes de congelar,** la lista de [lo que debe estar hecho](evaluation-plan.md#qué-debe-estar-hecho-antes-de-la-primera-medición), con la revisión de seguridad y privacidad del código.
+1. **Antes de congelar,** la lista de [lo que debe estar hecho](evaluation-plan.md#qué-debe-estar-hecho-antes-de-la-primera-medición), con la revisión de seguridad y privacidad del código. Lo último es habilitar las
+   respuestas oficiales.
 2. **Congelar:** una etiqueta de git ([D102](design/minor-decisions.md#d102)). El README dice cuál se midió.
 3. **Medición oficial,** como está en [medir el asistente](design/measurement.md#la-medición-oficial).
 4. **Si falla una condición obligatoria,** como CA1, se publica igual, se corrige la causa y no la nota, se mide otra vez y las dos quedan a la vista

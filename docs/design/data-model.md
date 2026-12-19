@@ -177,8 +177,8 @@ evidentes:
 | Qué selección se pidió | Se deduce del archivo y de los códigos de nota guardados |
 | Criterios que causaron el resultado, estado del aviso, cantidad de palabras, médico que responde | Se calculan con lo guardado |
 | Estudio y criterios | Son parámetros fijos del código, incluida la fecha de referencia |
-| Etiquetas | Solo las lee la medición, desde su CSV |
-| Mediciones | Cada una deja un archivo en `reports/` ([D97](minor-decisions.md#d97)) |
+| Etiquetas | Solo las lee la medición, desde su archivo |
+| Mediciones | Se vuelven a calcular cuando se piden. La oficial deja un archivo en `reports/` ([D97](minor-decisions.md#d97)) |
 
 ### Quién cuida que los datos sean correctos
 

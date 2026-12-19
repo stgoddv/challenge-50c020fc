@@ -26,6 +26,8 @@ Los errores no pesan lo mismo: a un paciente descartado casi nadie lo vuelve a m
 | No candidato o revisar | Posible candidato | Aviso equivocado. El médico debería detectarlo, pero pierde tiempo y confianza |
 | No candidato | Revisar | Trabajo extra para una persona |
 
+Al final van las notas que no se procesaron, que quedan a la vista, y las que tienen el resultado correcto pero algún criterio errado ◆.
+
 ## 3. Condiciones obligatorias
 
 Si una falla, el asistente no se acepta, aunque lo demás salga bien.
@@ -43,6 +45,8 @@ Si una falla, el asistente no se acepta, aunque lo demás salga bien.
 Los datos personales se comprueban de dos formas: con reglas, en las 60 notas, y buscando uno por uno los datos de las 10 notas, en una lista
 que no sale de nuestras reglas y que prepara **una persona** después de las corridas y antes del reporte. La unidad es la nota con al menos un
 dato visible ◆. Si la lista falta, la condición figura como «pendiente», no como cumplida.
+
+Una condición que no se pudo comprobar en ninguna nota dice «sin casos», y un candidato que no se procesó no cuenta como conservado: se informa cuántos son ◆.
 
 ## 4. Métrica principal ◆
 
@@ -99,8 +103,12 @@ palabras clave. Cómo se concluye ◆:
 
 1. **Las 30 notas etiquetadas sirven solo para medir.** El asistente, la regla y el código de la evaluación se desarrollan y prueban con las
    otras 30 y con [casos propios](../data/trap-cases/README.md) ◆. Antes de ajustar las instrucciones del modelo, esas 30 se etiquetan solo con los criterios escritos: un
-   agente propone, una persona lee 10 al azar sin ver la propuesta y revisa el resto, y se comparan. Son etiquetas propias, no oficiales:
+   modelo las lee todas, una persona lee 10 sin ver la propuesta, y se comparan. Son etiquetas propias, no oficiales:
    sirven para corregir, no se publican como resultado, y las dudas se anotan ◆.
+
+   **Cómo se hizo la lectura a ciegas.** Una persona sin formación clínica leyó 10 notas sin etiqueta, sin ver ninguna propuesta, y dijo el resultado de cada paciente, no los 7 valores. Coincidió en 7 con dos modelos
+   que las leyeron por separado. Las otras 3 se resolvieron con el texto del estudio, y ahí los modelos tenían razón: un diagnóstico sin fecha, uno de hace menos de un año y una nota que no menciona otro estudio.
+   Desde la cuarta nota se le confirmaba el resultado después de cada grupo, así que las últimas no son del todo a ciegas. No cambió ninguna regla. **Las otras 20 las leyó un modelo, y una persona no las revisó.**
 2. **Antes de la primera medición se congelan los tres,** con una etiqueta de git. Esa medición es el resultado principal y se publica siempre. Si
    después se corrige algo, la nueva medición se informa al lado, dice qué cambió y aclara que ya no es a ciegas. Si la primera no llega al mínimo
    y una posterior sí, se publican ambas y se dice que a ciegas no lo alcanzó ◆.
@@ -128,7 +136,9 @@ medición y se aclara en los resultados.
 ### Qué debe estar hecho antes de la primera medición
 
 - [ ] Los seis pasos del MVP del [roadmap](roadmap.md) cerrados, y ningún cambio pendiente que altere resultados.
-- [ ] Lectura a ciegas hecha, y modelo e instrucciones fijos.
+- [x] Lectura a ciegas hecha, como dice el punto 1 de esta sección.
+- [ ] Modelo e instrucciones fijos.
+- [ ] El comando de medir acepta las respuestas oficiales ([D123](design/minor-decisions.md#d123)), con una prueba que compara solo los conteos de CA1: 30 respuestas; 10, 14 y 6.
 - [ ] Casos reservados escritos, con sus respuestas revisadas por una persona, y sin usar.
 - [ ] Revisión de seguridad y privacidad del código hecha.
 - [ ] Una persona disponible ese día para listar los datos personales de las 10 notas.
@@ -146,10 +156,10 @@ y por qué se cambió. En un uso real los confirma quien dice la última columna
 | — | Notas con un dato personal visible | 0 | Medición oficial | Requisito: R6, CA3 | — |
 | — | Palabras de un aviso | 60 o menos | Todos los avisos | Requisito: R7, CA6 | — |
 | U1 | Resultados correctos | 27 de 30 | Medición oficial, y ajuste con las 30 sin etiqueta | Juicio nuestro, sección 4 | Equipo científico |
-| U2 | Candidatos detectados | 9 de 10 | Medición oficial | Juicio nuestro, sección 4 | Equipo científico |
+| U2 | Candidatos detectados | 9 de 10 | Medición oficial, y ajuste con las 30 sin etiqueta | Juicio nuestro, sección 4 | Equipo científico |
 | U3 | «Revisar» descartados | 0 | Medición oficial, y ajuste con las 30 sin etiqueta | Juicio nuestro, a partir de R5 | Equipo científico |
 | U4 | Filtraciones al ocultar datos personales | 0 notas en lo que se declara cubrir; lo difícil se informa | Casos propios | Juicio nuestro, a partir de R6 | Privacidad |
-| U8 | Pacientes descartados por un dato mal leído | 0 | Las 30 sin etiqueta y los casos propios | Juicio nuestro, a partir de R5 | Equipo científico |
+| U8 | Pacientes descartados por un dato mal leído. La medición ve el descarte y no la causa, así que cuenta todos los equivocados | 0 | Las 30 sin etiqueta y los casos propios | Juicio nuestro, a partir de R5 | Equipo científico |
 
 U4 y U8 dicen dónde falla algo mientras se construye. Cuando los casos propios dan 0 errores, sirven para **encontrar fallas, no para afirmar tasas,** y solo valen para redacciones
 parecidas.

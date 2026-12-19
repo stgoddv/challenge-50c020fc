@@ -100,6 +100,24 @@ def test_r3_two_years_after_the_word_fono_are_not_hidden_as_a_phone():
 
 
 @pytest.mark.parametrize(
+    "phones",
+    [
+        "212345 212346",
+        "212345  212346",
+        "212 345 212 346",
+        "9 8765 4321 212345",
+        "987654321 212-346",
+        "212345-6789",
+    ],
+)
+def test_r6_a_labeled_phone_next_to_another_number_is_blocked_instead_of_hidden_in_part(phones):
+    redacted = redact(f"Fonos: {phones}. Sin insulina.")
+    assert redacted.text == f"Fonos: {phones}. Sin insulina."
+    with pytest.raises(PossiblePersonalDataError):
+        AuthorizedText(redacted)
+
+
+@pytest.mark.parametrize(
     "rut",
     [
         "12.345.678-9",
@@ -174,10 +192,10 @@ def test_a_name_after_a_title_is_hidden_if_capitalized_or_listed(label, name):
         ("DR- QUILODRAN", "DR- [NOMBRE]"),
         ("DR-QUILODRAN", "DR-[NOMBRE]"),
         ("Dr. – Quilodrán", "Dr. – [NOMBRE]"),
-        ("Dra.: Quilodrán", "Dra.: [NOMBRE]"),
+        ("Dra.,\u00a0Quilodrán", "Dra.,\u00a0[NOMBRE]"),
         ("Dra, de la Fuente", "Dra, de la [NOMBRE]"),
         ("Drs. Quilodrán", "Drs. [NOMBRE]"),
-        ("Dres: Quilodrán", "Dres: [NOMBRE]"),
+        ("Dres, Quilodrán", "Dres, [NOMBRE]"),
     ],
 )
 def test_r6_a_name_after_a_doctor_title_and_a_sign_is_hidden(text, expected):
@@ -203,6 +221,11 @@ def test_r6_the_initials_after_a_doctor_title_are_hidden_with_the_surname(title,
         "Evaluada por DRA. A. NO USA INSULINA.",
         "H. PYLORI negativo, E. Chagas negativo.",
         "La señora, Tranquila. La doctora: Tranquila.",
+        "Indicaciones de la Dra\n- Suspender insulina.",
+        "Indicaciones de la Dra -\r\nSuspender insulina.",
+        "Indicaciones de la Dra. M.\nSuspender insulina.",
+        "Indicaciones Dr:\nSuspender insulina.",
+        "Evaluada por dra: Discontinuó insulina hace un año.",
     ],
 )
 def test_r3_a_sign_or_an_initial_hides_nothing_without_a_doctor_and_a_name(text):

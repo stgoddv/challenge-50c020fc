@@ -80,7 +80,8 @@ def _read_first_names() -> frozenset[str]:
     return frozenset(fold(line) for line in lines if not line.startswith("#"))
 
 
-# Written by us. All are among the 150 most frequent of the births registered in Chile in 2017:
+# Written by us. All are among the 150 most frequent of the births registered in Chile in 2017,
+# counting together the forms with and without accents:
 # https://www.emol.com/especiales/2018/actualidad/nacional/ranking-apellidos/RankingApellidos2017.json
 # Left out, because in a clinical note they can also be something else:
 # - words: "Rojas", "Flores", "Reyes", "Romero", "Bustos"

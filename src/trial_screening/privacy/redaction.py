@@ -31,6 +31,8 @@ def _one_of(words: Iterable[str]) -> str:
     return rf"(?:{'|'.join(sorted(words))})\b"
 
 
+_SPACE = r"[^\S\r\n]"  # not a line break
+
 # Formats, on the original text
 
 _DASH = r"[-\u2010-\u2015\u2212]"
@@ -65,6 +67,8 @@ LABELED_PHONE = re.compile(
     r"(?:\(0?[2-9]\d?\)[ .-]{0,3}|0?[2-9]\d?[ .-]{1,3})?"  # area code or the 9: (45), 45-, 9
     r"(?:\d{3,4}[ .-]\d{4}|\d{3}[ -]\d{3}|0?\d{6,9})"  # 8765 4321, 234 5678, 212 345, 212345
     r")(?![\d/])(?![-.]\d)"
+    # Another phone follows. With the first one hidden, the review would not see six digits alone.
+    rf"(?!{_SPACE}+\d{{3}}[ -]?\d{{3}})"
 )
 CONTACT_BLOCK = re.compile(r"datos de contacto\s*:\s*(\S.*)", re.DOTALL)
 
@@ -83,10 +87,11 @@ BEFORE_FIRST_NAME = re.compile(r",\s+")
 _GAP = r"(?:\s*:\s*|\s+)"
 # Searched in the folded text
 TITLE = re.compile(rf"(?<!\w)(?:{_one_of(TITLES)}(?:\.\s*|\s+)|nombre\s*:\s*){_PARTICLES}")
-# "Dr, Quilodrán", "Dra.: Quilodrán", "Dr. J.P. Quilodrán"
+# "Dr, Quilodrán", "Dra - Quilodrán", "Dr. J.P. Quilodrán". The next line can be an instruction, as
+# in "Indicaciones de la Dra\n- Suspender insulina".
 DOCTOR = re.compile(
-    rf"(?<!\w){_DOCTOR}\.?\s*(?:(?:[,:]|{_DASH})\s*)?"
-    rf"(?P<initials>(?:[a-z]\.\s*){{1,2}})?{_PARTICLES}"
+    rf"(?<!\w){_DOCTOR}\.?{_SPACE}*(?:(?:,|{_DASH}){_SPACE}*)?"
+    rf"(?P<initials>(?:[a-z]\.{_SPACE}*){{1,2}})?{_PARTICLES}"
 )
 INTRODUCTION = re.compile(rf"(?<!\w){_one_of(BEFORE_A_NAME)}{_GAP}{_PARTICLES}")
 # Searched in the original text: only in lowercase is it surely the relative, and not a surname

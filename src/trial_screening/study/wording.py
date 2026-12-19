@@ -3,6 +3,7 @@
 from trial_screening.domain import (
     Criterion,
     CriterionEvaluation,
+    DoctorResponse,
     Evaluator,
     MissingPart,
     NotApplicableReason,
@@ -81,6 +82,11 @@ UNPROCESSED_REASON_NAMES = {
     UnprocessedReason.INTERNAL_ERROR: "error interno",
     UnprocessedReason.NO_MODEL_ANSWER: "el modelo no respondió",
     UnprocessedReason.INVALID_MODEL_ANSWER: "la respuesta del modelo no tiene la forma pedida",
+}
+DOCTOR_RESPONSE_NAMES = {
+    DoctorResponse.SEEN: "visto",
+    DoctorResponse.ACCEPTED: "aceptó evaluar",
+    DoctorResponse.DISMISSED: "descartó",
 }
 
 

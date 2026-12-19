@@ -6,8 +6,11 @@ import pytest
 
 from evaluation_cases import answer, build_note, does_not_apply, missing, unknown
 from trial_screening.domain import (
+    Alert,
+    AlertResponse,
     Criterion,
     CriterionEvaluation,
+    DoctorResponse,
     Evaluator,
     MissingPart,
     NotApplicableReason,
@@ -20,9 +23,7 @@ from trial_screening.domain import (
     Value,
 )
 from trial_screening.queries import (
-    AlertStatus,
     QueryError,
-    SavedAlert,
     show_alerts,
     show_missing_data,
     show_patient,
@@ -57,10 +58,11 @@ def discard(patient_id, doctor_id="MED-03"):
     )
 
 
-def alert(patient_id, status=AlertStatus.GENERATED, hour=16):
-    """An alert whose text is easy to recognize."""
-    date = datetime(2026, 12, 20, hour, 30, tzinfo=UTC)
-    return SavedAlert(patient_id, f"Texto para {patient_id}.", status, date)
+def alert(patient_id, *responses):
+    """An alert whose text is easy to recognize. Each response comes an hour after the last."""
+    dates = [datetime(2026, 12, 20, hour, 30, tzinfo=UTC) for hour in range(16, 20)]
+    saved = tuple(map(AlertResponse, responses, dates[1:]))
+    return Alert(patient_id, f"Texto para {patient_id}.", dates[0], saved)
 
 
 # My alerts
@@ -77,8 +79,8 @@ def test_hu1_a_doctor_sees_all_their_alerts_and_none_of_another():
     )
     alerts = [
         alert("PAC-901"),
-        alert("PAC-903", AlertStatus.SEEN),
-        alert("PAC-904", AlertStatus.ACCEPTED, hour=18),
+        alert("PAC-903", DoctorResponse.SEEN),
+        alert("PAC-904", DoctorResponse.SEEN, DoctorResponse.ACCEPTED, DoctorResponse.SEEN),
     ]
     assert show_alerts(7, run, "MED-03", alerts) == (
         HEADER + "Avisos de MED-03: 2\n"
@@ -102,16 +104,28 @@ def test_a_doctor_without_alerts_is_told_so():
     )
 
 
+def test_a_run_whose_alerts_were_not_generated_is_told_apart():
+    text = show_alerts(7, build_run(build_note()), "MED-03", [])
+    assert "La corrida no tiene ningún aviso. Se generan con «generate-alerts».\n" in text
+    assert "MED-03 no tiene avisos" not in text
+
+
 def test_d86_without_discarded_patients_the_count_is_zero():
     text = show_alerts(7, build_run(build_note()), "MED-03", [alert("PAC-901")])
     assert text.endswith("«no candidato»: 0\n")
 
 
-@pytest.mark.parametrize("status", AlertStatus)
-def test_r7_every_status_is_shown_in_spanish(status):
-    text = show_alerts(7, build_run(build_note()), "MED-03", [alert("PAC-901", status)])
-    assert "Estado: " in text
-    assert status.value not in text
+@pytest.mark.parametrize(
+    ("response", "shown"),
+    [
+        (DoctorResponse.SEEN, "visto"),
+        (DoctorResponse.ACCEPTED, "aceptó evaluar"),
+        (DoctorResponse.DISMISSED, "descartó"),
+    ],
+)
+def test_r7_the_status_is_what_the_doctor_did(response, shown):
+    text = show_alerts(7, build_run(build_note()), "MED-03", [alert("PAC-901", response)])
+    assert f"PAC-901. Estado: {shown}, 2026-12-20 17:30 UTC\n" in text
 
 
 # Detail of a patient

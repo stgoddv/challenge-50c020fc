@@ -10,8 +10,11 @@ from datetime import UTC, datetime, timedelta, timezone
 import pytest
 
 from trial_screening.domain import (
+    Alert,
+    AlertResponse,
     Criterion,
     CriterionEvaluation,
+    DoctorResponse,
     Evaluation,
     Evaluator,
     MissingPart,
@@ -25,9 +28,20 @@ from trial_screening.domain import (
     UnprocessedReason,
     Value,
 )
-from trial_screening.storage import SavedRun, StorageError, list_runs, load_run, save_run
+from trial_screening.storage import (
+    SavedRun,
+    StorageError,
+    list_runs,
+    load_alerts,
+    load_run,
+    save_alerts,
+    save_response,
+    save_run,
+)
 
 PERSONAL_DATA = "Rosa Soto"
+BODY = "PAC-812 podría calificar. Confirmar, es dudoso: edad («año 61»)."
+ALERT_DATE = datetime(2026, 12, 19, 16, 0, tzinfo=UTC)
 
 
 def quote(fragment):
@@ -280,13 +294,23 @@ VALID_ROWS = {
         "note_id": "NOTA-212",
         "reason": "malformed_row",
     },
+    "alerts": {
+        "evaluation_id": 100,
+        "body": "PAC-898 podría calificar.",
+        "created_at": "2026-12-19T16:00:00+00:00",
+    },
+    "alert_responses": {
+        "alert_id": 1,
+        "response": "seen",
+        "created_at": "2026-12-19T17:00:00+00:00",
+    },
 }
 
 
 @pytest.fixture
 def connection(database):
-    """A connection to a database with a saved run, and an evaluation still without criteria."""
-    save_run(database, RUN)
+    """A database with a saved run, its alert, and an evaluation without criteria nor alert."""
+    save_alerts(database, save_run(database, RUN), {"PAC-812": BODY}, ALERT_DATE)
     with closing(sqlite3.connect(database)) as connection:
         connection.execute("PRAGMA foreign_keys = ON")
         insert(connection, "evaluations", id=100, note_id="NOTA-299", patient_id="PAC-898")
@@ -461,6 +485,18 @@ def test_the_valid_rows_are_accepted(connection, table):
         pytest.param(
             "unprocessed_notes", {"row_number": "four"}, "cannot store TEXT", id="text as a number"
         ),
+        pytest.param("alerts", {"evaluation_id": 999}, "FOREIGN KEY", id="alert of no evaluation"),
+        pytest.param(
+            "alerts",
+            {"evaluation_id": 2},
+            "UNIQUE constraint failed: alerts.evaluation_id",
+            id="d80 a second alert",
+        ),
+        pytest.param("alerts", {"body": " "}, "trim(body)", id="blank alert"),
+        pytest.param(
+            "alert_responses", {"alert_id": 999}, "FOREIGN KEY", id="response to no alert"
+        ),
+        pytest.param("alert_responses", {"response": "visto"}, "response IN", id="response"),
     ],
 )
 def test_the_database_rejects_what_no_reader_could_rely_on(connection, table, changes, constraint):
@@ -488,6 +524,12 @@ def test_the_database_rejects_what_no_reader_could_rely_on(connection, table, ch
         ("unprocessed_notes", "run_id"),
         ("unprocessed_notes", "row_number"),
         ("unprocessed_notes", "reason"),
+        ("alerts", "evaluation_id"),
+        ("alerts", "body"),
+        ("alerts", "created_at"),
+        ("alert_responses", "alert_id"),
+        ("alert_responses", "response"),
+        ("alert_responses", "created_at"),
     ],
 )
 def test_a_required_column_cannot_be_empty(connection, table, column):
@@ -608,3 +650,59 @@ def test_the_file_is_free_after_each_use(database):
         save_run(database, replace(RUN, version=""))
 
     database.rename(database.with_name("moved.db"))
+
+
+# Alerts and what the doctors answered
+
+
+def test_r7_an_alert_keeps_every_response_in_order(database):
+    run_id = save_run(database, RUN)
+    save_alerts(database, run_id, {"PAC-812": BODY}, ALERT_DATE)
+    # The dates go backwards: what counts is the order in which they were registered.
+    responses = tuple(
+        AlertResponse(response, ALERT_DATE - timedelta(hours=hours))
+        for hours, response in enumerate((*DoctorResponse, DoctorResponse.SEEN))
+    )
+    for each in responses:
+        save_response(database, run_id, "PAC-812", each)
+    assert load_alerts(database, run_id) == (Alert("PAC-812", BODY, ALERT_DATE, responses),)
+
+
+def test_d80_each_run_has_its_own_alerts_and_responses(database):
+    first_id, second_id = save_run(database, RUN), save_run(database, RUN)
+    save_alerts(database, first_id, {"PAC-812": BODY}, ALERT_DATE)
+    assert load_alerts(database, second_id) == ()
+    save_alerts(database, second_id, {"PAC-812": "Otro texto"}, ALERT_DATE)
+    seen = AlertResponse(DoctorResponse.SEEN, ALERT_DATE)
+    save_response(database, second_id, "PAC-812", seen)
+    assert load_alerts(database, first_id) == (Alert("PAC-812", BODY, ALERT_DATE),)
+    assert load_alerts(database, second_id) == (
+        Alert("PAC-812", "Otro texto", ALERT_DATE, (seen,)),
+    )
+
+
+def test_the_dates_of_an_alert_are_saved_in_utc(database):
+    local = datetime(2026, 12, 19, 22, 0, tzinfo=timezone(timedelta(hours=-3)))
+    run_id = save_run(database, RUN)
+    save_alerts(database, run_id, {"PAC-812": BODY}, local)
+    save_response(database, run_id, "PAC-812", AlertResponse(DoctorResponse.SEEN, local))
+    for table in ("alerts", "alert_responses"):
+        assert execute(database, f"SELECT created_at FROM {table}") == [
+            ("2026-12-20T01:00:00+00:00",)
+        ]
+
+
+@pytest.mark.parametrize("patient_id", ["PAC-812", "PAC-899"], ids=["repeated", "not in the run"])
+def test_if_one_alert_cannot_be_saved_none_is(database, patient_id):
+    run_id = save_run(database, RUN)
+    save_alerts(database, run_id, {"PAC-812": BODY}, ALERT_DATE)
+    with pytest.raises(StorageError):
+        save_alerts(database, run_id, {"PAC-811": BODY, patient_id: BODY}, ALERT_DATE)
+    assert [each.patient_id for each in load_alerts(database, run_id)] == ["PAC-812"]
+
+
+def test_a_response_to_an_alert_that_does_not_exist_is_not_saved(database):
+    run_id = save_run(database, RUN)
+    with pytest.raises(StorageError):
+        save_response(database, run_id, "PAC-812", AlertResponse(DoctorResponse.SEEN, ALERT_DATE))
+    assert execute(database, "SELECT * FROM alert_responses") == []

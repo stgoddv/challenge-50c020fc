@@ -1,11 +1,11 @@
 """Writes the three views of a saved run: the alerts of a doctor, a patient and the missing data."""
 
-from collections.abc import Iterable
-from dataclasses import dataclass
+from collections.abc import Iterable, Sequence
 from datetime import datetime
 from enum import StrEnum
 
 from trial_screening.domain import (
+    Alert,
     Criterion,
     CriterionEvaluation,
     NoteEvaluation,
@@ -24,6 +24,7 @@ from trial_screening.study.thresholds import (
 )
 from trial_screening.study.wording import (
     CRITERION_NAMES,
+    DOCTOR_RESPONSE_NAMES,
     EVALUATOR_NAMES,
     OUTCOME_NAMES,
     UNPROCESSED_REASON_NAMES,
@@ -83,44 +84,22 @@ class QueryError(Exception):
         super().__init__(problem.value)
 
 
-class AlertStatus(StrEnum):
-    """What the doctor did with an alert."""
-
-    GENERATED = "generated"
-    SEEN = "seen"
-    ACCEPTED = "accepted"
-    DISMISSED = "dismissed"
-
-
-ALERT_STATUS_NAMES = {
-    AlertStatus.GENERATED: "generado",
-    AlertStatus.SEEN: "visto",
-    AlertStatus.ACCEPTED: "aceptó evaluar",
-    AlertStatus.DISMISSED: "descartó",
-}
-
-
-@dataclass(frozen=True)
-class SavedAlert:
-    """An alert as it was saved, with its current status and since when."""
-
-    patient_id: str
-    body: str
-    status: AlertStatus
-    status_date: datetime
-
-
-def show_alerts(run_id: int, run: Run, doctor_id: str, alerts: Iterable[SavedAlert]) -> str:
+def show_alerts(run_id: int, run: Run, doctor_id: str, alerts: Sequence[Alert]) -> str:
     """Returns the alerts of a doctor, and who was discarded without one."""
     notes = [note for note in run.evaluations if note.doctor_id == doctor_id]
     if not notes:
         raise QueryError(QueryProblem.DOCTOR_NOT_FOUND)
     patient_ids = {note.patient_id for note in notes}
     own_alerts = [alert for alert in alerts if alert.patient_id in patient_ids]
-    title = f"Avisos de {doctor_id}: {len(own_alerts)}"
+    if not alerts:
+        title = "La corrida no tiene ningún aviso. Se generan con «generate-alerts»."
+    elif not own_alerts:
+        title = f"{doctor_id} no tiene avisos."
+    else:
+        title = f"Avisos de {doctor_id}: {len(own_alerts)}"
     return _join_blocks(
         _describe_run(run_id, run),
-        title if own_alerts else f"{doctor_id} no tiene avisos.",
+        title,
         *map(_write_alert, own_alerts),
         _write_discarded(notes),
     )
@@ -185,10 +164,14 @@ def _write_list(title: str, rows: list[str]) -> str:
 # The alerts of a doctor
 
 
-def _write_alert(alert: SavedAlert) -> str:
+def _write_alert(alert: Alert) -> str:
     """Returns an alert with its status, and its text as it was saved."""
-    status = f"{ALERT_STATUS_NAMES[alert.status]}, {_write_date(alert.status_date)}"
-    return f"{alert.patient_id}. Estado: {status}\n{alert.body}"
+    current = alert.current_response
+    if current:
+        status, date = DOCTOR_RESPONSE_NAMES[current.response], current.created_at
+    else:
+        status, date = "generado", alert.created_at
+    return f"{alert.patient_id}. Estado: {status}, {_write_date(date)}\n{alert.body}"
 
 
 def _write_discarded(notes: Iterable[NoteEvaluation]) -> str:

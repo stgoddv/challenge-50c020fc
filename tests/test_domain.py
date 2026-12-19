@@ -6,9 +6,12 @@ from decimal import Decimal
 import pytest
 
 from trial_screening.domain import (
+    Alert,
+    AlertResponse,
     Criterion,
     CriterionEvaluation,
     DateRange,
+    DoctorResponse,
     Evaluation,
     Evaluator,
     MissingPart,
@@ -146,3 +149,26 @@ def test_an_evaluation_has_the_seven_criteria_in_order(criteria):
     )
     with pytest.raises(ValueError, match="seven criteria"):
         Evaluation(values, Outcome.REVIEW, None)
+
+
+SEEN, ACCEPTED, DISMISSED = DoctorResponse
+
+
+@pytest.mark.parametrize(
+    ("responses", "current"),
+    [
+        pytest.param((), None, id="nobody answered"),
+        pytest.param((SEEN,), 0, id="seen"),
+        pytest.param((ACCEPTED,), 0, id="s13 accepting implies having seen it"),
+        pytest.param((SEEN, ACCEPTED, DISMISSED), 2, id="the last decision"),
+        pytest.param((DISMISSED, ACCEPTED), 1, id="the doctor may change their mind"),
+        pytest.param((SEEN, DISMISSED, SEEN), 1, id="seen again does not undo a decision"),
+    ],
+)
+def test_d78_the_current_response_is_the_last_decision(responses, current):
+    saved = tuple(
+        AlertResponse(response, datetime(2026, 12, day, tzinfo=UTC))
+        for day, response in enumerate(responses, start=17)
+    )
+    alert = Alert("PAC-901", "Texto.", datetime(2026, 12, 16, tzinfo=UTC), saved)
+    assert alert.current_response == (None if current is None else saved[current])

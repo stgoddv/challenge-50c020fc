@@ -309,6 +309,38 @@ class Run:
             raise ValueError("a run of the assistant, and only that one, has a model and a file")
 
 
+class DoctorResponse(StrEnum):
+    """What the doctor did with an alert. Accepting or dismissing implies having seen it."""
+
+    SEEN = "seen"
+    ACCEPTED = "accepted"
+    DISMISSED = "dismissed"
+
+
+@dataclass(frozen=True)
+class AlertResponse:
+    """A response of the doctor, and when it was registered."""
+
+    response: DoctorResponse
+    created_at: datetime
+
+
+@dataclass(frozen=True)
+class Alert:
+    """The text for the doctor about a patient, and every response to it, the oldest first."""
+
+    patient_id: str
+    body: str
+    created_at: datetime
+    responses: tuple[AlertResponse, ...] = ()
+
+    @property
+    def current_response(self) -> AlertResponse | None:
+        """The last decision or, without any, the last time it was seen."""
+        decisions = [each for each in self.responses if each.response is not DoctorResponse.SEEN]
+        return next(reversed(decisions or self.responses), None)
+
+
 def check_unknown(
     reason: UnknownReason, missing_part: MissingPart | None, quotes: tuple[Quote, ...]
 ) -> None:

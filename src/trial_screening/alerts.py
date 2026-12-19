@@ -1,16 +1,25 @@
-"""Writes the alert for the doctor from a saved result, with a fixed template and no model."""
+"""Alerts the doctors of a saved run, with a fixed template, and registers what they answer."""
 
 from collections.abc import Set
+from datetime import UTC, datetime
+from enum import StrEnum
+from pathlib import Path
 
 from trial_screening.domain import (
+    AlertResponse,
     Criterion,
     CriterionEvaluation,
+    DoctorResponse,
+    Evaluator,
     MissingPart,
     NotApplicableReason,
     NoteEvaluation,
+    Outcome,
+    Run,
     UnknownReason,
     Value,
 )
+from trial_screening.storage import load_alerts, save_alerts, save_response
 from trial_screening.study.wording import CRITERION_NAMES, EXCLUSIONS, MISSING_PART_NAMES
 
 MAXIMUM_WORDS = 60
@@ -30,6 +39,42 @@ SHORT_NOT_APPLICABLE_REASONS = {
     NotApplicableReason.MALE: "hombre",
     NotApplicableReason.OVER_AGE_LIMIT: "edad",
 }
+
+
+class AlertProblem(StrEnum):
+    """Why an alert cannot be generated or answered."""
+
+    NOT_AN_ASSISTANT_RUN = "not_an_assistant_run"
+    ALERT_NOT_FOUND = "alert_not_found"
+
+
+class AlertError(Exception):
+    """Stops the flow. It carries a fixed code, never what was asked for."""
+
+    def __init__(self, problem: AlertProblem) -> None:
+        """Uses the code as the whole message."""
+        super().__init__(problem.value)
+
+
+def generate_alerts(database: Path, run_id: int, run: Run) -> tuple[int, int]:
+    """Saves the alerts that a run lacks. Returns how many, and how many it already had."""
+    if run.evaluator is not Evaluator.ASSISTANT:
+        raise AlertError(AlertProblem.NOT_AN_ASSISTANT_RUN)
+    alerted = {alert.patient_id for alert in load_alerts(database, run_id)}
+    bodies = {
+        note.patient_id: write_alert(note)
+        for note in run.evaluations
+        if note.evaluation.outcome is not Outcome.NOT_CANDIDATE and note.patient_id not in alerted
+    }
+    save_alerts(database, run_id, bodies, datetime.now(UTC))
+    return len(bodies), len(alerted)
+
+
+def record_response(database: Path, run_id: int, patient_id: str, response: DoctorResponse) -> None:
+    """Registers what the doctor did with the alert of a patient, with the current date."""
+    if patient_id not in {alert.patient_id for alert in load_alerts(database, run_id)}:
+        raise AlertError(AlertProblem.ALERT_NOT_FOUND)
+    save_response(database, run_id, patient_id, AlertResponse(response, datetime.now(UTC)))
 
 
 def write_alert(note: NoteEvaluation) -> str:

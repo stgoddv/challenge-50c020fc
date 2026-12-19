@@ -77,7 +77,7 @@ cifras para los modelos actuales.
 ## Qué decidimos
 
 Instrucciones y ejemplos en español, con campos y valores en inglés. Es una excepción a la regla de escribir el código en inglés, y es la decisión
-[D27](../design/minor-decisions.md#d27).
+[D27](../specs/minor-decisions.md#d27).
 
 | Opción | Por qué no |
 |---|---|

@@ -11,7 +11,7 @@ hacer: «Ante la duda se prefiere «revisar»».
 - El código no corrige al modelo, aunque tenga con qué: su lectura también puede fallar.
 - **Las redacciones raras no tienen una regla propia.** En «suspendió insulina», el código solo ve que la nota nombra la insulina sin un «no», y el modelo entiende que ya no la usa. No coinciden: «revisar».
 - Cada regla sale de una frase de los requisitos. Las que se pensaron y las notas todavía no piden están en
-  [posibles reglas](../roadmap.md#posibles-reglas-si-aparecen-casos).
+  [posibles reglas](possible-rules.md#posibles-reglas-si-aparecen-casos).
 
 ## Cuándo hay duda
 
@@ -103,7 +103,7 @@ Del 14 al 18 no hay una regla para cada uno: caen en la duda. Cubren el opcional
 | **Un diagnóstico claro en «revisar»** | «Diabetes tipo 2, diagnosticada en 2015»: la coma separa la fecha | No se pierde a nadie, pero se revisa un caso de más |
 | **Una respuesta correcta en «revisar»** | «Diabetes tipo 2 diagnosticada en 2015. Control de diabetes en marzo de 2026»: la fecha del control se lee como otra fecha de la diabetes (V6) | Igual |
 | **Un uso claro de insulina en «revisar»** | «Sin hipoglicemias con insulina NPH»: el código lee el «sin» como que no la usa | No se pierde a nadie, pero incumple CA5 |
-| **Un candidato falso** | «Medicamentos: metformina, Lantus 10 UI», si el modelo no reconoce la marca: el código tampoco ([T4](../process/technical-debt.md#t4)) | Un aviso de más. El médico ve la lista en el [detalle](queries.md#vista-2-detalle-de-un-paciente): en el aviso casi nunca [cabe](alerts.md#que-siempre-quepa) |
+| **Un candidato falso** | «Medicamentos: metformina, Lantus 10 UI», si el modelo no reconoce la marca: el código tampoco ([T4](known-limits.md#t4)) | Un aviso de más. El médico ve la lista en el [detalle](queries.md#vista-2-detalle-de-un-paciente): en el aviso casi nunca [cabe](alerts.md#que-siempre-quepa) |
 | **Lo mismo, con una lista que no nombra nada** | «Medicamentos: sin cambios», y el modelo responde que no la usa | Igual |
 | **Lo mismo, con una participación escrita de otra forma** | «Ha participado en un estudio hasta agosto de 2026. No participa en otros estudios», y el modelo cita solo la segunda | Igual: el código no ve la primera, y no hay contradicción |
 

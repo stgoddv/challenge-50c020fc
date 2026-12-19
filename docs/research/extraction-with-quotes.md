@@ -85,12 +85,12 @@ instrucciones. Es un solo caso, pero el mismo formato que «8,2 %».
 |---|---|---|
 | Quién decide | El modelo extrae y el código evalúa ([D2](../decisions.md#d2)) | Pedir el veredicto: la regla queda escondida en las instrucciones |
 | Llamadas | Una para los 7 criterios ([D3](../decisions.md#d3)). Dividir, solo si no se llega a la meta | Una por criterio desde el inicio: en Stanford costó unas 6 a 8 veces más sin mejorar el F1 |
-| Cita | Un fragmento corto que el modelo copia y el código busca en la nota ([D39](../design/minor-decisions.md#d39)) | Ver la tabla siguiente |
+| Cita | Un fragmento corto que el modelo copia y el código busca en la nota ([D39](../specs/minor-decisions.md#d39)) | Ver la tabla siguiente |
 | Números y fechas | Se copian como están escritos y los interpreta el código ([D5](../decisions.md#d5)) | Que el modelo entregue el número o la fecha ya convertidos: puede «corregir» el dato sin que se note |
-| Estados | Tres: `found`, `not_found` y `unclear` ([D35](../design/minor-decisions.md#d35)). Una negación va en el dato, y una suspensión es `unclear` | Los cinco que proponía la investigación (afirmado, negado, no mencionado, no claro, contradictorio): juntan si el dato está con lo que la nota dice de él |
+| Estados | Tres: `found`, `not_found` y `unclear` ([D35](../specs/minor-decisions.md#d35)). Una negación va en el dato, y una suspensión es `unclear` | Los cinco que proponía la investigación (afirmado, negado, no mencionado, no claro, contradictorio): juntan si el dato está con lo que la nota dice de él |
 | Falla técnica | «No procesada» ([D6](../decisions.md#d6)) | Mandarla a «revisar», como proponía la investigación: confunde una falla con una duda clínica |
 | Modelo | `gemma4:e4b` local. Haiku 5.5 con suscripción, como una opción para quien no puede correrlo ([D10](../decisions.md#d10)) | Partir con Bedrock, que cobra cada prueba |
-| Herramientas | Llamada directa, con un archivo por canal ([D24](../design/minor-decisions.md#d24)). Pydantic, que era lo decidido, no se usó al construir: con tres campos de texto por dato no hizo falta ([D126](../design/minor-decisions.md#d126)) | LangChain, Pydantic AI, Instructor, BAML y LiteLLM: sobran para una llamada |
+| Herramientas | Llamada directa, con un archivo por canal ([D24](../specs/minor-decisions.md#d24)). Pydantic, que era lo decidido, no se usó al construir: con tres campos de texto por dato no hizo falta ([D126](../specs/minor-decisions.md#d126)) | LangChain, Pydantic AI, Instructor, BAML y LiteLLM: sobran para una llamada |
 
 Formas de citar que se descartaron o quedaron como alternativa:
 

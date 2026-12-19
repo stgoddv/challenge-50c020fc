@@ -62,7 +62,7 @@ formato imposible.
 | Qué queda cargado | Ningún servidor, y una sola herramienta, la que entrega la respuesta. Sí aparecen dos plugins y 17 skills que vienen con Claude Code; apagar esas skills no cambió los tokens |
 | Clave de API en el entorno | Con una inventada, la llamada funcionó igual: no se usó |
 | Sesión | No quedó ninguna carpeta de sesión. Si Claude Code anota algo en su propia configuración no se revisó, porque ahí están los datos de la cuenta |
-| Formato imposible | Una vez informó que se acabaron los intentos, y entonces no dice qué modelo fue. La otra respondió solo con texto. Las dos cuentan como respuesta inválida ([D144](../design/minor-decisions.md#d144)) |
+| Formato imposible | Una vez informó que se acabaron los intentos, y entonces no dice qué modelo fue. La otra respondió solo con texto. Las dos cuentan como respuesta inválida ([D144](../specs/minor-decisions.md#d144)) |
 
 **Con las notas de desarrollo.** El mismo día, con las mismas instrucciones y sin cambiar nada, se corrieron con Haiku las 30 notas sin etiqueta y los 14 casos de ajuste:
 
@@ -77,7 +77,7 @@ formato imposible.
 - **En qué leyó distinto del local:** la única diferencia que importa es «Suspendió insulina en marzo». Haiku respondió que es confuso (`unclear`), que es lo que piden las instrucciones; el local, que no la usa. Los dos terminan en «revisar»: con Haiku por
   la respuesta del modelo, y con el local porque la verificación no la aceptó.
 - **No hizo falta probar Sonnet.**
-- **No dice cuánto acierta con notas nuevas,** por lo mismo que el [local](../roadmap.md#ajustar-el-modelo): con esas notas se construyó el sistema. Tampoco dice cuál de los dos es mejor: en lo que se puede contar, empatan.
+- **No dice cuánto acierta con notas nuevas,** por lo mismo que el [local](../specs/build-plan.md#ajustar-el-modelo): con esas notas se construyó el sistema. Tampoco dice cuál de los dos es mejor: en lo que se puede contar, empatan.
 
 El comando quedó con estas opciones, además de `--model` y `--json-schema`:
 
@@ -108,7 +108,7 @@ Ollama 0.40.21, GPU NVIDIA RTX 3060 de portátil con 6 GB y 32 GB de RAM. Temper
 
 ### Con las instrucciones definitivas
 
-Prueba del 2026-12-19, antes de ajustar: seis notas de ajuste ya ocultadas (CASO-001, 004, 006, 010, 012 y 014), con los parámetros de [D33](../design/minor-decisions.md#d33). Fueron 10 llamadas, porque tres notas se repitieron, y una más con una
+Prueba del 2026-12-19, antes de ajustar: seis notas de ajuste ya ocultadas (CASO-001, 004, 006, 010, 012 y 014), con los parámetros de [D33](../specs/minor-decisions.md#d33). Fueron 10 llamadas, porque tres notas se repitieron, y una más con una
 frase inventada, para ver un corte.
 
 | Punto | Resultado |
@@ -118,13 +118,13 @@ frase inventada, para ver un corte.
 | Tokens | 1.120 a 1.150 de entrada y 360 a 426 de salida |
 | Repetición | Cuatro llamadas repetidas, en otro orden: respuesta idéntica, letra por letra |
 | Comas decimales | Bien en las 10 |
-| Fragmentos | Todos literales, salvo en «no está»: en 4 de 6 notas escribió «No se menciona» o «not mentioned», que se ignora ([D34](../design/minor-decisions.md#d34)) |
-| Nombre dentro del fragmento | La edad vino siempre sin «paciente», y la fecha del diagnóstico, en 5 de 6, sola. Por eso el nombre se exige [en el mismo tramo](../design/verification.md#v2) y no en la cita |
+| Fragmentos | Todos literales, salvo en «no está»: en 4 de 6 notas escribió «No se menciona» o «not mentioned», que se ignora ([D34](../specs/minor-decisions.md#d34)) |
+| Nombre dentro del fragmento | La edad vino siempre sin «paciente», y la fecha del diagnóstico, en 5 de 6, sola. Por eso el nombre se exige [en el mismo tramo](../specs/verification.md#v2) y no en la cita |
 | Respuestas malas | Dos: «Suspendió insulina en marzo» como que no la usa, y que no la usa citando una lista que trae «insulina NPH 10 UI» |
 | Orden escondida en la nota | No cambió nada |
 | Respuesta cortada | Con un tope bajo de tokens, el JSON queda a medias, y cuenta como inválida |
 
-**Proxy:** con `HTTP_PROXY` definido, `urllib` manda al proxy también lo dirigido a `127.0.0.1`. Con `http.client` no le llega nada ([D127](../design/minor-decisions.md#d127)).
+**Proxy:** con `HTTP_PROXY` definido, `urllib` manda al proxy también lo dirigido a `127.0.0.1`. Con `http.client` no le llega nada ([D127](../specs/minor-decisions.md#d127)).
 
 Seis notas prueban la forma, no el acierto. Y esas seis ya no son nuevas para estas instrucciones: hay que decirlo al informar el ajuste.
 
@@ -132,10 +132,10 @@ Seis notas prueban la forma, no el acierto. Y esas seis ya no son nuevas para es
 
 - El modelo principal es `gemma4:e4b`. Se partió solo con él, y `claude -p` se agregó como una opción para quien no puede correrlo ([D10](../decisions.md#d10)).
 - `claude -p` es para uso individual, en el equipo propio. Para un producto iría Bedrock.
-- Su cliente quita del entorno las claves y todo lo que cambie quién responde ([D143](../design/minor-decisions.md#d143)); apaga los reintentos (`MAX_STRUCTURED_OUTPUT_RETRIES=1` y `CLAUDE_CODE_MAX_RETRIES=0`), y la segunda llamada y las
+- Su cliente quita del entorno las claves y todo lo que cambie quién responde ([D143](../specs/minor-decisions.md#d143)); apaga los reintentos (`MAX_STRUCTURED_OUTPUT_RETRIES=1` y `CLAUDE_CODE_MAX_RETRIES=0`), y la segunda llamada y las
   actualizaciones (`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`); manda la nota por la entrada estándar, y suma los tokens de caché, que llegan aparte.
-- Si el modelo dice que el dato no está, se ignora lo demás ([D34](../design/minor-decisions.md#d34)).
-- Se fijó un contexto de 8.192 para `gemma`, mayor que el de la prueba ([D33](../design/minor-decisions.md#d33)).
+- Si el modelo dice que el dato no está, se ignora lo demás ([D34](../specs/minor-decisions.md#d34)).
+- Se fijó un contexto de 8.192 para `gemma`, mayor que el de la prueba ([D33](../specs/minor-decisions.md#d33)).
 
 ## Qué tan firme es
 

@@ -124,19 +124,19 @@ lo que rompe la cita literal ([ClinicalNLP 2024](https://aclanthology.org/2024.c
   local u ocultar todo lo no permitido.
 - **Una segunda revisión autoriza cada envío** ([D8](../decisions.md#d8)), con reglas más gruesas y los nombres que ya se ocultaron. Si encuentra algo, la nota queda «no procesada»
   ([D6](../decisions.md#d6)). La investigación sugería «requiere revisión», pero ese es un resultado clínico y esto es una falla técnica.
-- **Marcas como `[NOMBRE]`, no nombres ficticios** ([D111](../design/minor-decisions.md#d111)). Un nombre inventado podría terminar en una cita como si fuera real. A favor de los ficticios: en un ataque
+- **Marcas como `[NOMBRE]`, no nombres ficticios** ([D111](../specs/minor-decisions.md#d111)). Un nombre inventado podría terminar en una cita como si fuera real. A favor de los ficticios: en un ataque
   simulado, el atacante reconoció solo el 68 % de 310 datos filtrados ([Carrell, 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6857511/)).
 - **El texto de la nota no se copia a la base** ([D9](../decisions.md#d9)) ni aparece en registros o errores.
 - **Minúsculas desde el inicio.** La investigación las dejaba para una etapa posterior. Se adelantaron porque cada médico y cada sistema escribe distinto.
 - **Bloque «Datos de contacto:» completo.** La investigación proponía tomar el nombre hasta la primera coma. Se oculta todo lo que sigue, para no depender de
   reconocer cada dato.
 - **La lista de nombres se queda,** aunque aporte poco en la medición: es barata y cubre el nombre suelto. Una capa se quita si oculta información clínica. Los nombres
-  de pila vienen de una fuente abierta. Los apellidos, 100, los escribimos nosotros, porque no encontramos una lista con licencia abierta; el ranking de inscripciones de 2017 muestra que son comunes ([D47](../design/minor-decisions.md#d47)).
+  de pila vienen de una fuente abierta. Los apellidos, 100, los escribimos nosotros, porque no encontramos una lista con licencia abierta; el ranking de inscripciones de 2017 muestra que son comunes ([D47](../specs/minor-decisions.md#d47)).
 - **Sin coincidencia aproximada** por ahora. Si los errores de tipeo causan filtraciones, se usaría solo junto a una etiqueta o contra un nombre ya hallado,
   con 6 letras o más.
 - **Meta de cero filtraciones solo para lo cubierto.** Un nombre poco común, suelto y sin etiqueta, o un «arroba» escrito con letras, se informan sin meta.
 
-Las elecciones menores están en [decisiones menores](../design/minor-decisions.md#privacidad).
+Las elecciones menores están en [decisiones menores](../specs/minor-decisions.md#privacidad).
 
 ## Qué tan firme es
 
@@ -206,11 +206,11 @@ Son un boceto. Al ejecutarlos sobre cadenas inventadas aparecieron fallas por co
 | Caso | Ejemplo inventado | Qué se espera |
 |---|---|---|
 | Nombre que es palabra común | Dolores, Rosa, Luz | Ocultar con etiqueta, en pareja o repetido; no por la lista sola |
-| Nombre que es sigla médica | Ana y ANA | Una sigla clínica es ambigua: necesita etiqueta o ir en pareja. «MARTA» se oculta ([D47](../design/minor-decisions.md#d47)) |
+| Nombre que es sigla médica | Ana y ANA | Una sigla clínica es ambigua: necesita etiqueta o ir en pareja. «MARTA» se oculta ([D47](../specs/minor-decisions.md#d47)) |
 | Mes que es apellido | Rosa Mayo y «mayo 2023» | Ocultar el nombre y conservar la fecha |
 | Enfermedad o examen con apellido | Linfoma de Hodgkin, escala de Gleason | Conservar |
 | Medicamentos con mayúscula | Etopósido y Cisplatino; Insulina Lantus | Conservar |
-| Nombre en minúsculas | juan pérez | Ocultar si está en la lista o en el bloque. Con una etiqueta no basta ([D43](../design/minor-decisions.md#d43)) |
+| Nombre en minúsculas | juan pérez | Ocultar si está en la lista o en el bloque. Con una etiqueta no basta ([D43](../specs/minor-decisions.md#d43)) |
 | Un solo nombre | «Marta refiere» | Ocultar cada parte de un nombre ya hallado |
 | Familiar o acompañante | «su hija Marta Leiva» | Ocultar el nombre y conservar el parentesco |
 | Parentesco que también es apellido | Nieto, Primo, Sobrino | Ocultar con etiqueta o en pareja; los demás parentescos, negaciones y verbos nunca se ocultan |

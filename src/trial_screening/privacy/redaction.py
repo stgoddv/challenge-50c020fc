@@ -79,16 +79,20 @@ WORD = re.compile(rf"(?<!\w){_LETTER}+(?!\w)")
 _DOCTOR = _one_of(DOCTOR_ABBREVIATIONS)
 # "DR-QUILODRAN" is a title and a name, not a compound name.
 CAPITALIZED_WORD = re.compile(rf"(?<!\w)(?!(?i:{_DOCTOR})-)[A-ZÀ-ÖØ-Þ](?:['’-]?{_LETTER})+(?!\w)")
-_PARTICLES = rf"(?:{_one_of(PARTICLES)}\s+)*"
-BETWEEN_NAMES = re.compile(rf"\s+{_PARTICLES}", re.IGNORECASE)
+# Also across lines: a long line can be cut in the middle of a name.
+BETWEEN_NAMES = re.compile(rf"(?:\s+{_one_of(PARTICLES)})*\s+", re.IGNORECASE)
 # "Nieto Soto, Rosa"
 BEFORE_FIRST_NAME = re.compile(r",\s+")
 
-_GAP = r"(?:\s*:\s*|\s+)"
+# A label and its name are in the same line. The next one can be an instruction, as in
+# "Indicaciones de la Dra.\nSuspender insulina".
+_PARTICLES = rf"(?:{_one_of(PARTICLES)}{_SPACE}+)*"
+_GAP = rf"(?:{_SPACE}*:{_SPACE}*|{_SPACE}+)"
 # Searched in the folded text
-TITLE = re.compile(rf"(?<!\w)(?:{_one_of(TITLES)}(?:\.\s*|\s+)|nombre\s*:\s*){_PARTICLES}")
-# "Dr, Quilodrán", "Dra - Quilodrán", "Dr. J.P. Quilodrán". The next line can be an instruction, as
-# in "Indicaciones de la Dra\n- Suspender insulina".
+TITLE = re.compile(
+    rf"(?<!\w)(?:{_one_of(TITLES)}(?:\.{_SPACE}*|{_SPACE}+)|nombre{_SPACE}*:{_SPACE}*){_PARTICLES}"
+)
+# "Dr, Quilodrán", "Dra - Quilodrán", "Dr. J.P. Quilodrán"
 DOCTOR = re.compile(
     rf"(?<!\w){_DOCTOR}\.?{_SPACE}*(?:(?:,|{_DASH}){_SPACE}*)?"
     rf"(?P<initials>(?:[a-z]\.{_SPACE}*){{1,2}})?{_PARTICLES}"

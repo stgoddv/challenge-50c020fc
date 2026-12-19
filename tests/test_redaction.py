@@ -279,6 +279,33 @@ def test_d43_every_denial_and_verb_stays_visible_after_a_name_or_its_label(intro
     check(f"{introduction} {capitalized} INSULINA.", f"{expected} {capitalized} INSULINA.")
 
 
+@pytest.mark.parametrize("line_break", ["\n", "\r\n", "\n\n  "])
+@pytest.mark.parametrize(
+    "label",
+    [
+        "Dra.",
+        "Dr",
+        "Sra.",
+        "el señor",
+        "don",
+        "Doctora",
+        "Nombre:",
+        "su hija",
+        "Su hija:",
+        "su nieto",
+    ]
+    + ["Paciente", "PACIENTE:", "la señora de la"],
+)
+def test_r5_a_label_does_not_hide_what_the_next_line_says(label, line_break):
+    text = f"Indicaciones, {label}{line_break}Suspender insulina."
+    check(text, text)
+
+
+def test_r6_a_name_split_by_a_line_break_is_hidden():
+    check("Control de Eulogia\nQuilodrán.", "Control de [NOMBRE].")
+    check("Control de Eulogia de\nla Fuente.", "Control de [NOMBRE].")
+
+
 def test_the_particles_of_a_hidden_name_stay_visible_in_the_rest_of_the_note():
     check(
         "Sra. Rosa de la Fuente, control de diabetes de la paciente.",

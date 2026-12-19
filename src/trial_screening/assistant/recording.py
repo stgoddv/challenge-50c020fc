@@ -106,13 +106,18 @@ def save_recording(path: Path, recording: Recording) -> None:
         raise RecordingError(RecordingProblem.NOT_WRITTEN) from None
 
 
-def load_recording(path: Path, fingerprints: Set[str]) -> Recording:
-    """Reads a recording made with what some model is asked today, or raises RecordingError."""
+def read_recording(path: Path) -> Recording:
+    """Reads a recording made with any instructions, or raises RecordingError."""
     try:
-        recording = _read_recording(json.loads(path.read_bytes()))
+        return _build_recording(json.loads(path.read_bytes()))
     except (OSError, ValueError, TypeError, KeyError):
         # The original error repeats the path or what the file has.
         raise RecordingError(RecordingProblem.UNREADABLE) from None
+
+
+def load_recording(path: Path, fingerprints: Set[str]) -> Recording:
+    """Reads a recording to evaluate with it: made with what some model is asked today."""
+    recording = read_recording(path)
     if recording.fingerprint not in fingerprints:
         raise RecordingError(RecordingProblem.OUTDATED)
     return recording
@@ -128,13 +133,13 @@ def find_exchange(recording: Recording, note_id: str, text: AuthorizedText) -> E
     raise RecordingError(RecordingProblem.INCOMPLETE)
 
 
-def _read_recording(content: dict) -> Recording:
+def _build_recording(content: dict) -> Recording:
     """Puts a recording together, or raises an error if a part is missing or not known."""
-    exchanges = tuple(_read_exchange(each) for each in content["exchanges"])
+    exchanges = tuple(_build_exchange(each) for each in content["exchanges"])
     return Recording(**{**content, "exchanges": exchanges})
 
 
-def _read_exchange(content: dict) -> Exchange:
+def _build_exchange(content: dict) -> Exchange:
     """Puts an exchange together, or raises an error if a field is missing or not known."""
     failure = None if content["failure"] is None else UnprocessedReason(content["failure"])
     return Exchange(**{**content, "failure": failure})

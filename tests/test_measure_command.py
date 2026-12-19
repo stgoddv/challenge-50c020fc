@@ -130,7 +130,8 @@ def test_the_keyword_rule_is_right_in_the_30_unlabeled_notes(run, unlabeled_run)
     assert (code, error) == (0, "")
     assert report.startswith("# Medición: 30 notas sin etiqueta oficial\n")
     assert find_row(report, "| **Resultados correctos**").endswith("| **30 de 30** |")
-    assert report.count("| 30 de 30 |") == 7
+    # The seven criteria, and the notes with nothing wrong.
+    assert report.count("| 30 de 30 |") == 8
     assert find_row(report, "| CA2.").endswith("| Se cumple, en 184 citas |")
     assert find_row(report, "| CA3.").startswith("| CA3. Ningún dato personal a la vista | Pendi")
     assert report.endswith("No hay errores.\n")
@@ -141,7 +142,7 @@ def test_the_keyword_rule_discards_two_of_our_own_cases_by_error(run):
     _, report, _ = run("measure", "--run", "1")
     assert report.startswith("# Medición: 14 casos propios\n")
     assert find_row(report, "| **Resultados correctos**").endswith("| **12 de 14** |")
-    assert find_row(report, "| Insulina (exclusión) | 12 de 14 |")
+    assert find_row(report, "| Uso de insulina (exclusión) | 12 de 14: 2 inventados |")
     assert report.count("| 14 de 14 |") == 6
     titles = [line.split(":")[0] for line in report.splitlines() if line.startswith("### ")]
     assert titles == ["### 1. CASO-004", "### 2. CASO-011"]
@@ -213,7 +214,7 @@ def test_ca3_data_copied_from_the_note_is_literal_and_still_detected(run, databa
     set_quote(database, "CASO-001", "insulin", data)
     _, report, error = run("measure", "--run", "1")
     assert find_row(report, "| CA2.").endswith("| Se cumple, en 2 citas |")
-    assert find_row(report, "| CA3.").endswith(f"| {LOOK_AT_IT} CASO-001 (Insulina)** |")
+    assert find_row(report, "| CA3.").endswith(f"| {LOOK_AT_IT} CASO-001 (Uso de insulina)** |")
     assert data not in report + error
 
 
@@ -354,8 +355,8 @@ def test_a_corrected_answer_does_not_invalidate_the_run(run, own_run, tmp_path):
     (tmp_path / "own.toml").write_text(corrected, encoding="utf-8")
     code, after, _ = run("measure", "--run", "1")
     assert code == 0
-    assert find_row(before, "| Insulina (exclusión) | 1 de 1")
-    assert find_row(after, "| Insulina (exclusión) | 0 de 1")
+    assert find_row(before, "| Uso de insulina (exclusión) | 1 de 1")
+    assert find_row(after, "| Uso de insulina (exclusión) | 0 de 1")
 
 
 def test_a_run_whose_file_is_not_there_is_not_measured(run, own_run, tmp_path):

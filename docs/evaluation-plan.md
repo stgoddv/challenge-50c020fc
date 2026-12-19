@@ -69,22 +69,39 @@ mejor nota ([comparación](research/evaluation-metrics.md)). Tampoco un costo po
 | **U2.** Al menos 9 de los 10 candidatos detectados | Sin esto, un sistema podría mandar 3 candidatos a «revisar» y aprobar |
 | **U3.** Ninguno de los 6 «revisar» queda como «no candidato» | Es el segundo error más grave, y R5 prefiere «revisar» ante la duda |
 
+En la medición oficial, junto a los conteos de aciertos y de descartes va su margen: el límite exacto si no hubo ninguna falla, y el intervalo de Wilson en los demás casos, los dos al 95 %. No cambia si un límite se cumple, que se decide con el conteo ◆.
+
 Estos límites aceptan hasta 3 avisos equivocados de 13 y rechazan a un sistema con 4 revisiones de más, que es un error menos grave. Lo
 aceptamos para no agregar reglas. No cumplir un límite nuestro no es lo mismo que no cumplir un requisito: se informan por separado ◆.
 
 ## 5. Qué más se informa
 
-Sin límite: ayudan a entender el resultado, no a aprobarlo.
+Sin límite: ayudan a entender el resultado, no a aprobarlo. La lista quedó escrita el 2026-12-19, antes de la medición oficial. Ya se conocían los resultados con las notas de desarrollo, pero las medidas se propusieron sin mirarlos
+([investigación](research/evaluation-metrics.md#qué-se-agregó-antes-de-medir)). Se informan todas, salgan como salgan, para el asistente y para la regla simple.
 
 | Medida | Para qué |
 |---|---|
+| Notas correctas por completo: el resultado y los 7 criterios, de 30 ◆ | Un resultado puede estar bien por un motivo falso: un «no candidato» descartado por un dato equivocado, o un «revisar» que pide el dato que no falta. Importa la distancia con los resultados correctos |
+| Errores por criterio, separados en inventado, omitido y mal leído ◆ | «28 de 30» no distingue callar dos veces de inventar dos valores, y son errores opuestos. Inventado: se esperaba «sin información» y dio otro valor. Omitido: al revés. Mal leído: la nota trae el dato y dio otro. Van siempre juntos, porque quien calla siempre no inventa nada. **Un solo inventado se explica** |
 | Tabla de resultado esperado contra obtenido, con una columna para las no procesadas | Ver qué errores se cometen |
 | Aciertos por criterio, de 30, con cuántas notas tiene cada valor | Saber dónde falla (opcional en los requisitos). Si casi todas las notas tienen el mismo valor, acertar es fácil |
 | Avisos de «posible candidato» correctos, de los emitidos ◆ | Cuántas veces se molesta al médico sin motivo |
 | Notas enviadas a «revisar», de 30; lo correcto son 6 ◆ | Ver si la cautela es excesiva, o si falta |
 | Notas con el mismo resultado en las 3 corridas, de 30 ◆ | Saber si el resultado cambia al repetir |
 | Citas que respaldan su criterio: las de las notas con error y las que descartan, leídas por una persona después de medir ◆ | Una frase puede ser literal y no tener relación |
-| Tiempo por nota, si el modelo es local. Costo por nota, si el servicio es pagado | R8 |
+| Tiempo por nota, si el modelo es local: mediana y máximo, y el valor que cubre el 95 % de las notas (p95) desde 60 ◆. Costo por nota, si el servicio es pagado | R8 |
+| Tokens por nota, en el detalle ◆ | Estimar el costo si un día se usa un servicio pagado |
+| Criterios que quedaron sin información porque la verificación no aceptó el dato, en el detalle ◆ | Cuánto interviene la verificación. El conteo no dice si hizo bien: puede haber evitado un error o perdido un acierto |
+
+**Qué se descartó:**
+
+| Medida | Por qué no |
+|---|---|
+| Un margen sobre criterios o citas, como «205 de 210» | Los 7 criterios de una nota no son independientes: siguen siendo 30 notas, y el margen saldría falsamente angosto |
+| La regla de 3 | Es una aproximación para más de 30 casos. Con 0 de 10 da 30 %, y el límite exacto es 26 %. Mostrar los dos pone dos números para lo mismo |
+| p95 del tiempo con 30 notas | Es la penúltima: casi lo mismo que el máximo |
+| Correr el modelo sin la verificación, para saber cuánto aporta | Es otro camino de código justo antes de congelar. Las grabaciones quedan, así que se puede hacer después, como algo exploratorio |
+| Un límite de aprobación para las medidas nuevas | A esta altura no tendría respaldo |
 
 ## 6. Comparación con la regla simple
 
@@ -166,13 +183,30 @@ parecidas.
 
 ## 9. Qué no demuestra
 
+- La primera pregunta de un uso real es cuántos candidatos se pierden, y aquí hay solo 10: un sistema que pierde 1 de cada 10 pasa «0 de 10» el 35 % de las veces.
 - Con 30 notas, las cifras tienen un margen amplio: 27 aciertos de 30 son compatibles con una tasa real entre 74 % y 97 % (intervalo de Wilson del
   95 %).
 - 0 candidatos perdidos de 10 no significa riesgo cero: la tasa real podría llegar a cerca de 26 % (límite superior del 95 %, de un lado).
-- 0 «revisar» descartados de 6 tampoco: la tasa real podría llegar a 39 %.
+- 0 «revisar» descartados de 6 tampoco: la tasa real podría llegar a 40 %.
 - Aquí 1 de cada 3 notas es de un candidato. En la práctica serían menos, y habría más avisos equivocados por cada acierto.
 - Son notas ficticias y parecidas entre sí, también a las usadas para desarrollar. Por eso los márgenes anteriores son optimistas, y el resultado no
   se puede trasladar a notas reales.
 - Las respuestas esperadas de los casos propios las revisa una persona sin formación clínica. En un uso real las validaría alguien clínico.
 - Con temperatura 0, las dos corridas extra comprueban que el resultado se repite, no cuánto varía
   ([D33](design/minor-decisions.md#d33)).
+
+### Qué tamaño tendría una prueba real
+
+Para poder decir «se pierde menos del 5 % de los candidatos», con 95 % de confianza. Son cálculos nuestros, con la distribución binomial exacta:
+
+| Candidatos | Se aprueba con | Un sistema que pierde 1 % aprueba | Comentario |
+|---|---|---|---|
+| 59 | 0 perdidos | 55 % de las veces | Es el mínimo: 0,95⁵⁹ = 0,048. Rechaza casi la mitad de las veces a un sistema muy bueno |
+| **124** | 2 perdidos o menos | 87 % de las veces | **El que se recomienda.** Con una pérdida real de 5 %, aprobaría menos de 5 % de las veces |
+
+- 124 candidatos son unas 370 notas si 1 de cada 3 es candidato, como aquí, y unas 2.500 si lo es 1 de cada 20 (124 ÷ 0,05). Conviene juntar candidatos ya confirmados por el equipo del estudio, y medir aparte los avisos con la
+  proporción real.
+- Para vigilar en uso, revisar a mano 299 descartados al azar: si ninguno era candidato, se puede decir con 95 % de confianza que menos de 1 % de los descartes es un error (0,99²⁹⁹ = 0,0495).
+- Harían falta notas reales, de varios médicos y centros, y dos personas con formación clínica que las etiqueten por separado.
+
+Todo supone notas independientes. Si se parecen entre sí, se necesitan más.

@@ -3,9 +3,9 @@
 Lee una nota clínica ficticia, evalúa los criterios del estudio EST-01 con la frase exacta que los respalda y avisa al médico cuando el paciente podría ser candidato. La decisión siempre
 es del médico.
 
-> En construcción: las notas se evalúan y se miden de principio a fin, con un modelo de lenguaje local o con una regla simple de palabras clave, que sirve de comparación. El modelo se corrió con las
-> notas sin respuesta oficial y no hubo que ajustarlo ([qué dio, y qué no demuestra](docs/roadmap.md#ajustar-el-modelo)). Faltan los avisos al médico y las consultas. La medición con las respuestas oficiales se hace al
-> final, con todo congelado, y todavía no hay resultados.
+> Los seis pasos de la primera versión están programados: las notas se evalúan, se avisa al médico y se mide, con un modelo de lenguaje local o con una regla simple de palabras clave, que sirve de comparación. El modelo se
+> corrió con las notas sin respuesta oficial y no hubo que ajustarlo ([qué dio, y qué no demuestra](docs/roadmap.md#ajustar-el-modelo)). Falta la medición con las respuestas oficiales: se hace al final, con todo
+> congelado, y todavía no hay resultados.
 
 ## Documentación
 
@@ -62,16 +62,37 @@ uv run trial-screening evaluate --notes unlabeled --recording data/recorded/ARCH
 Una grabación sirve mientras no cambien las instrucciones del modelo ni las notas. El sistema se construyó y se probó con el modelo local; con Claude, su calidad no está medida. Qué se aísla y qué no al usar Claude está en los
 [límites](docs/design.md#límites-conocidos).
 
+## Cómo avisar al médico y consultar
+
+De una corrida del asistente, aquí la 2, se generan los avisos, uno por cada posible candidato y por cada paciente por revisar. No se envían: quedan guardados, y cada médico lee los suyos.
+
+```bash
+uv run trial-screening generate-alerts --run 2
+uv run trial-screening list-alerts --run 2 --doctor MED-06
+```
+
+```text
+PAC-340. Estado: generado, 2026-12-19 17:07 UTC
+PAC-340 podría calificar para el estudio EST-01. Falta en la nota: uso de insulina. Se cumple: «47 años», diagnóstico («Diabetes mellitus tipo 2», «marzo de 2023»), «HbA1c 7,7 %». Exclusiones que no se dan: «Test de
+embarazo negativo», «VFG estimada 82 mL/min», «No participa en otros estudios clínicos». La decisión es suya.
+```
+
+- `respond-alert --run 2 --patient PAC-340 --response accepted` registra qué hizo el médico: `seen` (lo vio), `accepted` (aceptó evaluar) o `dismissed` (descartó).
+- `show-patient --run 2 --patient PAC-340` muestra los 7 criterios, cada uno con su frase de la nota.
+- `list-missing --run 2` muestra qué datos faltan, de quién y a qué médico pedirlos.
+
 ## Cómo medir una corrida
 
 ```bash
 uv run trial-screening measure --run 1
 ```
 
-Compara la corrida con las respuestas esperadas y muestra un reporte en Markdown: cuántos resultados son correctos, qué condiciones se cumplen y cada error, del más grave al menos grave. También se puede:
+Compara la corrida con las respuestas esperadas y muestra un reporte en Markdown: cuántos resultados son correctos, qué condiciones se cumplen y cada error, del más grave al menos grave. Si es del asistente, conviene generar antes sus avisos, porque también los comprueba. Además se puede:
 
 - ver qué corridas hay, con `measure` sin indicar ninguna;
 - mostrar al lado una corrida de la regla simple, con `--compare-with 2`;
+- ver en cuántas notas cambia el resultado al volver a preguntarle al modelo, con `--repeat 3 4`;
+- buscar los datos personales que listó una persona, con `--personal-data ARCHIVO`, en las citas, en los avisos y en lo enviado al modelo. Cada línea es un código de nota, una coma y un dato;
 - guardar el reporte en un archivo nuevo, con `--report ARCHIVO`. La carpeta debe existir.
 
 Por ahora compara solo con respuestas nuestras: las de las 30 notas sin respuesta oficial y las de los casos propios. Con esas notas se construyó el sistema, así que sirven para encontrar errores y no para decir cuánto acierta. Las

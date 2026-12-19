@@ -36,7 +36,8 @@ En los tres, el criterio queda `sin_info`. Se miran en ese orden: si la cita no 
 | <a id="v6"></a>V6 | **Todas las menciones del criterio llevan al mismo valor.** El código busca cada lugar de la nota donde está el nombre del criterio, y lo lee con V2 a V4 | R5: «Ante la duda se prefiere «revisar»» |
 
 - **V1.** Al comparar se toleran solo diferencias que no cambian lo escrito: espacios, tipo de comillas y forma Unicode de una misma letra ([D113](minor-decisions.md#d113)). Se busca como palabras completas: «8,4» no está en «18,4». La cita es el fragmento solo si
-  está dentro de la frase del dato y trae enteros el dato y la palabra que lo niega. Si no, como «usa insulina» sacado de «No usa insulina», «4 %» de «HbA1c 8,4 %» o dos frases juntas, la cita pasa a ser la frase del dato. Si esa frase trae una marca como `[NOMBRE]`, no queda cita que mostrar y el criterio queda
+  está dentro de la frase del dato y trae enteros el dato y la palabra que lo niega. Si no, como «usa insulina» sacado de «No usa insulina», «4 %» de «HbA1c 8,4 %» o dos frases juntas, la cita pasa a ser la frase del dato. Si el modelo dice que es confusa, la cita es el tramo entero donde está el nombre del criterio: una
+  parte puede decir lo contrario, como «usar insulina» de «Niega usar insulina». Una duda sobre una fecha muestra solo el fragmento. Si la cita trae una marca como `[NOMBRE]`, no queda cita que mostrar y el criterio queda
   `sin_info` ([D55](minor-decisions.md#d55)). Si una cita está dentro de otra del mismo dato, se muestra solo la más larga.
 - **V2.** El fragmento debe tocar el dato: el número, la fecha, el tipo de diabetes o, en los «sí o no», el nombre del criterio. En «HbA1c 8,4 % en ayunas», «en ayunas» no respalda nada. El nombre, en cambio, se exige en el tramo de la nota,
   porque el modelo suele copiar «61 años» o «junio de 2015» solos. La coma o el punto de un decimal no separan: «8,4» y «8.4» son el mismo número. En los exámenes, el número va justo después del nombre, con «estimada» o dos puntos como lo único en medio («VFG
@@ -102,7 +103,7 @@ Del 14 al 18 no hay una regla para cada uno: caen en la duda. Cubren el opcional
 | **Un diagnóstico claro en «revisar»** | «Diabetes tipo 2, diagnosticada en 2015»: la coma separa la fecha | No se pierde a nadie, pero se revisa un caso de más |
 | **Una respuesta correcta en «revisar»** | «Diabetes tipo 2 diagnosticada en 2015. Control de diabetes en marzo de 2026»: la fecha del control se lee como otra fecha de la diabetes (V6) | Igual |
 | **Un uso claro de insulina en «revisar»** | «Sin hipoglicemias con insulina NPH»: el código lee el «sin» como que no la usa | No se pierde a nadie, pero incumple CA5 |
-| **Un candidato falso** | «Medicamentos: metformina, Lantus 10 UI», si el modelo no reconoce la marca: el código tampoco ([T4](../process/technical-debt.md#t4)) | Un aviso de más. El médico ve la lista citada |
+| **Un candidato falso** | «Medicamentos: metformina, Lantus 10 UI», si el modelo no reconoce la marca: el código tampoco ([T4](../process/technical-debt.md#t4)) | Un aviso de más. El médico ve la lista en el [detalle](queries.md#vista-2-detalle-de-un-paciente): en el aviso casi nunca [cabe](alerts.md#que-siempre-quepa) |
 | **Lo mismo, con una lista que no nombra nada** | «Medicamentos: sin cambios», y el modelo responde que no la usa | Igual |
 | **Lo mismo, con una participación escrita de otra forma** | «Ha participado en un estudio hasta agosto de 2026. No participa en otros estudios», y el modelo cita solo la segunda | Igual: el código no ve la primera, y no hay contradicción |
 

@@ -1,7 +1,7 @@
-"""Saves each run in a SQLite database and reads it back. It never receives the text of a note."""
+"""Saves runs and alerts in a SQLite database and reads them back, never the text of a note."""
 
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -9,8 +9,11 @@ from enum import StrEnum
 from pathlib import Path
 
 from trial_screening.domain import (
+    Alert,
+    AlertResponse,
     Criterion,
     CriterionEvaluation,
+    DoctorResponse,
     Evaluation,
     Evaluator,
     MissingPart,
@@ -94,6 +97,20 @@ CREATE TABLE IF NOT EXISTS unprocessed_notes (
     UNIQUE (run_id, row_number),
     UNIQUE (run_id, note_id)
 ) STRICT;
+
+CREATE TABLE IF NOT EXISTS alerts (
+    id INTEGER PRIMARY KEY,
+    evaluation_id INTEGER NOT NULL UNIQUE REFERENCES evaluations (id),
+    body TEXT NOT NULL CHECK (trim(body) <> ''),
+    created_at TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS alert_responses (
+    id INTEGER PRIMARY KEY,
+    alert_id INTEGER NOT NULL REFERENCES alerts (id),
+    response TEXT NOT NULL CHECK (response IN ('seen', 'accepted', 'dismissed')),
+    created_at TEXT NOT NULL
+) STRICT;
 """
 
 LIST_RUNS = """
@@ -101,6 +118,26 @@ SELECT runs.*,
     (SELECT count(*) FROM evaluations WHERE run_id = runs.id)
     + (SELECT count(*) FROM unprocessed_notes WHERE run_id = runs.id) AS note_count
 FROM runs ORDER BY id
+"""
+
+# Without an evaluation or an alert for the patient they give NULL, and the table rejects it.
+INSERT_ALERT = """
+INSERT INTO alerts (evaluation_id, body, created_at)
+VALUES ((SELECT id FROM evaluations WHERE run_id = ? AND patient_id = ?), ?, ?)
+"""
+INSERT_RESPONSE = """
+INSERT INTO alert_responses (alert_id, response, created_at)
+VALUES (
+    (
+        SELECT alerts.id FROM alerts JOIN evaluations ON evaluations.id = evaluation_id
+        WHERE run_id = ? AND patient_id = ?
+    ),
+    ?, ?
+)
+"""
+SELECT_ALERTS = """
+SELECT alerts.*, patient_id FROM alerts JOIN evaluations ON evaluations.id = evaluation_id
+WHERE run_id = ? ORDER BY evaluation_id
 """
 
 
@@ -135,10 +172,7 @@ def save_run(database: Path, run: Run) -> int:
 
 def load_run(database: Path, run_id: int) -> Run | None:
     """Returns a run as it was saved, or None if there is no run with that number."""
-    if not database.is_file():
-        # Connecting would create an empty database.
-        raise StorageError
-    with _hide_error_details(), closing(_connect(database)) as connection:
+    with _open_existing(database) as connection:
         return _read_run(connection, run_id)
 
 
@@ -158,6 +192,41 @@ def list_runs(database: Path) -> tuple[SavedRun, ...]:
             )
             for row in rows
         )
+
+
+def save_alerts(
+    database: Path, run_id: int, bodies: Mapping[str, str], created_at: datetime
+) -> None:
+    """Saves the text of the alert of each patient of a run, all of them or none."""
+    with _open_existing(database) as connection, connection:
+        for patient_id, body in bodies.items():
+            connection.execute(INSERT_ALERT, (run_id, patient_id, body, _write_utc(created_at)))
+
+
+def load_alerts(database: Path, run_id: int) -> tuple[Alert, ...]:
+    """Returns the alerts of a run with their responses, in the order of its notes."""
+    with _open_existing(database) as connection:
+        rows = connection.execute(SELECT_ALERTS, (run_id,)).fetchall()
+        return tuple(_read_alert(connection, row) for row in rows)
+
+
+def save_response(database: Path, run_id: int, patient_id: str, response: AlertResponse) -> None:
+    """Adds a response to the alert of a patient, after the ones it already has."""
+    with _open_existing(database) as connection, connection:
+        date = _write_utc(response.created_at)
+        connection.execute(INSERT_RESPONSE, (run_id, patient_id, response.response, date))
+
+
+@contextmanager
+def _open_existing(database: Path) -> Iterator[sqlite3.Connection]:
+    """Opens a database that must be there already, and hides the details of any failure."""
+    if not database.is_file():
+        # Connecting would create an empty database.
+        raise StorageError
+    with _hide_error_details(), closing(_connect(database)) as connection:
+        # It may be from before a table was added.
+        connection.executescript(SCHEMA)
+        yield connection
 
 
 @contextmanager
@@ -180,6 +249,11 @@ def _connect(database: Path) -> sqlite3.Connection:
     return connection
 
 
+def _write_utc(date: datetime) -> str:
+    """Returns the text that a column keeps for a date."""
+    return date.astimezone(UTC).isoformat()
+
+
 def _insert(connection: sqlite3.Connection, table: str, **values: str | int | None) -> int:
     """Inserts a row and returns its id. The table and the columns are names from this module."""
     columns = ", ".join(values)
@@ -196,7 +270,7 @@ def _insert_run(connection: sqlite3.Connection, run: Run) -> int:
         evaluator=run.evaluator,
         source_file=run.source_file,
         notes_fingerprint=run.notes_fingerprint,
-        started_at=run.started_at.astimezone(UTC).isoformat(),
+        started_at=_write_utc(run.started_at),
         version=run.version,
         model=run.model,
         recording_file=run.recording_file,
@@ -311,6 +385,24 @@ def _read_criterion(connection: sqlite3.Connection, row: sqlite3.Row) -> Criteri
         unknown_reason=_read_optional(UnknownReason, row["unknown_reason"]),
         missing_part=_read_optional(MissingPart, row["missing_part"]),
         not_applicable_reason=_read_optional(NotApplicableReason, row["not_applicable_reason"]),
+    )
+
+
+def _read_alert(connection: sqlite3.Connection, row: sqlite3.Row) -> Alert:
+    """Reads the responses to an alert, in the order they were registered."""
+    responses = connection.execute(
+        "SELECT * FROM alert_responses WHERE alert_id = ? ORDER BY id", (row["id"],)
+    )
+    return Alert(
+        patient_id=row["patient_id"],
+        body=row["body"],
+        created_at=datetime.fromisoformat(row["created_at"]),
+        responses=tuple(
+            AlertResponse(
+                DoctorResponse(each["response"]), datetime.fromisoformat(each["created_at"])
+            )
+            for each in responses
+        ),
     )
 
 

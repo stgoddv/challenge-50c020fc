@@ -8,11 +8,11 @@ Muestra lo que ya está guardado, en tres vistas. **Solo lee:** crear avisos y r
 | Detalle de un paciente | Médico y equipo científico | ¿En qué se basó este resultado? | HU2, RF8 |
 | Datos que faltan | Equipo científico | ¿Qué datos hay que pedir? | HU3, RF9 |
 
-Cómo se verían los comandos, con nombres por confirmar al construir:
+Los comandos:
 
 ```
 list-alerts --run 7 --doctor MED-03
-show-patient PAC-012 --run 7
+show-patient --run 7 --patient PAC-012
 list-missing --run 7
 ```
 
@@ -27,7 +27,8 @@ distinguen quién pregunta. Es un límite: login y roles son [camino a producci�
   - no aparecen datos personales, solo códigos y citas (R6, HU4);
   - ningún error repite lo que se escribió ([D69](minor-decisions.md#d69));
   - mostrar no cambia nada de lo guardado.
-- **Si falla:** si la corrida, el médico o el paciente no están, o un código está mal escrito, lo dice y no muestra nada más.
+- **Si falla:** si la corrida, el médico o el paciente no están, o un código está mal escrito, lo dice con un código (`run_not_found`, `doctor_not_found`, `patient_not_found`) y no muestra nada más. Si la corrida tiene notas sin
+  procesar, lo avisa: de ellas no se guarda el paciente ni el médico, y una podría ser del que falta.
 - **Qué no hacen:** no evalúan y no cambian resultados.
 
 ## Vista 1. Mis avisos
@@ -40,23 +41,43 @@ distinguen quién pregunta. Es un límite: login y roles son [camino a producci�
   - mostrarlo no lo marca como visto: eso lo registra el médico ([D85](minor-decisions.md#d85));
   - dice cuántos pacientes suyos quedaron como «no candidato», y sus códigos, para que pueda abrir el detalle si algo le extraña. No es un aviso
     ([D86](minor-decisions.md#d86));
-  - si no tiene avisos, lo dice.
+  - si no tiene avisos, lo dice. Si todavía no se generan los de la corrida, también;
+  - si la corrida tiene notas sin procesar, lo dice, porque alguna podría ser de un paciente suyo.
 - **Qué no hace:** no registra la respuesta ni envía nada.
 - **Origen:** HU1, R7, S5.
+
+```text
+PAC-340. Estado: descartó, 2026-12-19 17:07 UTC
+PAC-340 podría calificar para el estudio EST-01. Falta en la nota: uso de insulina. Se cumple: «47 años», […]
+
+Sin aviso, porque quedaron como «no candidato»: 1 (PAC-304)
+```
 
 ## Vista 2. Detalle de un paciente
 
 - **Entra:** la corrida y un `PAC-###`. **Sale:** el resultado y los 7 criterios.
 - **Criterios de aceptación:**
-  - muestra siempre los 7 criterios, con su valor oficial y una explicación: «Uso de insulina (exclusión): cumple. Usa insulina, así que queda excluido» (R2, HU2,
+  - muestra siempre los 7 criterios, con su valor oficial y una explicación: «Uso de insulina (exclusión): cumple. Usa insulina, así que queda fuera del estudio» (R2, HU2,
     [D88](minor-decisions.md#d88));
   - cada criterio `cumple` o `no_cumple` lleva la frase completa de la nota. Si esa frase trae un dato personal oculto, lleva el fragmento corto (HU2, R3, R6);
   - un `sin_info` muestra el motivo y, si la nota trae algo dudoso o incompleto, la frase. Un `no_aplica` muestra si es por sexo o por edad (S1);
   - en una contradicción muestra las dos frases;
+  - la explicación no dice más que la nota. «No participa en otros estudios» habla del presente ([L20](../assumptions.md#casos-límite)), así que dice «La nota no indica otro estudio en los últimos 6 meses»;
   - señala qué criterios causaron el resultado, y muestra el código CIE-10 `E11` junto al diagnóstico.
 - **Qué no hace:** no muestra la nota completa, ni la original ni con los datos ocultados ([D89](minor-decisions.md#d89)). Tampoco recomienda qué hacer: la decisión es del
   médico.
 - **Origen:** HU2, RF8, R2, R3, R6, S1.
+
+```text
+PAC-358: revisar
+Causa: Diagnóstico
+
+Diagnóstico (CIE-10: E11): sin información. Incompleto, falta la fecha del diagnóstico.
+  «Antecedentes: Diabetes mellitus tipo 2 en control regular, hipertensión arterial.»
+HbA1c: cumple. Está entre 7,5 % y 10,0 %.
+  «Exámenes recientes: HbA1c 9,3 %, colesterol LDL 125 mg/dL.»
+Embarazo (exclusión): no aplica. Es hombre.
+```
 
 ## Vista 3. Datos que faltan
 
@@ -67,5 +88,11 @@ distinguen quién pregunta. Es un límite: login y roles son [camino a producci�
   - el motivo dice qué hacer: pedir el dato si no está; completarlo si es incompleto, diciendo qué parte falta; o confirmarlo si es dudoso o no se pudo verificar;
   - lista las notas que no se pudieron procesar, con su motivo. Las que no traen un código válido, por número de fila;
   - si no falta nada, lo dice.
-- **Qué no hace:** no pide el dato ni contacta a nadie.
+- **Qué no hace:** no pide el dato ni contacta a nadie. Tampoco muestra la frase dudosa: está en el detalle.
 - **Origen:** HU3, RF9. El orden es nuestro.
+
+```text
+Datos que faltan: 6
+  PAC-340  MED-06  revisar       Uso de insulina. No está en la nota: pedirlo
+  PAC-358  MED-02  revisar       Diagnóstico. Incompleto, falta la fecha del diagnóstico: completarlo
+```

@@ -3,10 +3,21 @@
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from hashlib import sha256
 from pathlib import Path
 
 from trial_screening import keyword_rule
+from trial_screening.assistant import ollama
+from trial_screening.assistant.facts import UnansweredError, find_facts
+from trial_screening.assistant.recording import (
+    AskModel,
+    Recording,
+    RecordingError,
+    ask_with_retries,
+    load_recording,
+    save_recording,
+)
 from trial_screening.domain import (
     Evaluation,
     Evaluator,
@@ -32,6 +43,7 @@ from trial_screening.storage import save_run
 
 type FactFinder = Callable[[AuthorizedText, Sex], NoteFacts]
 
+# The assistant is not here: it also needs the recording, and which note it is.
 FACT_FINDERS: Mapping[Evaluator, FactFinder] = {Evaluator.KEYWORD_RULE: keyword_rule.find_facts}
 
 
@@ -45,22 +57,51 @@ class PrivacyCount:
     blocked: int
 
 
+def record_answers(batch: NoteBatch, ask: AskModel, model: str, folder: Path) -> Path:
+    """Asks the model about every note, and returns the new file with what was sent and answered."""
+    exchanges = []
+    for note in batch.notes:
+        try:
+            text = AuthorizedText(redact(note.text))
+        except Exception:
+            # It fails again when it is evaluated, and there the reason is kept.
+            continue
+        exchanges.append(ask_with_retries(ask, note.note_id, text))
+    path = folder / f"{datetime.now(UTC):%Y%m%d-%H%M%S}.json"
+    save_recording(path, Recording(model, ollama.compute_fingerprint(), tuple(exchanges)))
+    return path
+
+
 def run_screening(
-    batch: NoteBatch, source: Path, evaluator: Evaluator, database: Path
+    batch: NoteBatch,
+    source: Path,
+    evaluator: Evaluator,
+    database: Path,
+    recording_file: Path | None = None,
 ) -> tuple[int, Run]:
-    """Evaluates every note, saves the run and returns it with its number."""
+    """Evaluates every note, saves the run and returns it with its number.
+
+    The assistant reads the answers of the model from a recording, also right after asking.
+    """
     started_at, version = datetime.now(UTC), compute_version(Path(__file__).parent)
-    find_facts = FACT_FINDERS[evaluator]
-    results = [_process_note(note, find_facts) for note in batch.notes]
+    recording = None
+    if recording_file is not None:
+        recording = load_recording(recording_file, ollama.compute_fingerprint())
+    results = [
+        _process_note(note, _choose_finder(evaluator, recording, note.note_id))
+        for note in batch.notes
+    ]
     failed = tuple(result for result in results if isinstance(result, UnprocessedNote))
     run = Run(
         evaluator=evaluator,
-        source_file=_describe_source(source),
+        source_file=_describe_path(source),
         notes_fingerprint=compute_fingerprint({note.note_id: note.text for note in batch.notes}),
         started_at=started_at,
         version=version,
         evaluations=tuple(result for result in results if isinstance(result, NoteEvaluation)),
         unprocessed=batch.unprocessed + failed,
+        model=recording and recording.model,
+        recording_file=recording_file and _describe_path(recording_file),
     )
     return save_run(database, run), run
 
@@ -87,20 +128,32 @@ def compute_version(package: Path) -> str:
     return sha256("\n".join(contents).encode()).hexdigest()
 
 
-def _describe_source(source: Path) -> str:
+def _choose_finder(evaluator: Evaluator, recording: Recording | None, note_id: str) -> FactFinder:
+    """Returns what obtains the facts of a note."""
+    if recording is not None:
+        return partial(find_facts, recording, note_id)
+    return FACT_FINDERS[evaluator]
+
+
+def _describe_path(file: Path) -> str:
     """Returns the path inside the current folder, or only the name if it is outside."""
-    path, project = source.resolve(), Path.cwd().resolve()
+    path, project = file.resolve(), Path.cwd().resolve()
     # A whole path would show the user name of the computer.
     return path.relative_to(project).as_posix() if path.is_relative_to(project) else path.name
 
 
 def _process_note(note: Note, find_facts: FactFinder) -> NoteEvaluation | UnprocessedNote:
-    """Returns the evaluation of a note, or why it has none. It never stops the other notes."""
+    """Returns the evaluation of a note, or why it has none. Its faults never stop the others."""
     try:
         evaluation = _evaluate_note(note, find_facts)
     except PossiblePersonalDataError:
         reason = UnprocessedReason.POSSIBLE_PERSONAL_DATA
         return UnprocessedNote(note.row_number, note.note_id, reason)
+    except UnansweredError as error:
+        return UnprocessedNote(note.row_number, note.note_id, error.reason)
+    except RecordingError:
+        # It is the wrong file, not a fault of the note: leaving it out would change the figures.
+        raise
     except Exception:
         # The message is dropped because it may repeat the note.
         return UnprocessedNote(note.row_number, note.note_id, UnprocessedReason.INTERNAL_ERROR)

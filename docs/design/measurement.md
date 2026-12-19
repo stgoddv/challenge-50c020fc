@@ -9,7 +9,7 @@ generar los avisos   → de la corrida 7
 medir la corrida 7   → compara y reporta
 ```
 
-Hoy se miden corridas de la regla simple. Los avisos, la grabación, el costo y las repeticiones se agregan con los pasos 4 y 6 del [MVP](../roadmap.md#2-mvp).
+Hoy se miden corridas del asistente y de la regla simple. Faltan buscar datos personales en la grabación, el tiempo, el costo y las repeticiones, que cierran el paso 4 del [MVP](../roadmap.md#2-mvp), y los avisos, que van en el 6.
 
 - **Propósito:** saber con números cuánto acierta el asistente antes de usarlo, y cómo le va frente a una regla simple.
 - **Usuario:** equipo científico (HU5).

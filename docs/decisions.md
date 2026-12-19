@@ -63,7 +63,7 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 <a id="d3"></a>
 ### D3. Una sola llamada por nota, sin agentes, RAG ni framework
 
-- **Decisión.** Cada nota se resuelve con una llamada al modelo, que devuelve los 7 datos con un esquema fijo. **Por probar.** El resto del sistema no depende de
+- **Decisión.** Cada nota se resuelve con una llamada al modelo, que devuelve los datos de los 7 criterios con un esquema fijo. **Por probar.** El resto del sistema no depende de
   cuántas llamadas hay.
 - **Por qué.** La nota tiene entre 80 y 200 palabras: cabe completa, y los pasos son siempre los mismos. Un agente que decida qué hacer, una búsqueda de fragmentos
   o un framework agregarían partes que medir sin resolver nada.
@@ -164,11 +164,13 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 <a id="d11"></a>
 ### D11. Solo dos piezas intercambiables, y una grabación para correr sin costo
 
-- **Decisión.** Hay dos interfaces: cómo se obtienen los datos de la nota (el asistente o la regla simple) y el cliente del modelo. Una de las implementaciones del
-  cliente repite respuestas reales grabadas: cualquiera corre el sistema sin cuenta, sin costo y con el mismo resultado.
+- **Decisión.** Se reemplazan dos piezas: cómo se obtienen los datos de la nota (el asistente o la regla simple) y la función que pregunta al modelo. Ninguna necesita una clase: basta con
+  que la función reciba y devuelva lo mismo. Las respuestas del modelo quedan en una grabación, y toda corrida del asistente se evalúa leyéndola ([D125](design/minor-decisions.md#d125)): cualquiera la repite sin
+  cuenta, sin costo y con el mismo resultado.
 - **Por qué.** Son lo único que se reemplaza de verdad: la comparación la pide R8, y las pruebas necesitan un modelo simulado. R8 acepta un modelo «simulado», y una
   grabación de respuestas reales muestra cómo funciona de verdad.
-- **Alternativas.** Interfaces también para la base y la lectura, o una clase por criterio: tendrían una sola implementación, o reglas que dependen unas de otras
+- **Alternativas.** Que la grabación fuera otro cliente del modelo, como se diseñó al principio: un cliente contesta un intento, y la grabación guarda un desenlace por nota, así que al repetir se
+  reintentaría una nota que falló. Interfaces también para la base y la lectura, o una clase por criterio: tendrían una sola implementación, o reglas que dependen unas de otras
   (`embarazo` necesita la edad y el sexo). Exigir una cuenta o un modelo local: deja fuera a quien solo quiere comprobarlo. Respuestas inventadas: sirven en las pruebas,
   pero no muestran nada del modelo.
 - **Costo.** La grabación trae frases de las notas, así que no se publica hasta buscar datos personales en ella ([D26](design/minor-decisions.md#d26)). Y vale solo

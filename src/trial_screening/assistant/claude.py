@@ -119,6 +119,8 @@ def _build_environment() -> dict[str, str]:
 
 def _run_claude(arguments: list[str], message: str = "") -> object:
     """Runs Claude Code in a new folder and returns its reply, or raises ModelError."""
+    # Windows would look first in the current folder, and run whatever file has that name there.
+    os.environ["NODEFAULTCURRENTDIRECTORYINEXEPATH"] = "1"
     program = shutil.which("claude")
     if program is None:
         raise ModelError

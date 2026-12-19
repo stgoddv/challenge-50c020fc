@@ -160,6 +160,21 @@ def test_it_runs_in_a_new_folder_that_is_deleted(program, tmp_path, monkeypatch)
     assert not os.path.exists(second)
 
 
+def test_a_program_of_the_current_folder_is_never_run(program, tmp_path, monkeypatch):
+    """On Windows it would go before the installed one. It is empty, so running it is an error."""
+    current = tmp_path / "project"
+    current.mkdir()
+    (current / "claude.exe").touch()
+    monkeypatch.chdir(current)
+    # The terminals that Claude Code opens already have it. Set first, so that it is left as it was.
+    monkeypatch.setenv("NODEFAULTCURRENTDIRECTORYINEXEPATH", "")
+    monkeypatch.delenv("NODEFAULTCURRENTDIRECTORYINEXEPATH")
+
+    ask_claude(authorize(TEXT))
+
+    assert len(program.list_calls()) == 1
+
+
 def test_no_call_receives_what_could_charge_or_change_who_answers(program, monkeypatch):
     removed = (
         "ANTHROPIC_API_KEY",

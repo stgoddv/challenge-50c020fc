@@ -44,6 +44,11 @@ class Found[Content](NamedTuple):
     start: int
     end: int
 
+    @property
+    def span(self) -> tuple[int, int]:
+        """Where it starts and ends."""
+        return self.start, self.end
+
 
 def find_numbers(text: str, start: int = 0, end: int | None = None) -> Iterator[Found[Decimal]]:
     """Finds every number between two positions, with a comma or a point for its decimals."""

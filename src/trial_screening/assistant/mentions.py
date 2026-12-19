@@ -29,6 +29,7 @@ from trial_screening.study.names import MENTION_NAMES
 
 type Span = tuple[int, int]
 
+# The cut in segments is repeated in keyword_rule.py on purpose: a change here must not reach it.
 # A comma or a period between two digits belongs to a number.
 SEGMENT_END = re.compile(r"[;\r\n]|(?<!\d)[.,]|[.,](?!\d)")
 
@@ -131,7 +132,7 @@ def _read_age(name: _Name) -> Mention[Decimal] | None:
     if len(ages) != 1:
         return None
     number, years = ages[0]
-    return _build_mention(name, number.content, years.span(), fact=number[1:])
+    return _build_mention(name, number.content, years.span(), fact=number.span)
 
 
 def _read_diagnosis(name: _Name) -> Mention[Diagnosis]:
@@ -140,7 +141,7 @@ def _read_diagnosis(name: _Name) -> Mention[Diagnosis]:
     diabetes_type = TYPE_BY_WORDS[words.group()] if words else DiabetesType.UNSPECIFIED
     when = _find_only_date(name)
     diagnosis = Diagnosis(diabetes_type, when.content if when else NO_DATE)
-    return _build_mention(name, diagnosis, fact=words and words.span(), date=when and when[1:])
+    return _build_mention(name, diagnosis, fact=words and words.span(), date=when and when.span)
 
 
 def _read_number(foreign_unit: re.Pattern, name: _Name) -> Mention[Decimal] | None:
@@ -151,7 +152,7 @@ def _read_number(foreign_unit: re.Pattern, name: _Name) -> Mention[Decimal] | No
         return None
     if foreign_unit.match(name.folded, number.end, name.segment_end):
         return None
-    return _build_mention(name, number.content, fact=number[1:])
+    return _build_mention(name, number.content, fact=number.span)
 
 
 def _read_renal(name: _Name) -> Mention[Decimal | RenalStatement] | None:
@@ -180,7 +181,7 @@ def _read_participation(name: _Name) -> Mention[StudyParticipation] | None:
         return _build_mention(name, StudyParticipation(ParticipationStatus.CURRENT), study.span())
     when = _find_only_date(name)
     participation = StudyParticipation(ParticipationStatus.PAST, when.content if when else NO_DATE)
-    return _build_mention(name, participation, study.span(), date=when and when[1:])
+    return _build_mention(name, participation, study.span(), date=when and when.span)
 
 
 READERS: Mapping[Criterion, Callable[[_Name], Mention | None]] = {

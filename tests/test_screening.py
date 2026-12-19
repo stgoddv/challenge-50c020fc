@@ -38,7 +38,6 @@ from trial_screening.notes.reading import (
 )
 from trial_screening.privacy.text import Marker
 from trial_screening.screening import (
-    FACT_FINDERS,
     PrivacyCount,
     compute_version,
     count_personal_data,
@@ -93,7 +92,9 @@ def screen(database):
 @pytest.fixture
 def replace_rule(monkeypatch):
     """Puts another function in the place of the keyword rule."""
-    return lambda find_facts: monkeypatch.setitem(FACT_FINDERS, Evaluator.KEYWORD_RULE, find_facts)
+    return lambda find_facts: monkeypatch.setattr(
+        "trial_screening.keyword_rule.find_facts", find_facts
+    )
 
 
 def read_unlabeled():

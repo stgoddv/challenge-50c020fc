@@ -76,6 +76,11 @@ def test_r5_two_contradictory_exams_show_both_sentences():
     ]
 
 
+def test_the_age_is_the_closest_number_before_its_word():
+    facts = read_facts("Control 3 de paciente de 58 años")
+    assert_reads(facts, Criterion.AGE, MET, "58 años")
+
+
 def test_only_the_first_years_of_the_note_are_the_age():
     facts = read_facts("Paciente de 58 años con diabetes de 20 años de evolución")
     assert [mention.content for mention in facts.age.mentions] == [58]
@@ -197,6 +202,8 @@ def test_the_filtration_rate_is_the_number_next_to_its_name():
     [
         case("a denial", "Niega uso de insulina", NOT_MET, ["Niega uso de insulina"]),
         case("a denial of something else", "No fuma, usa insulina NPH", MET, ["insulina"]),
+        case("the same, after a semicolon", "No fuma; usa insulina NPH", MET, ["insulina"]),
+        case("the same, in another line", "No fuma\nUsa insulina NPH", MET, ["insulina"]),
         case(
             "s10: a list without it",
             "Medicamentos: metformina 850 mg, losartán 50 mg.",
@@ -210,12 +217,47 @@ def test_the_filtration_rate_is_the_number_next_to_its_name():
             ["No usa insulina", "insulina"],
         ),
         case("s10: no mention and no list", "Camina a diario.", NOT_IN_NOTE, []),
-        # A known limit of the rule, not a right answer.
-        case("a suspended use is read as a use", "Suspendió insulina en marzo", MET, ["insulina"]),
     ],
 )
 def test_insulin(text, answer, fragments):
     assert_reads(read_facts(text), Criterion.INSULIN, answer, *fragments)
+
+
+@pytest.mark.parametrize(
+    ("criterion", "text", "answer", "fragments"),
+    [
+        case(
+            "a suspended use is read as a use",
+            Criterion.INSULIN,
+            "Suspendió insulina en marzo",
+            MET,
+            ["insulina"],
+        ),
+        case(
+            "ca5: a denial of something else hides a use",
+            Criterion.INSULIN,
+            "No tolera metformina por lo que usa insulina NPH",
+            NOT_MET,
+            ["No tolera metformina por lo que usa insulina"],
+        ),
+        case(
+            "ca4: a deadline is read as the result of the exam",
+            Criterion.HBA1C,
+            "Se solicita HbA1c en 3 meses",
+            NOT_MET,
+            ["HbA1c en 3"],
+        ),
+        case(
+            "a list of allergies is read as the medications",
+            Criterion.INSULIN,
+            "Alergia a medicamentos: penicilina.",
+            NOT_MET,
+            ["medicamentos: penicilina."],
+        ),
+    ],
+)
+def test_known_limits_that_are_not_right_answers(criterion, text, answer, fragments):
+    assert_reads(read_facts(text), criterion, answer, *fragments)
 
 
 def test_d55_a_medication_list_with_something_hidden_is_not_verified():

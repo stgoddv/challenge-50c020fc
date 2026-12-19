@@ -75,7 +75,8 @@ Se mira con las notas sin etiqueta y los casos propios, nunca con las etiquetada
 
 ### Posibles reglas, si aparecen casos
 
-Se pensaron al diseñar y **no están construidas**: ninguna redacción de las 30 notas sin etiqueta las necesita. Mientras tanto, esos casos caen en la duda y van a «revisar» ([S21](assumptions.md#s21)), salvo donde se indica.
+Se pensaron al diseñar y **no están construidas**: ninguna redacción de las 30 notas sin etiqueta las necesita. Mientras tanto, en el asistente esos casos caen en la duda y van a «revisar» ([S21](assumptions.md#s21)), salvo donde se indica. La regla simple decide
+sola, y en ellos [puede equivocarse](design/measurement.md#la-regla-simple).
 
 Una se agrega solo si un caso la pide, de a una, con su prueba y con la frase de los requisitos que la justifica. **La lista no es exhaustiva:** sirve para no partir de cero.
 

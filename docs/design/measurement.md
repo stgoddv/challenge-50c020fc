@@ -123,8 +123,21 @@ R8 pide comparar con «una regla simple de palabras clave». Es **una opción de
 - **Varias menciones:** entrega todas las que traen el dato, y si llevan a valores distintos el criterio queda dudoso (R5). Una «diabetes» sin tipo ni fecha no cuenta si otra mención trae alguno de los dos; una con solo el tipo sí cuenta, y contra otra con fecha queda dudoso.
 - **Qué comparte:** con el asistente, el código que interpreta números y fechas ([D98](minor-decisions.md#d98)). **No usa** la tabla de nombres ni las reglas de la [verificación](verification.md): su corte en tramos se
   parece, pero es propio.
-- **En qué falla, y se deja así,** porque ninguna de las 30 notas sin etiqueta lo pide: lee como un uso «Suspendió insulina», la insulina de un familiar e «Insulina: no»; toma el número que esté entre el nombre y su valor
-  («HbA1c del 5 de marzo 8,4 %» es 5), y una dosis como «2000 mg» en el tramo de la diabetes, como un año.
+- **En qué falla, y se deja así.** Ninguna de las 30 notas sin etiqueta trae estas frases, y una regla se agrega cuando los datos la piden. Como decide sola, ante una redacción que no conoce se equivoca en vez de dudar. La
+  lista da un ejemplo por tipo y no es exhaustiva: también puede fallar en las demás [posibles reglas](../roadmap.md#posibles-reglas-si-aparecen-casos).
+
+  | Tipo de frase | Ejemplo | Qué lee | Hacia dónde falla |
+  |---|---|---|---|
+  | Un uso que terminó, o de un familiar | «Suspendió insulina», «Su madre usa insulina» | Que la usa | Descarta de más |
+  | Algo pedido o pasado | «Se solicita test de embarazo», «Último embarazo en 2012» | Un embarazo actual | Descarta de más |
+  | Una forma de negar que no está en su lista | «Nunca ha usado insulina», «Se descarta embarazo», «Insulina: no» | Que sí ocurre | Descarta de más |
+  | Una duración antes de la edad | «Diabetes de 10 años de evolución. Paciente de 45 años» | Edad 10 | Descarta de más |
+  | Un número que no es el valor | «Se solicita HbA1c en 3 meses» | HbA1c 3. Si la nota no trae otra, CA4 pide «revisar» | Según el número |
+  | Una fecha que no es la del diagnóstico | «Control de diabetes tipo 2 del 5 de noviembre de 2026», o una dosis: «metformina 2000 mg» | Noviembre de 2026; año 2000 | Según la fecha |
+  | Una negación que es de otra cosa | «No tolera metformina por lo que usa insulina» | Que no la usa, y CA5 pide descartar | Deja pasar a quien debía excluir |
+  | Un signo antes del número | «VFG < 30 mL/min» | 30, que no excluye | Deja pasar a quien debía excluir |
+  | Otra lista que termina en «medicamentos:» | «Alergia a medicamentos: penicilina» | La lista de lo que toma, sin insulina | Deja pasar a quien faltaba preguntar |
+
 - **En qué se distingue del asistente:** la regla decide sola; el asistente acepta un dato solo si el modelo y una lectura básica del código coinciden. En redacciones normales se espera
   un empate, también en las notas oficiales ([D1](../decisions.md#d1)). La diferencia está en frases como «suspendió insulina» o «su madre usa insulina»: la regla lee un uso y descarta, y el asistente manda a «revisar» si el
   modelo entiende la frase. También puede ser al revés: la regla lee «niega uso de insulina», y el asistente la manda a «revisar».

@@ -21,6 +21,7 @@ from measurement_cases import (
     obtain,
     write_texts,
 )
+from trial_screening.assistant.recording import Exchange, Recording
 from trial_screening.domain import (
     Criterion,
     CriterionEvaluation,
@@ -99,7 +100,10 @@ def test_the_report_says_which_model_answered_without_its_digest():
         model="invented:1b@0123456789ab",
         recording_file="recording.json",
     )
-    report = write_report(AnswerGroup.OWN, measure(run, {NOTE_ID: expect(CANDIDATE)}))
+    exchange = Exchange(NOTE_ID, "Usa insulina.", "{}", None, 1000, 400, 6000)
+    recording = Recording("invented:1b@0123456789ab", "5b1f", (exchange,))
+    answers = {NOTE_ID: expect(CANDIDATE)}
+    report = write_report(AnswerGroup.OWN, measure(run, answers, recording=recording))
     assert "| 1 | Asistente, invented:1b | 2026" in report
 
 

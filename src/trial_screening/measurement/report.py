@@ -2,13 +2,14 @@
 
 import re
 from collections import Counter
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from enum import StrEnum
 from functools import partial
 from pathlib import Path
+from statistics import median
 
 from trial_screening.domain import Criterion, CriterionEvaluation, Outcome, Quote, Run, Value
-from trial_screening.measurement.checks import Finding
+from trial_screening.measurement.checks import Finding, RecordedText
 from trial_screening.measurement.measuring import (
     MAXIMUM_DISCARDED_CANDIDATES,
     MAXIMUM_DISCARDED_REVIEWS,
@@ -23,6 +24,7 @@ from trial_screening.measurement.measuring import (
     count_correct_values,
     count_outcomes,
     find_only_correct,
+    find_unstable,
     sort_errors,
 )
 from trial_screening.study.wording import (
@@ -51,6 +53,11 @@ CONDITION_NAMES = {
     Condition.INSULIN_USE: "CA5. Con uso de insulina, queda «no candidato»",
 }
 
+RECORDED_TEXT_NAMES = {
+    RecordedText.SENT: "lo enviado al modelo",
+    RecordedText.ANSWER: "la respuesta del modelo",
+}
+
 
 class AnswerGroup(StrEnum):
     """Where the expected answers come from. It changes the title, the warning and the minimums."""
@@ -75,12 +82,18 @@ WARNINGS = {
 }
 
 
-def write_report(group: AnswerGroup, main: Measurement, other: Measurement | None = None) -> str:
-    """Returns the report of a run, next to another one if it is given."""
+def write_report(
+    group: AnswerGroup,
+    main: Measurement,
+    other: Measurement | None = None,
+    repetitions: Mapping[int, Run] | None = None,
+) -> str:
+    """Returns the report of a run, next to another one and with its repetitions if given."""
     measurements = (main,) if other is None else (main, other)
     sections = (
         _write_introduction(group, measurements),
         _write_results(group, measurements),
+        *([_write_repetitions(main, repetitions)] if repetitions else []),
         _write_conditions(measurements),
         _write_outcomes(measurements),
         _write_criteria(measurements),
@@ -201,6 +214,8 @@ def _write_results(group: AnswerGroup, measurements: Sequence[Measurement]) -> s
         ),
     )
     rows = [(name, limit, *map(describe, counts)) for name, limit, describe in figures]
+    if any(measurement.durations_ms for measurement in measurements):
+        rows.append(("Tiempo por nota, mediana", "—", *map(_describe_time, measurements)))
     columns = ("", "Debe ser", *_name_columns(measurements, "Quedó"))
     parts = ["## Resultado", _write_table(columns, rows)]
     if len(measurements) > 1:
@@ -242,6 +257,14 @@ def _describe_right_candidates(counts: Counter) -> str:
     return f"{counts[Outcome.CANDIDATE, Outcome.CANDIDATE]} de {marked}" if marked else NO_CASES
 
 
+def _describe_time(measurement: Measurement) -> str:
+    """Returns how long the model took. An average would be moved by the first, slow answer."""
+    if not measurement.durations_ms:
+        return "Sin modelo"
+    seconds = [duration / 1000 for duration in measurement.durations_ms]
+    return f"{median(seconds):.1f} s; {sum(seconds):.0f} s en total".replace(".", ",")
+
+
 def _count_expected(outcome: Outcome, counts: Counter) -> int:
     """Adds a row of the table: the notes that should have an outcome."""
     return sum(count for (expected, _), count in counts.items() if expected is outcome)
@@ -259,6 +282,17 @@ def _write_only_correct(main: Measurement, other: Measurement) -> str:
         f"Solo acierta la corrida {one.run_id}: "
         f"{', '.join(find_only_correct(one, another)) or 'ninguna nota'}."
         for one, another in pairs
+    )
+
+
+def _write_repetitions(main: Measurement, repetitions: Mapping[int, Run]) -> str:
+    """Says in how many notes the outcome is the same every time the model was asked."""
+    note_count, unstable = len(main.comparisons), find_unstable(main, repetitions.values())
+    *first, last = (main.run_id, *repetitions)
+    changes = f" Cambian: {', '.join(unstable)}." if unstable else ""
+    return (
+        f"Mismo resultado en las corridas {', '.join(map(str, first))} y {last}: "
+        f"{note_count - len(unstable)} de {note_count} notas.{changes}"
     )
 
 
@@ -298,20 +332,34 @@ def _describe_check(check: Check, measurement: Measurement) -> str:
     if unchecked:
         return f"Incompleta: sin falla en {check.cases} de {check.cases + unchecked}{note}"
     if check.condition is Condition.NO_PERSONAL_DATA:
-        # The patterns do not see names, so this one never holds by itself.
-        return (
-            "Pendiente: no se ven correos, teléfonos ni RUT en las citas de "
-            f"{_count(check.cases, 'nota', 'notas')}, y falta que una persona busque nombres"
-        )
+        return _describe_no_personal_data(check.cases, measurement)
     words = ("cita", "citas") if check.condition is Condition.LITERAL_QUOTES else ("nota", "notas")
     return f"Se cumple, en {_count(check.cases, *words)}"
 
 
+def _describe_no_personal_data(note_count: int, measurement: Measurement) -> str:
+    """Says what was searched. The patterns do not see names, so they are never enough."""
+    recorded = ", en lo enviado al modelo ni en sus respuestas" if measurement.durations_ms else ""
+    seen = f"en las citas de {_count(note_count, 'nota', 'notas')}{recorded}"
+    if measurement.personal_data is None:
+        return (
+            f"Pendiente: no se ven correos, teléfonos ni RUT {seen}, "
+            "y falta que una persona busque nombres"
+        )
+    listed = measurement.personal_data.values()
+    data = _count(sum(map(len, listed)), "dato", "datos")
+    notes = _count(len(listed), "nota", "notas")
+    return (
+        f"Se cumple: no se ven correos, teléfonos ni RUT {seen}. "
+        f"Tampoco lo que listó una persona: {data}, de {notes}"
+    )
+
+
 def _describe_place(finding: Finding) -> str:
-    """Returns the note of a finding and, if it has one, its criterion."""
-    if finding.criterion is None:
+    """Returns the note of a finding and, if it has one, its criterion or its recorded text."""
+    if finding.place is None:
         return finding.note_id
-    return f"{finding.note_id} ({CRITERION_NAMES[finding.criterion]})"
+    return f"{finding.note_id} ({(CRITERION_NAMES | RECORDED_TEXT_NAMES)[finding.place]})"
 
 
 # Tables of expected and obtained

@@ -1,10 +1,11 @@
 """Compares a run with its expected answers: what it got right, and the conditions it breaks."""
 
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
+from trial_screening.assistant.recording import Recording, RecordingError, RecordingProblem
 from trial_screening.domain import (
     Criterion,
     Evaluation,
@@ -15,7 +16,13 @@ from trial_screening.domain import (
     Value,
 )
 from trial_screening.measurement.answers import Answers, ExpectedAnswer
-from trial_screening.measurement.checks import Finding, find_altered_quotes, find_visible_data
+from trial_screening.measurement.checks import (
+    Finding,
+    PersonalData,
+    find_altered_quotes,
+    find_listed_data,
+    find_visible_data,
+)
 from trial_screening.notes.reading import compute_fingerprint
 
 # The first limit is a requirement. The others are ours: the minimums are for a group of 30 notes
@@ -76,6 +83,9 @@ class Measurement:
     run: Run
     comparisons: tuple[NoteComparison, ...]
     checks: tuple[Check, ...]
+    # How long the model took with each note. Empty for the keyword rule.
+    durations_ms: tuple[int, ...] = ()
+    personal_data: PersonalData | None = None
 
 
 class MeasurementProblem(StrEnum):
@@ -84,6 +94,8 @@ class MeasurementProblem(StrEnum):
     NOTES_CHANGED = "notes_changed"
     NO_ANSWERS_FOR_RUN = "no_answers_for_run"
     RUNS_NOT_COMPARABLE = "runs_not_comparable"
+    INVALID_PERSONAL_DATA = "invalid_personal_data"
+    PERSONAL_DATA_NOT_IN_NOTE = "personal_data_not_in_note"
     REPORT_EXISTS = "report_exists"
     REPORT_NOT_WRITTEN = "report_not_written"
 
@@ -97,31 +109,44 @@ class MeasurementError(Exception):
         self.problem = problem
 
 
-def measure_run(run_id: int, run: Run, answers: Answers, texts: Mapping[str, str]) -> Measurement:
-    """Compares a run with the answers, and checks it against the text of the notes it read."""
+def measure_run(
+    run_id: int,
+    run: Run,
+    answers: Answers,
+    texts: Mapping[str, str],
+    recording: Recording | None = None,
+    personal_data: PersonalData | None = None,
+) -> Measurement:
+    """Compares a run with the answers, and checks it against the notes and what was recorded."""
     if compute_fingerprint(texts) != run.notes_fingerprint:
         raise MeasurementError(MeasurementProblem.NOTES_CHANGED)
     if answers.keys().isdisjoint(_count_note_ids(run)):
         raise MeasurementError(MeasurementProblem.NO_ANSWERS_FOR_RUN)
+    durations_ms = _get_durations(run, recording)
     comparisons = _compare(run, answers)
     checks = (
         _check_candidates_kept(comparisons),
         _check_literal_quotes(run, texts),
-        _check_no_personal_data(run),
+        _check_no_personal_data(run, recording, personal_data),
         _check_missing_hba1c(comparisons),
         _check_insulin_use(comparisons),
     )
-    return Measurement(run_id, run, comparisons, checks)
+    return Measurement(run_id, run, comparisons, checks, durations_ms, personal_data)
 
 
 def require_comparable(main: Run, other: Run) -> None:
     """Raises unless the other is a run of the keyword rule on the same notes with the same code."""
-    have_same_origin = (main.source_file, main.version) == (other.source_file, other.version)
-    have_same_notes = main.notes_fingerprint == other.notes_fingerprint and _count_note_ids(
-        main
-    ) == _count_note_ids(other)
-    is_keyword_rule = other.evaluator is Evaluator.KEYWORD_RULE
-    if not (have_same_origin and have_same_notes and is_keyword_rule):
+    if not _have_same_conditions(main, other) or other.evaluator is not Evaluator.KEYWORD_RULE:
+        raise MeasurementError(MeasurementProblem.RUNS_NOT_COMPARABLE)
+
+
+def require_repetitions(main: Run, others: Sequence[Run]) -> None:
+    """Raises unless each run asked the same model again, on the same notes with the same code."""
+    # Two runs of one recording always agree, and would prove nothing.
+    recordings = {run.recording_file for run in (main, *others)}
+    if len(recordings) <= len(others) or not all(
+        _have_same_conditions(main, other) and main.model == other.model for other in others
+    ):
         raise MeasurementError(MeasurementProblem.RUNS_NOT_COMPARABLE)
 
 
@@ -156,7 +181,47 @@ def find_only_correct(one: Measurement, other: Measurement) -> tuple[str, ...]:
     return tuple(sorted(_find_correct(one) - _find_correct(other)))
 
 
+def find_unstable(measurement: Measurement, repetitions: Iterable[Run]) -> tuple[str, ...]:
+    """Returns the compared notes whose outcome is not the same in every run."""
+    runs = [_get_outcomes(run) for run in (measurement.run, *repetitions)]
+    return tuple(
+        sorted(
+            each.note_id
+            for each in measurement.comparisons
+            if len({outcomes.get(each.note_id) for outcomes in runs}) > 1
+        )
+    )
+
+
 # From a run to its comparisons
+
+
+def _have_same_conditions(one: Run, other: Run) -> bool:
+    """Tells whether two runs read the same notes with the same code."""
+    return (one.source_file, one.version, one.notes_fingerprint, _count_note_ids(one)) == (
+        other.source_file,
+        other.version,
+        other.notes_fingerprint,
+        _count_note_ids(other),
+    )
+
+
+def _get_outcomes(run: Run) -> dict[str, Outcome]:
+    """Returns the outcome of each note that a run evaluated."""
+    return {note.note_id: note.evaluation.outcome for note in run.evaluations}
+
+
+def _get_durations(run: Run, recording: Recording | None) -> tuple[int, ...]:
+    """Returns how long the model took with each note, or raises if what was sent is not there."""
+    note_ids = _count_note_ids(run)
+    durations_ms = {
+        each.note_id: each.duration_ms
+        for each in (recording.exchanges if recording else ())
+        if each.note_id in note_ids
+    }
+    if run.evaluator is Evaluator.ASSISTANT and not durations_ms.keys() >= set(_get_outcomes(run)):
+        raise RecordingError(RecordingProblem.INCOMPLETE)
+    return tuple(durations_ms.values())
 
 
 def _count_note_ids(run: Run) -> Counter[str | None]:
@@ -235,9 +300,14 @@ def _check_literal_quotes(run: Run, texts: Mapping[str, str]) -> Check:
     return Check(Condition.LITERAL_QUOTES, quote_count, find_altered_quotes(run, texts))
 
 
-def _check_no_personal_data(run: Run) -> Check:
-    """No quote of the run shows personal data that a pattern can see."""
-    return Check(Condition.NO_PERSONAL_DATA, len(run.evaluations), find_visible_data(run))
+def _check_no_personal_data(
+    run: Run, recording: Recording | None, personal_data: PersonalData | None
+) -> Check:
+    """No text that the run left shows what a pattern sees, or what a person listed."""
+    failures = find_visible_data(run, recording)
+    if personal_data is not None:
+        failures += find_listed_data(run, recording, personal_data)
+    return Check(Condition.NO_PERSONAL_DATA, len(run.evaluations), tuple(dict.fromkeys(failures)))
 
 
 def _check_missing_hba1c(comparisons: Iterable[NoteComparison]) -> Check:

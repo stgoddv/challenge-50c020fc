@@ -97,12 +97,12 @@ def write_texts(note_ids):
     }
 
 
-def measure(run, answers, texts=None, run_id=1):
+def measure(run, answers, texts=None, run_id=1, **evidence):
     """Measures a run that read these texts or, without them, those that its quotes come from."""
     if texts is None:
         texts = write_texts([*answers, *(note.note_id for note in run.evaluations)])
     run = replace(run, notes_fingerprint=compute_fingerprint(texts))
-    return measure_run(run_id, run, answers, texts)
+    return measure_run(run_id, run, answers, texts, **evidence)
 
 
 ANSWERS = {

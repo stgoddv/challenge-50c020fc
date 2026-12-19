@@ -97,7 +97,7 @@ En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya
 **Cómo se comprueba CA3** ([D92](minor-decisions.md#d92)):
 
 - se busca con reglas, en toda la salida y en lo enviado al modelo, cualquier correo, teléfono o RUT: una `@`; 7 dígitos o más, separados por hasta 4 signos o por cualquier cantidad de espacios; o 6 tras «fono», «teléfono», «tel»,
-  «cel» o «celular». Son patrones propios, y ven todos los correos, teléfonos y RUT que el ocultamiento cubre y los números largos que la revisión previa bloquea. No ven nombres. Pueden dar una falsa alarma, que se mira a
+  «cel» o «celular». Son patrones propios, y ven los correos, teléfonos y RUT que el ocultamiento cubre y los números largos que la revisión previa bloquea. No ven nombres, ni un número de 6 dígitos tras una etiqueta mal escrita («Télefono 212345»). Pueden dar una falsa alarma, que se mira a
   mano. Lo enviado está en la grabación que cada corrida dejó anotada, para no medir con la de otra ([D25](minor-decisions.md#d25));
 - **una persona** lista los datos personales de las 10 notas, después de las corridas y antes del reporte, y se buscan uno por uno en los mismos lugares. No depende de nuestras
   reglas. La lista va en `output/`, que git ignora, y se indica al medir;

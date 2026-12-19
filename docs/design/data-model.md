@@ -164,7 +164,7 @@ evidentes:
 |---|---|
 | `quotes`, varias por criterio | El diagnóstico puede llevar dos, del tipo y de la fecha, y una contradicción muestra dos frases |
 | `input_tokens` y `output_tokens` separados | Se cobran a distinto precio, si un día se usa un servicio pagado (R8). Se suman todos los intentos |
-| `notes_fingerprint` | Saber si el archivo todavía trae las notas que leyó la corrida. Se calcula de sus códigos y textos, sin la respuesta esperada: corregirla no invalida la corrida. Si no calza, no se mide ni se compara ([D124](minor-decisions.md#d124)) |
+| `notes_fingerprint` | Saber si el archivo todavía trae las notas que leyó la corrida. Se calcula de sus códigos y textos, sin la respuesta esperada: corregirla no invalida la corrida. No cubre el sexo: si se corrige, hay que volver a evaluar. Si no calza, no se mide ni se compara ([D124](minor-decisions.md#d124)) |
 | `version` | Saber si dos corridas son comparables. Se calcula del contenido ([D68](minor-decisions.md#d68)) |
 | `recording_file` | Saber qué archivo tiene lo enviado en esa corrida; al repetir, es el archivo usado. Sin él, CA3 podría medirse con la grabación de otra ([D25](minor-decisions.md#d25)) |
 

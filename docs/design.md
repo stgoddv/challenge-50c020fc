@@ -2,7 +2,7 @@
 
 Cómo funciona el asistente, en pocas páginas. Cada sección enlaza al documento con el detalle.
 
-**Estado:** diseño aprobado. Está programado el recorrido completo, con el asistente y con la regla simple: leer, ocultar, obtener los datos, evaluar, decidir, guardar y medir. El modelo no necesitó ajustes con las notas de desarrollo ([detalle](roadmap.md#ajustar-el-modelo)). Faltan los avisos y las consultas.
+**Estado:** diseño aprobado. Está programado el recorrido completo, con el asistente y con la regla simple: leer, ocultar, obtener los datos, evaluar, decidir, guardar, medir, avisar y consultar. El modelo no necesitó ajustes con las notas de desarrollo ([detalle](roadmap.md#ajustar-el-modelo)). Falta la medición oficial.
 
 ## La idea
 
@@ -104,7 +104,7 @@ verdad: cómo se obtienen los datos y la función que pregunta al modelo ([D11](
 
 ## Qué se guarda
 
-Una base SQLite con 7 tablas: corridas, evaluaciones, criterios, citas, notas no procesadas, avisos y respuestas. Las dos últimas se crean al programar los avisos. El texto de la nota no se copia
+Una base SQLite con 7 tablas: corridas, evaluaciones, criterios, citas, notas no procesadas, avisos y respuestas. El texto de la nota no se copia
 ([D9](decisions.md#d9)). Los campos y las relaciones están en [data-model.md](design/data-model.md).
 
 ## Privacidad
@@ -130,7 +130,7 @@ acceso, así que quién pregunta se declara y se da por cierto.
 | Posible dato personal antes de enviar o al guardar | La nota no sigue. La mira alguien técnico |
 | El modelo no responde, o responde con un formato inválido | Hasta dos reintentos ([D40](design/minor-decisions.md#d40)). Si persiste, «no procesada» |
 | El modelo entrega un dato que la nota no respalda | El criterio queda sin información, y el paciente, en «revisar», salvo que otro criterio lo descarte |
-| Un aviso no se puede generar | No se guarda a medias, y los demás siguen |
+| Un aviso no se puede generar o guardar | No queda ninguno nuevo de esa corrida, y se generan otra vez ([D130](design/minor-decisions.md#d130)) |
 | El modelo no está instalado o no corre | El comando se detiene antes de preguntar |
 | La corrida se corta, o la base falla | No queda nada de ella, y se corre otra vez ([D122](design/minor-decisions.md#d122)). Si el modelo ya había respondido todo, se repite desde la grabación ([D125](design/minor-decisions.md#d125)) |
 

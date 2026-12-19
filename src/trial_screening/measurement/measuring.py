@@ -12,6 +12,7 @@ from trial_screening.assistant.recording import (
     RecordingProblem,
 )
 from trial_screening.domain import (
+    Alert,
     Criterion,
     Evaluation,
     Evaluator,
@@ -20,6 +21,11 @@ from trial_screening.domain import (
     UnknownReason,
     UnprocessedReason,
     Value,
+)
+from trial_screening.measurement.alert_checks import (
+    count_quotes,
+    find_altered_alerts,
+    find_wrong_alerts,
 )
 from trial_screening.measurement.answers import Answers, ExpectedAnswer
 from trial_screening.measurement.checks import (
@@ -62,6 +68,7 @@ class Condition(StrEnum):
     NO_PERSONAL_DATA = "no_personal_data"
     MISSING_HBA1C = "missing_hba1c"
     INSULIN_USE = "insulin_use"
+    ALERTS = "alerts"
 
 
 class ValueMistake(StrEnum):
@@ -107,6 +114,7 @@ class Measurement:
     personal_data: PersonalData | None = None
     # The notes where something was hidden, and the person listed nothing.
     unlisted: tuple[str, ...] = ()
+    has_alerts: bool = False
 
 
 type RecordedRun = tuple[Run, Recording | None]
@@ -140,8 +148,9 @@ def measure_run(
     texts: Mapping[str, str],
     recording: Recording | None = None,
     personal_data: PersonalData | None = None,
+    alerts: Sequence[Alert] = (),
 ) -> Measurement:
-    """Compares a run with the answers, and checks it against the notes and what was recorded."""
+    """Compares a run with the answers, and checks it against the notes and what it left."""
     if compute_fingerprint(texts) != run.notes_fingerprint:
         raise MeasurementError(MeasurementProblem.NOTES_CHANGED)
     if answers.keys().isdisjoint(_count_note_ids(run)):
@@ -150,10 +159,11 @@ def measure_run(
     comparisons = _compare(run, answers)
     checks = (
         _check_candidates_kept(comparisons),
-        _check_literal_quotes(run, texts),
-        _check_no_personal_data(run, recording, personal_data),
+        _check_literal_quotes(run, texts, alerts),
+        _check_no_personal_data(run, recording, personal_data, alerts),
         _check_missing_hba1c(comparisons),
         _check_insulin_use(comparisons),
+        _check_alerts(run, alerts),
     )
     exchanges = recording.exchanges if recording else ()
     unlisted = tuple(
@@ -161,7 +171,9 @@ def measure_run(
         for each in exchanges
         if each.sent_text != texts[each.note_id] and each.note_id not in (personal_data or {})
     )
-    return Measurement(run_id, run, comparisons, checks, exchanges, personal_data, unlisted)
+    return Measurement(
+        run_id, run, comparisons, checks, exchanges, personal_data, unlisted, bool(alerts)
+    )
 
 
 def require_comparable(main: Run, other: Run) -> None:
@@ -367,21 +379,27 @@ def _check_candidates_kept(comparisons: Iterable[NoteComparison]) -> Check:
     return _build_check(Condition.CANDIDATES_KEPT, cases, failures)
 
 
-def _check_literal_quotes(run: Run, texts: Mapping[str, str]) -> Check:
-    """Every quote of the run is in its note."""
+def _check_literal_quotes(run: Run, texts: Mapping[str, str], alerts: Sequence[Alert]) -> Check:
+    """Every quote of the run and of its alerts is in its note."""
     quote_count = sum(
         len(each.quotes) for note in run.evaluations for each in note.evaluation.criteria
     )
-    return Check(Condition.LITERAL_QUOTES, quote_count, find_altered_quotes(run, texts))
+    failures = find_altered_quotes(run, texts) + find_altered_alerts(run, texts, alerts)
+    return Check(Condition.LITERAL_QUOTES, quote_count + count_quotes(alerts), failures)
 
 
 def _check_no_personal_data(
-    run: Run, recording: Recording | None, personal_data: PersonalData | None
+    run: Run,
+    recording: Recording | None,
+    personal_data: PersonalData | None,
+    alerts: Sequence[Alert],
 ) -> Check:
     """No text that the run left shows what a pattern sees, or what a person listed."""
     listed = personal_data or {}
-    failures = find_withdrawn(recording) + find_listed_data(run, recording, listed)
-    doubts = find_visible_data(run, recording) + find_listed_parts(run, recording, listed)
+    failures = find_withdrawn(recording) + find_listed_data(run, recording, listed, alerts)
+    doubts = find_visible_data(run, recording, alerts) + find_listed_parts(
+        run, recording, listed, alerts
+    )
     return Check(
         Condition.NO_PERSONAL_DATA,
         len(run.evaluations),
@@ -413,6 +431,13 @@ def _check_insulin_use(comparisons: Iterable[NoteComparison]) -> Check:
         or _get_outcome(each) is not Outcome.NOT_CANDIDATE
     ]
     return _build_check(Condition.INSULIN_USE, cases, failures)
+
+
+def _check_alerts(run: Run, alerts: Sequence[Alert]) -> Check:
+    """Every patient that needs an alert has a right one, and nobody else has any."""
+    if run.evaluator is not Evaluator.ASSISTANT:
+        return Check(Condition.ALERTS, 0, ())
+    return Check(Condition.ALERTS, len(run.evaluations), find_wrong_alerts(run, alerts))
 
 
 def _expects(comparison: NoteComparison, criterion: Criterion, value: Value) -> bool:

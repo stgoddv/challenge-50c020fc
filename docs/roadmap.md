@@ -11,7 +11,7 @@ Primero el recorrido completo con la regla simple, después el modelo, y la medi
 | 4 | [Mejoras opcionales](#4-mejoras-opcionales) | No hay fin: se toman por relevancia |
 | 5 | [Camino a producción](#5-camino-a-producción) | Solo se describe |
 
-**Estado:** etapa 0 terminada, y programadas las reglas que evalúan y deciden, y los pasos 1 a 5 del MVP. Faltan los avisos y las vistas. La verificación se programó antes que el modelo, para que nunca se aceptara una respuesta sin comprobarla, y [no hubo que ajustar](#ajustar-el-modelo).
+**Estado:** etapa 0 terminada, y programadas las reglas que evalúan y deciden, y los seis pasos del MVP. Falta la medición oficial. La verificación se programó antes que el modelo, para que nunca se aceptara una respuesta sin comprobarla, y [no hubo que ajustar](#ajustar-el-modelo).
 
 ## 0. Base
 

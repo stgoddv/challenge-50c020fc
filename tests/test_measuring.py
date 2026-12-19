@@ -112,6 +112,8 @@ def test_the_conditions_say_on_how_many_cases_and_where_they_fail(run):
         Check(Condition.NO_PERSONAL_DATA, 9, ()),
         Check(Condition.MISSING_HBA1C, 1, ()),
         Check(Condition.INSULIN_USE, 2, (Finding("NOTA-109"),)),
+        # A run of the keyword rule alerts nobody.
+        Check(Condition.ALERTS, 0, ()),
     )
 
 
@@ -165,7 +167,11 @@ def test_a_perfect_system_has_no_errors(unlabeled):
     assert count_correct(measurement) == 30
     assert count_correct_values(measurement.comparisons) == dict.fromkeys(Criterion, 30)
     assert sort_errors(measurement.comparisons) == ()
-    assert [(check.cases > 0, check.failures) for check in measurement.checks] == [(True, ())] * 5
+    assert [check.failures for check in measurement.checks] == [()] * len(Condition)
+    # A run of the keyword rule alerts nobody.
+    assert [check.condition for check in measurement.checks if not check.cases] == [
+        Condition.ALERTS
+    ]
 
 
 def test_always_review_gets_6_of_30(unlabeled):

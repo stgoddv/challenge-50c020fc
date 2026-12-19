@@ -12,6 +12,7 @@ CHECKED_BY_MEASUREMENT = (
     "trial_screening.notes.quotes",
     "trial_screening.keyword_rule",
     "trial_screening.eligibility",
+    "trial_screening.alerts",
 )
 
 

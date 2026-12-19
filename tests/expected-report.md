@@ -36,6 +36,7 @@ CA es un criterio de aceptación de los requisitos. Si uno no se cumple, el sist
 | CA3. Ningún dato personal a la vista | Pendiente: no se ven correos, teléfonos ni RUT en las citas de 9 notas, y falta que una persona busque nombres | Pendiente: no se ven correos, teléfonos ni RUT en las citas de 10 notas, y falta que una persona busque nombres |
 | CA4. Sin HbA1c, queda sin información y, si nada más lo descarta, en «revisar» | Se cumple, en 1 nota | Se cumple, en 1 nota |
 | CA5. Con uso de insulina, queda «no candidato» | **No se cumple: NOTA-109** | **No se cumple: NOTA-109** |
+| CA6. Cada posible candidato y cada «revisar» tiene un aviso de 60 palabras o menos, que dice qué se cumple y qué falta, y nadie más tiene uno. Sus datos personales se miran en CA3 | Sin casos | Sin casos |
 
 ## Esperado y obtenido
 
@@ -70,8 +71,8 @@ Inventado: se esperaba «sin información» y dio otro valor. Omitido: al revés
 | HbA1c | 8 de 10: 1 omitido, 1 no procesado | 9 de 10: 1 omitido | 9 | 0 | 1 | 0 |
 | Embarazo (exclusión) | 9 de 10: 1 no procesado | 10 de 10 | 0 | 10 | 0 | 0 |
 | Función renal (exclusión) | 8 de 10: 1 mal leído, 1 no procesado | 9 de 10: 1 mal leído | 1 | 9 | 0 | 0 |
-| Insulina (exclusión) | 6 de 10: 1 inventado, 1 omitido, 1 mal leído, 1 no procesado | 7 de 10: 1 inventado, 1 omitido, 1 mal leído | 2 | 7 | 1 | 0 |
-| Otro estudio (exclusión) | 9 de 10: 1 no procesado | 10 de 10 | 0 | 10 | 0 | 0 |
+| Uso de insulina (exclusión) | 6 de 10: 1 inventado, 1 omitido, 1 mal leído, 1 no procesado | 7 de 10: 1 inventado, 1 omitido, 1 mal leído | 2 | 7 | 1 | 0 |
+| Participación en otro estudio (exclusión) | 9 de 10: 1 no procesado | 10 de 10 | 0 | 10 | 0 | 0 |
 | **Total de errores** | 1 inventado, 3 omitidos, 2 mal leídos, 7 no procesados | 1 inventado, 3 omitidos, 2 mal leídos |  |  |  |  |
 
 ## Errores de la corrida 7, del más grave al menos grave
@@ -80,13 +81,13 @@ Inventado: se esperaba «sin información» y dio otro valor. Omitido: al revés
 
 | Criterio | Se esperaba | Quedó | Cita o motivo |
 | --- | --- | --- | --- |
-| Insulina (exclusión) | no cumple | cumple | «Dato insulin de NOTA-103.» |
+| Uso de insulina (exclusión) | no cumple | cumple | «Dato insulin de NOTA-103.» |
 
 ### 2. NOTA-106: se esperaba «revisar» y quedó «no candidato»
 
 | Criterio | Se esperaba | Quedó | Cita o motivo |
 | --- | --- | --- | --- |
-| Insulina (exclusión) | sin información | cumple | «Dato insulin de NOTA-106.» |
+| Uso de insulina (exclusión) | sin información | cumple | «Dato insulin de NOTA-106.» |
 
 ### 3. NOTA-102: se esperaba «posible candidato» y quedó «revisar»
 
@@ -104,7 +105,7 @@ Inventado: se esperaba «sin información» y dio otro valor. Omitido: al revés
 
 | Criterio | Se esperaba | Quedó | Cita o motivo |
 | --- | --- | --- | --- |
-| Insulina (exclusión) | cumple | sin información | No está en la nota |
+| Uso de insulina (exclusión) | cumple | sin información | No está en la nota |
 
 ### 6. NOTA-108: se esperaba «no candidato» y no se procesó
 

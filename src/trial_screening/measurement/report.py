@@ -17,7 +17,7 @@ from trial_screening.domain import (
     Run,
     Value,
 )
-from trial_screening.measurement.checks import Finding, RecordedText
+from trial_screening.measurement.checks import Finding, TextPlace
 from trial_screening.measurement.estimates import compute_percentile, compute_rate_interval
 from trial_screening.measurement.measuring import (
     MAXIMUM_DISCARDED_CANDIDATES,
@@ -43,13 +43,11 @@ from trial_screening.measurement.measuring import (
 from trial_screening.study.wording import (
     CRITERION_NAMES,
     EVALUATOR_NAMES,
-    EXCLUSIONS,
-    MISSING_PART_NAMES,
-    NOT_APPLICABLE_REASON_NAMES,
     OUTCOME_NAMES,
-    UNKNOWN_REASON_NAMES,
     UNPROCESSED_REASON_NAMES,
     VALUE_NAMES,
+    explain_no_answer,
+    name_criterion,
 )
 
 VERSION_LENGTH = 12
@@ -67,12 +65,18 @@ CONDITION_NAMES = {
         "CA4. Sin HbA1c, queda sin información y, si nada más lo descarta, en «revisar»"
     ),
     Condition.INSULIN_USE: "CA5. Con uso de insulina, queda «no candidato»",
+    Condition.ALERTS: (
+        "CA6. Cada posible candidato y cada «revisar» tiene un aviso de 60 palabras o menos, "
+        "que dice qué se cumple y qué falta, y nadie más tiene uno. "
+        "Sus datos personales se miran en CA3"
+    ),
 }
 
-RECORDED_TEXT_NAMES = {
-    RecordedText.SENT: "lo enviado al modelo",
-    RecordedText.ANSWER: "la respuesta del modelo",
-    RecordedText.WITHDRAWN: "retirada de la grabación por un dato personal",
+TEXT_PLACE_NAMES = {
+    TextPlace.ALERT: "el aviso",
+    TextPlace.SENT: "lo enviado al modelo",
+    TextPlace.ANSWER: "la respuesta del modelo",
+    TextPlace.WITHDRAWN: "retirada de la grabación por un dato personal",
 }
 
 
@@ -490,8 +494,12 @@ def _describe_check(check: Check, measurement: Measurement) -> str:
 
 def _describe_no_personal_data(note_count: int, measurement: Measurement) -> str:
     """Says what was searched. The patterns do not see names, so they are never enough."""
-    recorded = ", en lo enviado al modelo ni en sus respuestas" if measurement.exchanges else ""
-    seen = f"en las citas de {_count(note_count, 'nota', 'notas')}{recorded}"
+    places = [f"en las citas de {_count(note_count, 'nota', 'notas')}"]
+    if measurement.has_alerts:
+        places.append("en sus avisos")
+    if measurement.exchanges:
+        places.append("en lo enviado al modelo ni en sus respuestas")
+    seen = ", ".join(places)
     if measurement.personal_data is None:
         return (
             f"Pendiente: no se ven correos, teléfonos ni RUT {seen}, "
@@ -510,10 +518,10 @@ def _describe_no_personal_data(note_count: int, measurement: Measurement) -> str
 
 
 def _describe_place(finding: Finding) -> str:
-    """Returns the note of a finding and, if it has one, its criterion or its recorded text."""
+    """Returns the note of a finding and, if it has one, its criterion or where its text is."""
     if finding.place is None:
         return finding.note_id
-    return f"{finding.note_id} ({(CRITERION_NAMES | RECORDED_TEXT_NAMES)[finding.place]})"
+    return f"{finding.note_id} ({(CRITERION_NAMES | TEXT_PLACE_NAMES)[finding.place]})"
 
 
 # Tables of expected and obtained
@@ -554,7 +562,7 @@ def _write_criteria(measurements: Sequence[Measurement]) -> str:
     )
     rows = [
         (
-            _name_criterion(criterion),
+            name_criterion(criterion),
             *(_describe_values(criterion, measurement) for measurement in measurements),
             *(str(expected[criterion, value]) for value in Value),
         )
@@ -664,7 +672,7 @@ def _describe_wrong_value(
     """Returns a wrong criterion, with what was expected and what supports the answer."""
     hidden_reason = hidden_quotes.get(Finding(comparison.note_id, evaluation.criterion))
     return (
-        _name_criterion(evaluation.criterion),
+        name_criterion(evaluation.criterion),
         VALUE_NAMES[comparison.expected.values[evaluation.criterion]],
         VALUE_NAMES[evaluation.value],
         _describe_support(evaluation, hidden_reason),
@@ -673,13 +681,8 @@ def _describe_wrong_value(
 
 def _describe_support(evaluation: CriterionEvaluation, hidden_reason: str | None) -> str:
     """Returns the reason of an answer and its quotes, unless they must stay hidden."""
-    parts = []
-    if evaluation.not_applicable_reason:
-        parts.append(NOT_APPLICABLE_REASON_NAMES[evaluation.not_applicable_reason])
-    if evaluation.unknown_reason:
-        parts.append(UNKNOWN_REASON_NAMES[evaluation.unknown_reason])
-    if evaluation.missing_part:
-        parts[-1] += f", falta {MISSING_PART_NAMES[evaluation.missing_part]}"
+    reason = explain_no_answer(evaluation)
+    parts = [reason] if reason else []
     if hidden_reason:
         parts.append(f"cita no mostrada: {hidden_reason}")
     elif evaluation.quotes:
@@ -700,12 +703,6 @@ def _write_table(columns: Sequence[str], rows: Iterable[Sequence[str]]) -> str:
     """Returns a Markdown table."""
     lines = [columns, ["---"] * len(columns), *rows]
     return "\n".join(f"| {' | '.join(cells)} |" for cells in lines)
-
-
-def _name_criterion(criterion: Criterion) -> str:
-    """Returns the name of a criterion, and whether it excludes."""
-    name = CRITERION_NAMES[criterion]
-    return f"{name} (exclusión)" if criterion in EXCLUSIONS else name
 
 
 def _mark(text: str, is_within_limit: bool) -> str:

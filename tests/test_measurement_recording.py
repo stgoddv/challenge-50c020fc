@@ -24,7 +24,7 @@ from trial_screening.domain import (
     UnprocessedNote,
     UnprocessedReason,
 )
-from trial_screening.measurement.checks import Finding, RecordedText, find_listed_data
+from trial_screening.measurement.checks import Finding, TextPlace, find_listed_data
 from trial_screening.measurement.measuring import (
     Condition,
     MeasurementError,
@@ -228,8 +228,8 @@ def test_what_the_verification_rejected_is_counted_without_judging_it():
     row = find_row(record(), "- La verificación", run=build_assistant_run(*evaluations))
     assert row == (
         "- La verificación no aceptó el dato del modelo en 3 criterios de 2 notas (HbA1c 1, "
-        "Insulina 2), y quedaron sin información. Esta cifra no dice si hizo bien: el modelo "
-        "pudo haberlo leído mal o bien."
+        "Uso de insulina 2), y quedaron sin información. Esta cifra no dice si hizo bien: el "
+        "modelo pudo haberlo leído mal o bien."
     )
     row = find_row(record(), "- La verificación")
     assert row == "- La verificación no rechazó ningún dato que dejara un criterio sin información."
@@ -357,4 +357,4 @@ def test_the_condition_fails_once_for_each_place():
         RUN, ANSWERS, recording=recording, personal_data={ONE: (NAME, "9 5550 4118")}
     )
     [check] = [each for each in measurement.checks if each.condition is Condition.NO_PERSONAL_DATA]
-    assert (check.failures, check.doubts) == ((Finding(ONE, RecordedText.SENT),), ())
+    assert (check.failures, check.doubts) == ((Finding(ONE, TextPlace.SENT),), ())

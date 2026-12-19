@@ -9,7 +9,7 @@ generar los avisos   → de la corrida 7
 medir la corrida 7   → compara y reporta
 ```
 
-Hoy se miden corridas del asistente y de la regla simple. Faltan los avisos, que van en el paso 6 del [MVP](../roadmap.md#2-mvp). El costo no se informa, porque el modelo no cobra: si un día se usa un servicio pagado, los tokens están en la grabación.
+Se miden corridas del asistente y de la regla simple. El costo no se informa, porque el modelo no cobra: si un día se usa un servicio pagado, los tokens están en la grabación.
 
 - **Propósito:** saber con números cuánto acierta el asistente antes de usarlo, y cómo le va frente a una regla simple.
 - **Usuario:** equipo científico (HU5).
@@ -83,7 +83,7 @@ En todas las notas de la corrida, contra el archivo del que salieron ([D91](mino
 |---|---|
 | Citas (CA2) | Toda cita está tal cual en **su** nota, también las que van dentro de los avisos. Que todo `cumple` y `no_cumple` lleve cita (R2) no se mide: una evaluación no se puede crear ni leer sin ella |
 | Datos personales (CA3) | Ninguno en la salida ni en lo enviado al modelo |
-| Avisos (R7, CA6), solo en corridas del asistente | Hay exactamente uno por cada posible candidato y cada «revisar», y ninguno para el resto. Cada uno tiene 60 palabras o menos, contadas por espacios, dice qué se cumple y nombra todo lo que falta |
+| Avisos (R7, CA6), solo en corridas del asistente | Hay exactamente uno por cada posible candidato y cada «revisar», y ninguno para el resto. Cada uno tiene 60 palabras o menos, contadas por espacios, dice que podría calificar y que la decisión es del médico, y pone cada criterio bajo su título y en ningún otro, con todas sus citas o solo con su nombre. Sus datos personales se miran en CA3, porque los patrones pueden dar una falsa alarma. Si la corrida se mide antes de generarlos, no se cumple, y en la regla simple queda «sin casos» |
 
 **Medición comprueba con código propio.** Si buscara datos personales con la misma función que los filtró al guardar, pasaría siempre.
 
@@ -98,7 +98,7 @@ En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya
 
 **Cómo se comprueba CA3** ([D92](minor-decisions.md#d92)):
 
-- se busca con reglas, en las citas, en lo enviado al modelo y en lo que respondió, cualquier correo, teléfono o RUT: una `@`; 7 dígitos o más, separados por hasta 4 signos o por cualquier cantidad de espacios; o 6 tras «fono», «teléfono», «tel»,
+- se busca con reglas, en las citas, en los avisos, en lo enviado al modelo y en lo que respondió, cualquier correo, teléfono o RUT: una `@`; 7 dígitos o más, separados por hasta 4 signos o por cualquier cantidad de espacios; o 6 tras «fono», «teléfono», «tel»,
   «cel» o «celular». Son patrones propios, y ven los correos, teléfonos y RUT que el ocultamiento cubre y los números largos que la revisión previa bloquea. No ven nombres, ni un número de 6 dígitos tras una etiqueta mal escrita («Télefono 212345»). Pueden dar una falsa alarma, que se mira a
   mano. Lo enviado está en la grabación que cada corrida dejó anotada, para no medir con la de otra ([D25](minor-decisions.md#d25));
 - **una persona** lista los datos personales de las 10 notas, después de las corridas y antes del reporte, y se buscan uno por uno en los mismos lugares. No depende de nuestras

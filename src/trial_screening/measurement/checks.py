@@ -1,12 +1,12 @@
 """Looks for altered quotes and visible personal data, with code that the evaluation never uses."""
 
 import re
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
 from trial_screening.assistant.recording import Recording
-from trial_screening.domain import Criterion, Quote, Run
+from trial_screening.domain import Alert, Criterion, Quote, Run
 
 # Between them they see every phone and RUT that hiding covers, and every long number that the
 # review blocks. They are wide on purpose: a person looks at a false alarm, and nobody at a miss.
@@ -22,9 +22,13 @@ SURNAME_PARTICLES = {"del", "las", "los"}
 type PersonalData = Mapping[str, tuple[str, ...]]
 
 
-class RecordedText(StrEnum):
-    """What a recording keeps of a note: two texts, or nothing if a person withdrew them."""
+class TextPlace(StrEnum):
+    """Where a text of a note is, besides its criteria: in its alert or in the recording.
 
+    The recording keeps two, or nothing if a person withdrew them.
+    """
+
+    ALERT = "alert"
     SENT = "sent"
     ANSWER = "answer"
     WITHDRAWN = "withdrawn"
@@ -35,7 +39,7 @@ class Finding:
     """Where a condition breaks. It never carries the text."""
 
     note_id: str
-    place: Criterion | RecordedText | None = None
+    place: Criterion | TextPlace | None = None
 
 
 def find_altered_quotes(run: Run, texts: Mapping[str, str]) -> tuple[Finding, ...]:
@@ -48,18 +52,24 @@ def find_altered_quotes(run: Run, texts: Mapping[str, str]) -> tuple[Finding, ..
     )
 
 
-def find_visible_data(run: Run, recording: Recording | None = None) -> tuple[Finding, ...]:
-    """Returns the quotes and recorded texts that seem to show an email, a phone or a RUT."""
-    return _find_texts(run, recording, lambda _, text: _shows_data(text))
+def find_visible_data(
+    run: Run, recording: Recording | None = None, alerts: Iterable[Alert] = ()
+) -> tuple[Finding, ...]:
+    """Returns the texts of a run that seem to show an email, a phone or a RUT."""
+    return _find_texts(run, recording, alerts, lambda _, text: _shows_data(text))
 
 
 def find_listed_data(
-    run: Run, recording: Recording | None, personal_data: PersonalData
+    run: Run,
+    recording: Recording | None,
+    personal_data: PersonalData,
+    alerts: Iterable[Alert] = (),
 ) -> tuple[Finding, ...]:
-    """Returns the quotes and recorded texts with data that a person listed for their note."""
+    """Returns the texts of a run with data that a person listed for their note."""
     return _find_texts(
         run,
         recording,
+        alerts,
         lambda note_id, text: any(
             is_written(data, text) for data in personal_data.get(note_id, ())
         ),
@@ -67,12 +77,16 @@ def find_listed_data(
 
 
 def find_listed_parts(
-    run: Run, recording: Recording | None, personal_data: PersonalData
+    run: Run,
+    recording: Recording | None,
+    personal_data: PersonalData,
+    alerts: Iterable[Alert] = (),
 ) -> tuple[Finding, ...]:
-    """Returns the quotes and recorded texts with any word of the data listed for their note."""
+    """Returns the texts of a run with any word of the data listed for their note."""
     return _find_texts(
         run,
         recording,
+        alerts,
         lambda note_id, text: any(
             _shares_a_word(data, text) for data in personal_data.get(note_id, ())
         ),
@@ -83,9 +97,7 @@ def find_withdrawn(recording: Recording | None) -> tuple[Finding, ...]:
     """Returns the notes that a person withdrew, which is done only if they had personal data."""
     exchanges = recording.exchanges if recording else ()
     return tuple(
-        Finding(each.note_id, RecordedText.WITHDRAWN)
-        for each in exchanges
-        if each.sent_text is None
+        Finding(each.note_id, TextPlace.WITHDRAWN) for each in exchanges if each.sent_text is None
     )
 
 
@@ -94,27 +106,45 @@ def is_written(data: str, text: str) -> bool:
     return re.search(rf"(?<!\w){re.escape(data)}(?!\w)", text) is not None
 
 
+def pair_with_notes(run: Run, alerts: Iterable[Alert]) -> Iterator[tuple[str, Alert]]:
+    """Returns each alert with the id of the note it comes from."""
+    note_ids = {note.patient_id: note.note_id for note in run.evaluations}
+    for alert in alerts:
+        yield note_ids[alert.patient_id], alert
+
+
 def _find_texts(
-    run: Run, recording: Recording | None, is_wrong: Callable[[str, str], bool]
+    run: Run,
+    recording: Recording | None,
+    alerts: Iterable[Alert],
+    is_wrong: Callable[[str, str], bool],
 ) -> tuple[Finding, ...]:
     """Returns, once each, the places of a run where a text is wrong for its note."""
     return tuple(
         dict.fromkeys(
-            place for place, text in _list_texts(run, recording) if is_wrong(place.note_id, text)
+            place
+            for place, text in _list_texts(run, recording, alerts)
+            if is_wrong(place.note_id, text)
         )
     )
 
 
-def _list_texts(run: Run, recording: Recording | None) -> Iterator[tuple[Finding, str]]:
-    """Returns every text that a run left, with its place: what it quoted, sent and received."""
+def _list_texts(
+    run: Run, recording: Recording | None, alerts: Iterable[Alert]
+) -> Iterator[tuple[Finding, str]]:
+    """Returns every text of a run with its place: what it quoted, alerted, sent and received."""
     for note in run.evaluations:
         for each in note.evaluation.criteria:
             for quote in each.quotes:
                 for part in _get_parts(quote):
                     yield Finding(note.note_id, each.criterion), part
+    for note_id, alert in pair_with_notes(run, alerts):
+        # Apart, because the numbers of two quotes together could look like a phone.
+        for piece in re.split("[«»]", alert.body):
+            yield Finding(note_id, TextPlace.ALERT), piece
     for exchange in recording.exchanges if recording else ():
-        yield Finding(exchange.note_id, RecordedText.SENT), exchange.sent_text or ""
-        yield Finding(exchange.note_id, RecordedText.ANSWER), exchange.answer or ""
+        yield Finding(exchange.note_id, TextPlace.SENT), exchange.sent_text or ""
+        yield Finding(exchange.note_id, TextPlace.ANSWER), exchange.answer or ""
 
 
 def _is_literal(quote: Quote, text: str) -> bool:

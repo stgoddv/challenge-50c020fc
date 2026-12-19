@@ -217,6 +217,81 @@ def test_hu1_from_the_run_to_the_answer_of_the_doctor(run, evaluated):
         assert run(*mine)[1] == text.replace("generado", shown)
 
 
+# Opening a patient
+
+DETAIL = ("show-patient", "--run", "1", "--patient", "PAC-801")
+
+
+def read_status(run):
+    """Returns the status of the alert about the candidate, as the doctor sees it."""
+    shown = run("list-alerts", "--run", "1", "--doctor", "MED-01")[1]
+    return re.search(r"PAC-801\. Estado: (.+), DATE", shown).group(1)
+
+
+def test_d148_the_alert_is_seen_when_its_doctor_opens_the_patient(run, evaluated):
+    detail = run(*DETAIL)
+    assert detail[0] == 0
+    # Neither the list nor someone else who looks at the detail marks it.
+    assert read_status(run) == "generado"
+    assert run(*DETAIL, "--doctor", "MED-01") == detail
+    assert read_status(run) == "visto"
+
+
+def test_d148_a_discarded_patient_is_shown_to_their_doctor(run, evaluated):
+    detail = ("show-patient", "--run", "1", "--patient", "PAC-802")
+    assert run(*detail, "--doctor", "MED-01") == run(*detail)
+
+
+@pytest.mark.parametrize("doctor_id", ["MED-02", PERSONAL_DATA], ids=["another", "d69 a name"])
+def test_d148_a_patient_of_another_doctor_is_not_shown(run, evaluated, doctor_id):
+    assert run(*DETAIL, "--doctor", doctor_id) == (1, "", "Error: not_a_patient_of_doctor\n")
+    assert read_status(run) == "generado"
+
+
+def test_d148_the_detail_is_shown_even_if_the_alert_cannot_be_marked(run, evaluated, monkeypatch):
+    detail = run(*DETAIL)[1]
+    with monkeypatch.context() as patch:
+        patch.setattr("trial_screening.alerts.save_response", fail_with(StorageError()))
+        result = run(*DETAIL, "--doctor", "MED-01")
+    assert result == (
+        1,
+        detail,
+        "Error: storage_error\n"
+        "El detalle está completo, pero no se pudo registrar que el aviso se vio. "
+        "Se registra al abrirlo otra vez.\n",
+    )
+    assert read_status(run) == "generado"
+
+
+def test_d148_the_detail_is_shown_before_waiting_for_the_database(run, evaluated, monkeypatch):
+    """Another program may be writing in it, and then registering takes seconds."""
+    shown = io.BytesIO()
+    shown_when_marked = []
+
+    def save(*_):
+        shown_when_marked.append(shown.getvalue().decode("utf-8"))
+
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(shown))
+    monkeypatch.setattr("trial_screening.alerts.save_response", save)
+    assert main((*DETAIL, "--doctor", "MED-01")) == 0
+    [detail] = shown_when_marked
+    assert "PAC-801: posible candidato" in detail
+
+
+def test_d148_a_detail_that_could_not_be_shown_is_not_seen(run, evaluated, monkeypatch):
+    class ClosedOutput(io.StringIO):
+        def reconfigure(self, **_):
+            pass
+
+        def flush(self):
+            raise BrokenPipeError
+
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "stdout", ClosedOutput())
+        assert main((*DETAIL, "--doctor", "MED-01")) == 1
+    assert read_status(run) == "generado"
+
+
 def test_hu2_and_hu3_the_detail_and_the_missing_data(run, evaluated):
     code, detail, _ = run("show-patient", "--run", "1", "--patient", "PAC-802")
     assert code == 0

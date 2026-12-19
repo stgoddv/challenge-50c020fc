@@ -7,7 +7,7 @@ Las partes del código, qué hace cada una y quién puede usar a quién. Los dia
 
 | Grupo | Componente | En el código | Qué hace |
 |---|---|---|---|
-| Entrada | Comandos | `cli` | Recibe la orden, llama a un flujo y muestra lo que devuelve. Al evaluar con el asistente llama a dos, uno tras otro: Evaluación y Avisos. Al evaluar y al medir, lee las notas y se las pasa; al medir, también las corridas y su grabación. No contiene reglas |
+| Entrada | Comandos | `cli` | Recibe la orden, llama a un flujo y muestra lo que devuelve. A veces llama a dos: al evaluar con el asistente, Evaluación y después Avisos; cuando un médico abre a un paciente suyo, Consultas y Avisos, para registrar que lo vio. Al evaluar y al medir, lee las notas y se las pasa; al medir, también las corridas y su grabación. No contiene reglas |
 | Flujos | Evaluación | `screening` | Ejecuta en orden los pasos de [evaluar una nota](evaluate-notes.md) y guarda la corrida |
 | | Avisos | `alerts` | [Redacta avisos](alerts.md) y registra la respuesta del médico |
 | | Consultas | `queries` | [Muestra lo guardado](queries.md) |

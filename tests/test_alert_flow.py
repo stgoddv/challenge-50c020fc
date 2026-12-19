@@ -7,7 +7,13 @@ import pytest
 
 from evaluation_cases import answer, build_note, missing
 from trial_screening import alerts
-from trial_screening.alerts import AlertError, generate_alerts, record_response, write_alert
+from trial_screening.alerts import (
+    AlertError,
+    generate_alerts,
+    mark_as_seen,
+    record_response,
+    write_alert,
+)
 from trial_screening.domain import (
     Criterion,
     DoctorResponse,
@@ -96,6 +102,59 @@ def test_r7_each_response_is_added_to_the_alert_of_its_patient(database):
     assert untouched.responses == ()
     assert [each.response for each in answered.responses] == list(DoctorResponse)
     assert all(started_at <= each.created_at <= datetime.now(UTC) for each in answered.responses)
+
+
+@pytest.fixture
+def alerted(database):
+    """The number of a run with its alerts, which nobody answered yet."""
+    run_id = save_run(database, RUN)
+    generate_alerts(database, run_id, RUN)
+    return run_id
+
+
+def read_responses(database, run_id):
+    """Returns what was answered to each alert."""
+    return {
+        each.patient_id: [response.response for response in each.responses]
+        for each in load_alerts(database, run_id)
+    }
+
+
+def test_d148_opening_a_patient_marks_only_their_alert_and_only_once(database, alerted):
+    started_at = datetime.now(UTC)
+    for _ in range(2):
+        mark_as_seen(database, alerted, RUN, doctor_id="MED-04", patient_id="PAC-902")
+    assert read_responses(database, alerted) == {"PAC-901": [], "PAC-902": [DoctorResponse.SEEN]}
+    [_, seen] = load_alerts(database, alerted)
+    assert started_at <= seen.responses[0].created_at <= datetime.now(UTC)
+
+
+@pytest.mark.parametrize("response", [DoctorResponse.ACCEPTED, DoctorResponse.DISMISSED])
+def test_d148_opening_a_patient_adds_nothing_after_a_decision(database, alerted, response):
+    record_response(database, alerted, "PAC-902", response)
+    mark_as_seen(database, alerted, RUN, doctor_id="MED-04", patient_id="PAC-902")
+    assert read_responses(database, alerted)["PAC-902"] == [response]
+
+
+def test_d148_a_patient_without_an_alert_changes_nothing(database, alerted):
+    doctor_id = DISCARDED.doctor_id
+    mark_as_seen(database, alerted, RUN, doctor_id=doctor_id, patient_id="PAC-903")
+    assert read_responses(database, alerted) == {"PAC-901": [], "PAC-902": []}
+
+
+@pytest.mark.parametrize(
+    ("doctor_id", "patient_id"),
+    [
+        pytest.param("MED-04", "PAC-901", id="of another doctor"),
+        pytest.param("MED-04", "PAC-903", id="discarded, of another doctor"),
+        pytest.param("MED-99", "PAC-902", id="unknown doctor"),
+        pytest.param("MED-04", "PAC-999", id="unknown patient"),
+    ],
+)
+def test_d148_only_the_doctor_of_the_patient_can_mark_it(database, alerted, doctor_id, patient_id):
+    with pytest.raises(AlertError, match="^not_a_patient_of_doctor$"):
+        mark_as_seen(database, alerted, RUN, doctor_id=doctor_id, patient_id=patient_id)
+    assert read_responses(database, alerted) == {"PAC-901": [], "PAC-902": []}
 
 
 @pytest.mark.parametrize("patient_id", ["PAC-903", "PAC-999"], ids=["discarded", "unknown"])

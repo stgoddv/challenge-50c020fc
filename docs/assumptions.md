@@ -36,7 +36,7 @@ Reciben el aviso y deciden.
 | <a id="s4"></a>S4 | ¿Van las citas dentro del aviso? | Sí, las que quepan en 60 palabras. Las que no, quedan en el detalle del paciente | HU1 pide el aviso «con la evidencia de la nota que lo respalda» | El aviso resulta más denso de lo necesario |
 | <a id="s5"></a>S5 | ¿Por qué medio debe llegar el aviso? | Se genera y queda guardado. El médico lo lee con un comando | Los requisitos no nombran ningún medio | Hay que agregar el envío |
 | <a id="s12"></a>S12 | ¿El `medico_id` de la nota es el médico tratante? | Sí. A él va dirigido el aviso | Es el único médico que trae el dato, y el aviso es para el tratante | Los avisos llegan a otro médico |
-| <a id="s13"></a>S13 | ¿Cómo registran su respuesta? | Con un comando. «Visto» es una respuesta más, y aceptar o descartar implica haberlo visto | R7 pide registrar las tres y no dice cómo | Cambia cómo se captura, no qué se guarda |
+| <a id="s13"></a>S13 | ¿Cómo registran su respuesta? | Con un comando. «Visto» queda registrado cuando el médico abre el detalle de su paciente ([D148](specs/minor-decisions.md#d148)), y aceptar o descartar implica haberlo visto | R7 pide registrar las tres y no dice cómo | Cambia cómo se captura, no qué se guarda |
 | <a id="s14"></a>S14 | ¿Quién más puede ver sus avisos y lo que respondieron? | «Mis avisos» muestra a cada médico solo los suyos. No hay control de acceso ([D83](specs/minor-decisions.md#d83)) | Ningún requisito pide que otro los vea, ni pide permisos | Se agrega una vista para el equipo científico, o control de acceso |
 
 ## Preguntas para el responsable de privacidad

@@ -38,13 +38,14 @@ generan solo los que faltan: si algo falla, la corrida no se pierde y se crean d
 |---|---|
 | `generate-alerts --run 7` | Genera y guarda los avisos que faltan de una corrida, y dice cuántos. Hace falta solo si no se pudieron crear al evaluar, o si la corrida es de antes de que se crearan solos |
 | `respond-alert --run 7 --patient PAC-012 --response seen` | Registra la respuesta: `seen` (lo vio), `accepted` (aceptó evaluar) o `dismissed` (descartó) |
+| `show-patient --run 7 --patient PAC-012 --doctor MED-03` | Muestra el [detalle](queries.md#vista-2-detalle-de-un-paciente) a su médico, y registra que vio el aviso |
 
 | # | Paso | Cuándo | Entra | Sale |
 |---|---|---|---|---|
 | 1 | Seleccionar | Al generar avisos | Resultados guardados | Resultados que necesitan aviso |
 | 2 | Redactar | Al generar avisos | Un resultado | Texto de 60 palabras o menos |
 | 3 | Guardar | Al generar avisos | Todos los textos y sus códigos | Avisos «generados» |
-| 4 | Registrar respuesta | Cuando responde el médico | Aviso y respuesta | Respuesta guardada con su fecha |
+| 4 | Registrar respuesta | Cuando el médico abre al paciente, o responde | Aviso y respuesta | Respuesta guardada con su fecha |
 
 **No hay un paso que vuelva a revisar el aviso.** Se arma solo con lo ya verificado y una plantilla fija, y CA6 se comprueba en las pruebas
 ([D73](minor-decisions.md#d73)).
@@ -138,9 +139,11 @@ Los tres primeros ejemplos salen de las notas sin etiqueta, y los otros dos, de 
   - se pueden registrar las tres respuestas (R7, RF7);
   - rechaza otra respuesta, o un aviso que no existe (`alert_not_found`);
   - si el médico cambia de opinión, queda la historia completa y vale la última decisión ([D78](minor-decisions.md#d78));
-  - registrar «visto» después de aceptar o descartar no anula esa decisión.
-- **Si falla:** no se registra nada, se informa el motivo y el aviso queda como estaba.
-- **Qué no hace:** nunca responde por el médico, no contacta al paciente y no pide texto libre ([D79](minor-decisions.md#d79)).
+  - registrar «visto» después de aceptar o descartar no anula esa decisión;
+  - cuando el médico abre el detalle de un paciente suyo, se registra «visto» sin otro paso, y solo si el aviso no tiene ninguna respuesta ([D148](minor-decisions.md#d148)). Si el paciente es de otro médico, se rechaza
+    (`not_a_patient_of_doctor`), sin decir de quién es. Si no tiene aviso, no se registra nada.
+- **Si falla:** no se registra nada, se informa el motivo y el aviso queda como estaba. Al abrir un paciente, el detalle se muestra igual.
+- **Qué no hace:** nunca decide por el médico: abrir un paciente registra que lo vio, no que aceptó o descartó. Tampoco contacta al paciente ni pide texto libre ([D79](minor-decisions.md#d79)).
 - **Origen:** R7, RF7, R6. Cómo se registra es [S13](../assumptions.md#s13).
 
 No se comprueba quién responde, porque no hay control de acceso ([D83](minor-decisions.md#d83)).

@@ -15,12 +15,12 @@ un resultado o mostrar un dato personal. Si no se puede decir qué comprueba, so
 
 | Grupo | Qué prueba | Cuántos | Archivo |
 |---|---|---|---|
-| [Datos personales](#datos-personales) | Que todo se oculte, sin perder datos clínicos necesarios | 52 pruebas cortas | [`personal-data.toml`](personal-data.toml) |
+| [Datos personales](#datos-personales) | Que todo se oculte, sin perder datos clínicos necesarios | 56 pruebas cortas | [`personal-data.toml`](personal-data.toml) |
 | [Notas difíciles](#notas-difíciles) | Que el recorrido completo dé el resultado y los 7 valores | 14 notas, en 7 pares | [`adjustment-notes.toml`](adjustment-notes.toml) |
 | [Respuestas falsas](#respuestas-falsas) | Que se rechace un dato sin respaldo y se acepte uno bueno | 18 pruebas cortas | Con el paso de verificación |
 | [Reservados](#reservados) | Lo mismo que las notas difíciles, con frases nuevas | 10 notas | [`reserved-notes.toml`](reserved-notes.toml) |
 
-Son 94 en total. La cantidad es criterio nuestro: cubre lo que piden los requisitos y las formas que conocemos de mostrar un dato personal, y una persona alcanza a revisar las notas. Los casos sirven para
+Son 98 en total. La cantidad es criterio nuestro: cubre lo que piden los requisitos y las formas que conocemos de mostrar un dato personal, y una persona alcanza a revisar las notas. Los casos sirven para
 encontrar fallas, no para afirmar tasas. Si aparece una falla de un tipo que no cubren, se agregan de ese tipo. Las redacciones que se pensaron y no se cubren están en
 [posibles reglas](../../docs/roadmap.md#posibles-reglas-si-aparecen-casos).
 
@@ -39,9 +39,9 @@ Cada prueba es un trozo de nota con un dato inventado. Se espera que el dato no 
 | Nombres | Con «Sra.» o parentesco, sueltos, repetidos, en minúsculas, sin tildes, apellido antes del nombre, mapuches, extranjeros; tras «Dr.» con un signo o iniciales | R6; riesgo |
 | Nombres que son palabras | Dolores, Luz, Rosa, Mayo | Riesgo |
 | RUT | Con y sin puntos, con y sin guion, K minúscula, dígito verificador inválido | R6; riesgo |
-| Teléfono | Con y sin +56; con espacios, guiones o todo junto; agrupado de a dos y de a tres; después de un año y un punto («en 2019. 1000 mg») | R6; riesgo |
+| Teléfono | Con y sin +56; con espacios, guiones o todo junto; agrupado de a dos y de a tres; después de un año y un punto («en 2019. 1000 mg»); tras «fono», de 6 dígitos y seguido de la edad o de una fecha | R6; riesgo |
 | Correo | Normal, con partes del nombre, «arroba» escrito | R6; riesgo |
-| Parecidos que no se deben ocultar | Fechas, «plaquetas 250.000», medicamentos con mayúscula, «ANA» como examen, «SRA» como «sin ruidos agregados» | Riesgo |
+| Parecidos que no se deben ocultar | Fechas, «plaquetas 250.000», medicamentos con mayúscula, «ANA» como examen, «SRA» como «sin ruidos agregados», «fono 2026», «cel normales» | Riesgo |
 | Pegado a un dato clínico | «María Soto, 58 años, HbA1c 8,4 %» | Riesgo |
 | Parentesco y apellido | «Madre Rosa Soto», «Rosa Nieto», «Nieto Soto, Rosa», «su nieto usa insulina»; y personas que no son parientes: «Cuidadora Rosa Soto», «Vecina Rosa Soto» | Riesgo; R5 |
 

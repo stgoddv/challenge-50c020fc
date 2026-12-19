@@ -490,3 +490,40 @@ covered = true
 text = "MP + SRA - Tiroides normal. H. PYLORI negativo."
 must_hide = []
 must_keep = ["MP + SRA - Tiroides normal. H. PYLORI negativo."]
+
+# La revisión no ve un número de 6 dígitos, así que el código y el número van por separado.
+[[case]]
+id = "PD-53"
+checks = "Teléfono fijo antiguo de 6 dígitos, con su código entre paréntesis"
+origin = "R6; riesgo"
+covered = true
+text = "Fono: (45) 212345. VFG estimada 72 mL/min."
+must_hide = ["(45)", "212345"]
+must_keep = ["Fono:", "VFG estimada 72 mL/min."]
+
+[[case]]
+id = "PD-54"
+checks = "Teléfono tras su etiqueta y pegado a la edad: se oculta el número y no la edad"
+origin = "R6; riesgo"
+covered = true
+text = "Paciente mujer, fono 9 8765 4321 54 años, sin insulina."
+must_hide = ["9 8765 4321"]
+must_keep = ["Paciente mujer, fono", "54 años, sin insulina."]
+
+[[case]]
+id = "PD-55"
+checks = "Teléfono de 6 dígitos tras su etiqueta y pegado a una fecha: se oculta el número y no la fecha"
+origin = "R6; riesgo"
+covered = true
+text = "Se deja fono 212345 10-03-2026 control con HbA1c 8,4 %."
+must_hide = ["212345"]
+must_keep = ["Se deja fono", "10-03-2026 control con HbA1c 8,4 %."]
+
+[[case]]
+id = "PD-56"
+checks = "«Fono» como fonoaudiología y «cel» como células: nada que ocultar"
+origin = "Riesgo; R3"
+covered = true
+text = "Derivada a fono 2026. Hemograma: cel normales, cel 120.000 por campo. HbA1c 8,4 %."
+must_hide = []
+must_keep = ["Derivada a fono 2026. Hemograma: cel normales, cel 120.000 por campo. HbA1c 8,4 %."]

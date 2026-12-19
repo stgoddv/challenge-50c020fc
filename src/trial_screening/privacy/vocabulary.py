@@ -23,6 +23,8 @@ DOCTOR_ABBREVIATIONS = _words("dr dra drs dres")
 
 TITLES = DOCTOR_ABBREVIATIONS | _words("sr sra srta senor senora senorita doctor doctora don dona")
 
+PHONE_LABELS = _words("fono fonos telefono telefonos tel cel celular")
+
 # They stay visible: without them, what a relative does would read as done by the patient.
 RELATIVES = _words(
     "madre padre mama papa hijo hija hermano hermana esposo esposa marido conyuge pareja abuelo "

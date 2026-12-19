@@ -47,6 +47,58 @@ def test_r6_a_phone_is_hidden_in_every_declared_format(phone):
     check(f"Llamar al {phone}. Usa insulina.", "Llamar al [TELEFONO]. Usa insulina.")
 
 
+@pytest.mark.parametrize("label", ["fono ", "Fonos: ", "TELÉFONO ", "Tel.: ", "cel. ", "Celular:"])
+@pytest.mark.parametrize(
+    "phone",
+    [
+        "212345",
+        "(45) 212345",
+        "45-212345",
+        "063-212345",
+        "45 212 345",
+        "2345678",
+        "(32) 234 5678",
+        "32 2345678",
+        "032-2345678",
+        "87654321",
+        "8765 4321",
+        "9-87654321",
+        "(9) 8765 4321",
+        "0223456789",
+        "+56 45 212345",
+        "987654321",
+    ],
+)
+def test_r6_a_phone_after_its_label_is_hidden_in_more_formats(label, phone):
+    check(f"Dejó {label}{phone}. Usa insulina.", f"Dejó {label}[TELEFONO]. Usa insulina.")
+
+
+@pytest.mark.parametrize("phone", ["9 8765 4321", "212345", "45 212345", "212 345", "2345678"])
+@pytest.mark.parametrize(
+    "clinical_text",
+    [
+        "54 años",
+        "10-03-2026",
+        "10/03/2026 control",
+        "2019 diagnosticada",
+        "8,4 % de HbA1c",
+        "7.9 de HbA1c",
+        "72 mL/min de VFG",
+        "1000 mg de metformina",
+    ],
+)
+def test_r3_what_follows_a_phone_with_its_label_stays_visible(phone, clinical_text):
+    check(
+        f"Paciente con fono {phone} {clinical_text}.",
+        f"Paciente con fono [TELEFONO] {clinical_text}.",
+    )
+
+
+def test_r3_two_years_after_the_word_fono_are_not_hidden_as_a_phone():
+    text = "Derivada a fono 2019-2023."
+    assert redact(text).text == text
+
+
 @pytest.mark.parametrize(
     "rut",
     [
@@ -320,6 +372,9 @@ def test_d47_a_surname_that_is_also_a_month_does_not_hide_the_dates():
         "Diagnosticada en 2019. 1000 mg de metformina.",
         "Control del 12-05-2023 y del 25/11/2026.",
         "Glicemia 98 2023.",
+        "Derivada a fono 2026. Fono 2 veces por semana, TEL mixto.",
+        "Cel normales. CEL 120.000, cel 120000/mm3.",
+        "Fono 10-03-2026, fono 5-11-2026.",
         "Insulina Lantus 10 UI. Insulina Glargina 20 UI.",
         "ANA positivo, con dolores y luz intensa.",
         "Su nieto usa insulina.",

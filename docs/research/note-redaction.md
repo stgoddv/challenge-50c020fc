@@ -59,7 +59,8 @@ Medición propia en [9.000 derivaciones reales de hospitales públicos chilenos]
 escribe y qué texto clínico se tapa, no cómo aparece el paciente.
 
 - Hay 145 menciones de «Dr.» o «Dra.». En 11 quedaba a la vista parte del nombre: un apellido en minúsculas («dr quilodran»), tras un signo («DR, QUILODRAN») o tras una inicial («Dra G. Quilodran»).
-- Aceptar un signo o iniciales tras «Dr.» y una lista de 100 apellidos cambió 7 textos, y en los 7 lo ocultado es un dato personal.
+- Hay un solo teléfono, de 8 dígitos, y lo anuncia la palabra «fono».
+- Aceptar un signo o iniciales tras «Dr.», un número tras «fono» y una lista de 100 apellidos cambió 8 textos, y en los 8 lo ocultado es un dato personal.
 - «SRA» suele ser «sin ruidos agregados», y «H. PYLORI» o «E. Chagas» tienen la forma de una inicial y un apellido. Por eso el signo y las iniciales se aceptan solo tras «Dr.».
 
 ### Validar el dígito del RUT produce filtraciones

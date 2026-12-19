@@ -12,6 +12,7 @@ from trial_screening.privacy.vocabulary import (
     MONTHS,
     NEVER_HIDDEN,
     PARTICLES,
+    PHONE_LABELS,
     RELATIVES_THAT_ARE_SURNAMES,
     TITLES,
 )
@@ -54,6 +55,17 @@ PHONE = re.compile(
     r"|(?:56 ?)?0?9(?: ?\d){8}"  # 9 12345678, 91234 5678, in any grouping with spaces
     rf"){_ENDS_NUMBER}"
 )
+# Searched in the folded text. The label allows formats that alone could be a clinical number, and
+# more digits after it: they are the age or a date, which must stay visible.
+LABELED_PHONE = re.compile(
+    rf"(?<!\w){_one_of(PHONE_LABELS)}[\s.:]+"
+    r"(?!(?:19|20)\d{2}[ .-])"  # "fono 2019-2023" is speech therapy: the review blocks it
+    r"("
+    r"(?:\+?\s?56[ .-]{0,2})?"
+    r"(?:\(0?[2-9]\d?\)[ .-]{0,3}|0?[2-9]\d?[ .-]{1,3})?"  # area code or the 9: (45), 45-, 9
+    r"(?:\d{3,4}[ .-]\d{4}|\d{3}[ -]\d{3}|0?\d{6,9})"  # 8765 4321, 234 5678, 212 345, 212345
+    r")(?![\d/])(?![-.]\d)"
+)
 CONTACT_BLOCK = re.compile(r"datos de contacto\s*:\s*(\S.*)", re.DOTALL)
 
 # Names
@@ -95,6 +107,7 @@ def redact(text: str) -> RedactedText:
     hidden_words = _collect_name_words(text, folded, names, contact)
     spans = [
         *_find_formats(text),
+        *_find_labeled_phones(folded),
         *contact,
         *names,
         *_find_repeated_names(text, folded, hidden_words),
@@ -109,6 +122,12 @@ def _find_formats(text: str) -> Iterator[Span]:
     for pattern, marker in ((EMAIL, Marker.EMAIL), (RUT, Marker.RUT), (PHONE, Marker.PHONE)):
         for match in pattern.finditer(text):
             yield Span(*match.span(), marker)
+
+
+def _find_labeled_phones(folded: str) -> Iterator[Span]:
+    """Finds the number after "fono", "teléfono" or "celular". The label stays visible."""
+    for match in LABELED_PHONE.finditer(folded):
+        yield Span(*match.span(1), Marker.PHONE)
 
 
 def _find_capitalized_names(text: str, folded: str) -> Iterator[Span]:

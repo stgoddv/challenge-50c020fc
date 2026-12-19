@@ -10,7 +10,7 @@ from typing import NoReturn
 
 from trial_screening.alerts import AlertError, generate_alerts, record_response
 from trial_screening.assistant import claude, ollama
-from trial_screening.assistant.ollama import ModelError
+from trial_screening.assistant.model import ModelError
 from trial_screening.assistant.recording import (
     Recording,
     RecordingError,
@@ -56,7 +56,7 @@ OFFICIAL_LABELS = Path("data/official/etiquetas.csv")
 UNLABELED_ANSWERS = Path("data/expected/unlabeled-notes.csv")
 DATABASE = Path("output/results.db")
 RECORDINGS = Path("data/recorded")
-# The one of the main model. The one of Claude is next to it, as claude.json.
+# The answers of the local model, which is the main one. Those of Claude go in claude.json.
 PUBLISHED_RECORDING = RECORDINGS / "ollama.json"
 
 FAILED = 1
@@ -189,7 +189,8 @@ def _define_evaluate(evaluate: argparse.ArgumentParser) -> None:
         "--own-notes", type=Path, metavar="ARCHIVO", help="un archivo TOML de notas propias"
     )
 
-    # Their defaults are not here: argparse would not notice one that is given with another option.
+    # Their defaults are in _evaluate. With one here, argparse would take an option given with that
+    # same value as not given, and would accept it next to one that excludes it.
     action = evaluate.add_mutually_exclusive_group()
     action.add_argument(
         "--evaluator",
@@ -253,7 +254,7 @@ def _define_measure(measure: argparse.ArgumentParser) -> None:
 def _define_use_of_run(
     commands: argparse._SubParsersAction,
     name: str,
-    use: Callable[[argparse.Namespace, Run], int],
+    use: Callable[[argparse.Namespace, Run], None],
     description: str,
 ) -> argparse.ArgumentParser:
     """Adds a command that works on a saved run."""
@@ -375,7 +376,7 @@ def _read_expected(run: Run) -> tuple[AnswerGroup, Answers, Mapping[str, str]]:
 
 
 def _use_saved_run(
-    use: Callable[[argparse.Namespace, Run], int], options: argparse.Namespace
+    use: Callable[[argparse.Namespace, Run], None], options: argparse.Namespace
 ) -> int:
     """Loads the chosen run and passes it on, or shows which ones there are."""
     saved_runs = list_runs(DATABASE)
@@ -383,51 +384,45 @@ def _use_saved_run(
         return _report_run_problem("run_required", saved_runs, INVALID_ARGUMENTS)
     if options.run not in {saved.run_id for saved in saved_runs}:
         return _report_run_problem("run_not_found", saved_runs, FAILED)
-    return use(options, load_run(DATABASE, options.run))
-
-
-def _generate_alerts(options: argparse.Namespace, run: Run) -> int:
-    """Saves the alerts that the run lacks, and shows only how many."""
-    new, previous = generate_alerts(DATABASE, options.run, run)
-    print(f"Corrida {options.run}. Avisos nuevos: {new}. Ya estaban: {previous}.")
-    return 0
-
-
-def _list_alerts(options: argparse.Namespace, run: Run) -> int:
-    """Shows the alerts of a doctor. It does not mark them as seen."""
-    alerts = load_alerts(DATABASE, options.run)
-    return _show_view(run, partial(show_alerts, options.run, run, options.doctor, alerts))
-
-
-def _respond_alert(options: argparse.Namespace, run: Run) -> int:
-    """Registers the response of the doctor to the alert of a patient."""
-    record_response(DATABASE, options.run, options.patient, options.response)
-    response = DOCTOR_RESPONSE_NAMES[options.response]
-    print(f"Corrida {options.run}, {options.patient}. Se registró: {response}.")
-    return 0
-
-
-def _show_patient(options: argparse.Namespace, run: Run) -> int:
-    """Shows the detail of a patient."""
-    return _show_view(run, partial(show_patient, options.run, run, options.patient))
-
-
-def _show_view(run: Run, write_view: Callable[[], str]) -> int:
-    """Shows a view of a doctor or a patient. They may be missing for a note not processed."""
+    run = load_run(DATABASE, options.run)
     try:
-        print(write_view(), end="")
+        use(options, run)
     except QueryError as error:
         exit_code = _report_failure(str(error))
         if run.unprocessed:
+            # The doctor or the patient may be in one of those notes.
             print(UNPROCESSED_WARNING, file=sys.stderr)
         return exit_code
     return 0
 
 
-def _list_missing(options: argparse.Namespace, run: Run) -> int:
+def _generate_alerts(options: argparse.Namespace, run: Run) -> None:
+    """Saves the alerts that the run lacks, and shows only how many."""
+    new, previous = generate_alerts(DATABASE, options.run, run)
+    print(f"Corrida {options.run}. Avisos nuevos: {new}. Ya estaban: {previous}.")
+
+
+def _list_alerts(options: argparse.Namespace, run: Run) -> None:
+    """Shows the alerts of a doctor. It does not mark them as seen."""
+    alerts = load_alerts(DATABASE, options.run)
+    print(show_alerts(options.run, run, options.doctor, alerts), end="")
+
+
+def _respond_alert(options: argparse.Namespace, run: Run) -> None:
+    """Registers the response of the doctor to the alert of a patient."""
+    record_response(DATABASE, options.run, options.patient, options.response)
+    response = DOCTOR_RESPONSE_NAMES[options.response]
+    print(f"Corrida {options.run}, {options.patient}. Se registró: {response}.")
+
+
+def _show_patient(options: argparse.Namespace, run: Run) -> None:
+    """Shows the detail of a patient."""
+    print(show_patient(options.run, run, options.patient), end="")
+
+
+def _list_missing(options: argparse.Namespace, run: Run) -> None:
     """Shows the data that could not be verified, and the notes that were not processed."""
     print(show_missing_data(options.run, run), end="")
-    return 0
 
 
 def _show_run(run_id: int, run: Run) -> None:

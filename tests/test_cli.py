@@ -9,10 +9,8 @@ import pytest
 
 from assistant_cases import CANDIDATE_TEXT, InventedModel, answer_with, find
 from trial_screening.assistant import claude, ollama
-from trial_screening.assistant.ollama import ModelError
+from trial_screening.assistant.model import ModelError
 from trial_screening.cli import main
-from trial_screening.domain import Evaluator
-from trial_screening.screening import FACT_FINDERS
 
 PERSONAL_DATA = "Rosa Soto"
 OFFICIAL_NOTES = f"""\
@@ -189,7 +187,7 @@ def test_d69_a_name_in_a_note_does_not_appear_in_any_output(project, capsys, mon
     def fail(text, sex):
         raise RuntimeError(f"cannot read {PERSONAL_DATA}")
 
-    monkeypatch.setitem(FACT_FINDERS, Evaluator.KEYWORD_RULE, fail)
+    monkeypatch.setattr("trial_screening.keyword_rule.find_facts", fail)
     main(EVALUATE_UNLABELED)
 
     output = capsys.readouterr()

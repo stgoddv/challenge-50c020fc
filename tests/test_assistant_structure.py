@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 import trial_screening
-from trial_screening.assistant.ollama import INSTRUCTIONS
+from trial_screening.assistant.model import INSTRUCTIONS
 from trial_screening.domain import Criterion
 from trial_screening.study.names import MENTION_NAMES
 

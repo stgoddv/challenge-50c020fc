@@ -1,6 +1,6 @@
 """Runs the steps that evaluate a group of notes, and saves the results as a run."""
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import partial
@@ -42,9 +42,6 @@ from trial_screening.privacy.text import Marker
 from trial_screening.storage import save_run
 
 type FactFinder = Callable[[AuthorizedText, Sex], NoteFacts]
-
-# The assistant is not here: it also needs the recording, and which note it is.
-FACT_FINDERS: Mapping[Evaluator, FactFinder] = {Evaluator.KEYWORD_RULE: keyword_rule.find_facts}
 
 
 @dataclass(frozen=True)
@@ -90,10 +87,7 @@ def run_screening(
     if recording_file is not None:
         fingerprints = {ollama.compute_fingerprint(), claude.compute_fingerprint()}
         recording = load_recording(recording_file, fingerprints)
-    results = [
-        _process_note(note, _choose_finder(evaluator, recording, note.note_id))
-        for note in batch.notes
-    ]
+    results = [_process_note(note, _choose_finder(recording, note.note_id)) for note in batch.notes]
     failed = tuple(result for result in results if isinstance(result, UnprocessedNote))
     run = Run(
         evaluator=evaluator,
@@ -131,11 +125,11 @@ def compute_version(package: Path) -> str:
     return sha256("\n".join(contents).encode()).hexdigest()
 
 
-def _choose_finder(evaluator: Evaluator, recording: Recording | None, note_id: str) -> FactFinder:
-    """Returns what obtains the facts of a note."""
-    if recording is not None:
-        return partial(find_facts, recording, note_id)
-    return FACT_FINDERS[evaluator]
+def _choose_finder(recording: Recording | None, note_id: str) -> FactFinder:
+    """Returns what obtains the facts of a note. Only the assistant has a recording."""
+    if recording is None:
+        return keyword_rule.find_facts
+    return partial(find_facts, recording, note_id)
 
 
 def _describe_path(file: Path) -> str:

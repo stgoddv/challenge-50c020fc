@@ -8,7 +8,7 @@ import pytest
 
 from trial_screening.assistant import recording as recording_module
 from trial_screening.assistant.extraction import Extraction
-from trial_screening.assistant.ollama import ModelAnswer, ModelError
+from trial_screening.assistant.model import ModelAnswer, ModelError
 from trial_screening.assistant.recording import (
     Exchange,
     Recording,

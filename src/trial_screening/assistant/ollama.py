@@ -2,13 +2,12 @@
 
 import json
 from contextlib import closing
-from dataclasses import dataclass, field
 from hashlib import sha256
 from http import HTTPStatus
 from http.client import HTTPConnection, HTTPException
-from importlib import resources
 
 from trial_screening.assistant.extraction import build_schema
+from trial_screening.assistant.model import INSTRUCTIONS, ModelAnswer, ModelError, write_message
 from trial_screening.privacy.review import AuthorizedText
 
 # Fixed, because an address taken from the environment could be another computer.
@@ -20,26 +19,8 @@ MAXIMUM_WAIT_SECONDS = 600
 MODEL = "gemma4:e4b"
 # An answer takes some 400 tokens. The limit stops one that repeats itself without end.
 OPTIONS = {"temperature": 0, "seed": 0, "num_ctx": 8192, "num_predict": 1500}
-INSTRUCTIONS = (resources.files(__package__) / "instructions.md").read_text("utf-8")
 
 SHOWN_DIGEST_LENGTH = 12
-
-
-@dataclass(frozen=True)
-class ModelAnswer:
-    """What the model answered to a note, and its tokens."""
-
-    content: str = field(repr=False)
-    input_tokens: int
-    output_tokens: int
-
-
-class ModelError(Exception):
-    """The model did not answer, or is not installed. It never carries the original message."""
-
-    def __init__(self) -> None:
-        """Uses a fixed code as the whole message."""
-        super().__init__("model_not_ready")
 
 
 def describe_model() -> str:
@@ -81,7 +62,7 @@ def _build_request(text: str) -> bytes:
         "options": OPTIONS,
         "messages": [
             {"role": "system", "content": INSTRUCTIONS},
-            {"role": "user", "content": f"<nota>\n{text}\n</nota>"},
+            {"role": "user", "content": write_message(text)},
         ],
     }
     return json.dumps(request).encode()

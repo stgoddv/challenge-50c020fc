@@ -123,6 +123,7 @@ def _verify_fact(text: str, criterion: Criterion, fact: ExtractedFact) -> Readin
     """Verifies a criterion that is a single fact: a word of a closed list, or a number."""
     number = next((found.content for found in find_numbers(fact.value)), None)
     mentions = read_mentions(text, criterion)
+    # The model writes everything as text, and the code reads a fixed word or a number.
     support = _find_support(
         text, criterion, fact, mentions, lambda content: content in (fact.value, number)
     )
@@ -208,6 +209,7 @@ def _verify_date(
 ) -> tuple[DateRange | NoReading, tuple[Quote, ...]]:
     """Returns the date with its quote, or why there is none."""
     expected = next((found.content for found in find_dates(fact.value)), None)
+    # The support is searched in the words of the fact, which here are those of the date.
     dated = [replace(mention, fact=mention.date) for mention in mentions if mention.date]
     support = _find_support(
         text, criterion, fact, dated, lambda content: content.date == expected, is_date=True

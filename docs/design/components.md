@@ -146,7 +146,7 @@ Python no impide todo. La última columna dice qué pasa de verdad si alguien se
 | Una falla no se vuelve «no candidato» | R5 | «No procesada» es otro tipo y otra tabla, sin campo de resultado. La evaluación exige los 7 criterios | Falla al ejecutar |
 | Ninguna nota se pierde | Nuestro | Cada nota da una evaluación o una «no procesada», y las filas apartadas se suman | Lo detecta una prueba |
 | Nada queda a medias ni repetido | Nuestro | Una transacción por corrida ([D122](minor-decisions.md#d122)), y claves únicas | La base lo impide |
-| El asistente no ve las respuestas ni los umbrales | R8 | Están en módulos que no importa | Las respuestas: lo detecta una prueba. Los umbrales: lo mira quien revisa el cambio |
+| El asistente no ve las respuestas ni los umbrales | R8 | Están en módulos que no importa | Lo detecta una prueba |
 | La medición no se comprueba a sí misma | Nuestro | Busca citas alteradas y datos personales con código propio | Lo detecta una prueba |
 | Los plazos usan la fecha de referencia | Requisitos, 4.1 | Es una constante del estudio. Elegibilidad no pide la hora al sistema | Lo detecta una prueba, y los casos límite |
 | Los errores no filtran texto | R6 | Toda excepción de una nota se convierte en un código fijo | Una prueba busca un dato personal en toda la salida |

@@ -1,5 +1,6 @@
 """Checks how a quote is copied from a note, and that one that is not literal is rejected."""
 
+import unicodedata
 from dataclasses import replace
 
 import pytest
@@ -17,7 +18,12 @@ from trial_screening.domain import (
     StudyParticipation,
     UnknownReason,
 )
-from trial_screening.notes.quotes import find_sentence, keep_literal_quotes, quote_span
+from trial_screening.notes.quotes import (
+    find_fragment,
+    find_sentence,
+    keep_literal_quotes,
+    quote_span,
+)
 
 NOTE = (
     "Paciente mujer de 45 años. Diabetes mellitus tipo 2 diagnosticada en marzo de 2020. "
@@ -58,6 +64,35 @@ def test_d55_a_sentence_with_a_marker_is_left_out_of_the_quote():
     text = "Vive sola. La paciente [NOMBRE] usa insulina NPH."
     start = text.index("insulina")
     assert quote_span(text, start, start + len("insulina")) == Quote("insulina", None)
+
+
+def find_copies(text, fragment):
+    """Returns the pieces of the text where a fragment is."""
+    return [text[start:end] for start, end in find_fragment(text, fragment)]
+
+
+@pytest.mark.parametrize(
+    ("fragment", "copies"),
+    [
+        ("HbA1c 8,4 %", ["HbA1c 8,4 %"]),
+        (" HbA1c  8,4%\n", ["HbA1c 8,4 %"]),
+        ('en "ayunas"', ["en «ayunas»"]),
+        (unicodedata.normalize("NFD", "Participó"), ["Participó"]),
+        ("LDL", ["LDL", "LDL"]),
+    ],
+    ids=["equal", "spaces", "quotation marks", "an accent stored apart", "twice"],
+)
+def test_d113_a_fragment_is_found_whatever_its_spaces_quotation_marks_or_encoding(fragment, copies):
+    text = "Participó. HbA1c 8,4 % en «ayunas». LDL alto, LDL 110"
+    assert find_copies(text, fragment) == copies
+
+
+@pytest.mark.parametrize(
+    "fragment",
+    ["HbA1C 18,4 %", "HbA1c 18.4 %", "8,4 %", "HbA1c 18,", "Participo", "Particip", " ", ""],
+)
+def test_v1_a_fragment_that_is_not_in_the_text(fragment):
+    assert find_copies("Participó. HbA1c 18,4 %.", fragment) == []
 
 
 def test_r3_literal_quotes_are_accepted():

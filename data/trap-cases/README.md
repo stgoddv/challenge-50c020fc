@@ -2,7 +2,7 @@
 
 Notas y frases ficticias escritas por nosotros, con la respuesta correcta anotada antes de ejecutar el sistema. Este documento dice cuáles son y cómo se escriben.
 
-Están escritos todos los grupos, salvo las respuestas falsas, que se agregan junto con el paso que verifica las citas. Las notas difíciles y las reservadas las respondió
+Están escritos todos los grupos. Las notas difíciles y las reservadas las respondió
 también un segundo agente, sin ver las respuestas: coincidió en las 10 reservadas y en 13 de las 14 difíciles. La otra es la de «DM2», que queda en «revisar» por un límite declarado.
 
 **Por qué existen.** Las 30 notas etiquetadas sirven solo para medir. Para desarrollar quedan las 30 sin etiqueta, que son muy parecidas entre sí
@@ -17,7 +17,7 @@ un resultado o mostrar un dato personal. Si no se puede decir qué comprueba, so
 |---|---|---|---|
 | [Datos personales](#datos-personales) | Que todo se oculte, sin perder datos clínicos necesarios | 56 pruebas cortas | [`personal-data.toml`](personal-data.toml) |
 | [Notas difíciles](#notas-difíciles) | Que el recorrido completo dé el resultado y los 7 valores | 14 notas, en 7 pares | [`adjustment-notes.toml`](adjustment-notes.toml) |
-| [Respuestas falsas](#respuestas-falsas) | Que se rechace un dato sin respaldo y se acepte uno bueno | 18 pruebas cortas | Con el paso de verificación |
+| [Respuestas falsas](#respuestas-falsas) | Que se rechace un dato sin respaldo y se acepte uno bueno | 18 pruebas cortas | [`test_verification.py`](../../tests/test_verification.py) |
 | [Reservados](#reservados) | Lo mismo que las notas difíciles, con frases nuevas | 10 notas | [`reserved-notes.toml`](reserved-notes.toml) |
 
 Son 98 en total. La cantidad es criterio nuestro: cubre lo que piden los requisitos y las formas que conocemos de mostrar un dato personal, y una persona alcanza a revisar las notas. Los casos sirven para
@@ -70,9 +70,9 @@ Cada par es la misma nota con un solo cambio, para ver si el sistema distingue j
 
 ## Respuestas falsas
 
-No usan el modelo. Cada prueba es un trozo de nota, un criterio y una respuesta escrita por nosotros, buena o mala. Se espera «aceptar» o «rechazar», con su motivo.
+No usan el modelo. Cada prueba es un trozo de nota, un criterio y una respuesta escrita por nosotros, buena o mala. Se espera el valor del criterio, con su cita o su motivo.
 
-Son los 18 [ejemplos que fijan el comportamiento](../../docs/design/verification.md#ejemplos-que-fijan-el-comportamiento). Cada respuesta falsa dice qué daño causaría: descarte falso, candidato falso o solo más
+Son los 18 [ejemplos que fijan el comportamiento](../../docs/design/verification.md#ejemplos-que-fijan-el-comportamiento), con 19 respuestas, porque el 16 trae dos. Van en la tabla de una prueba y no en un archivo aparte, que pediría otro formato y otro lector. Cada respuesta falsa dice qué daño causaría: descarte falso, candidato falso o solo más
 «revisar».
 
 ## Reservados

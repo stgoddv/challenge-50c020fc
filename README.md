@@ -3,8 +3,9 @@
 Lee una nota clínica ficticia, evalúa los criterios del estudio EST-01 con la frase exacta que los respalda y avisa al médico cuando el paciente podría ser candidato. La decisión siempre
 es del médico.
 
-> En construcción: las notas se evalúan y se miden de principio a fin con una regla simple de palabras clave, que servirá de comparación. Faltan el asistente con un modelo de lenguaje, los avisos al médico y las
-> consultas. La medición con las respuestas oficiales se hace al final, con todo congelado, y todavía no hay resultados.
+> En construcción: las notas se evalúan y se miden de principio a fin con una regla simple de palabras clave, que servirá de comparación. También está programada la verificación de lo que responda un modelo de
+> lenguaje, pero el comando todavía no la usa: falta conectar el modelo. Faltan además los avisos al médico y las consultas. La medición con las respuestas oficiales se hace al final, con todo congelado, y todavía no
+> hay resultados.
 
 ## Documentación
 

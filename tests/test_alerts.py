@@ -187,10 +187,11 @@ PREGNANCY = "embarazo (no aplica: hombre)"
                 ),
                 answer(Criterion.INSULIN, Value.NOT_MET, "Medicamentos: metformina y losartán"),
             ),
-            f"Se cumple: {AGE}, «diabetes mellitus tipo 2», «desde junio de 2019», {HBA1C}. "
+            f"Se cumple: {AGE}, "
+            f"diagnóstico («diabetes mellitus tipo 2», «desde junio de 2019»), {HBA1C}. "
             f"Exclusiones que no se dan: {PREGNANCY}, {RENAL}, "
             f"uso de insulina («Medicamentos: metformina y losartán»), {OTHER_STUDY}.",
-            id="two quotes, and a list that does not say what it answers",
+            id="quotes that do not say by themselves what they answer",
         ),
     ],
 )

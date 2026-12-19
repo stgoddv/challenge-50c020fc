@@ -89,9 +89,19 @@ def _write_item(evaluation: CriterionEvaluation, quotes: str) -> str:
         return f"{name} (no aplica: {reason})"
     if not quotes:
         return name
-    # A list of medications supports the answer without naming insulin.
-    is_unnamed = evaluation.criterion is Criterion.INSULIN and "insulina" not in quotes.lower()
-    return f"{name} ({quotes})" if evaluation.unknown_reason or is_unnamed else quotes
+    if evaluation.unknown_reason or not _explains_itself(evaluation):
+        return f"{name} ({quotes})"
+    return quotes
+
+
+def _explains_itself(evaluation: CriterionEvaluation) -> bool:
+    """Tells whether the quote says by itself which criterion it answers."""
+    if len(evaluation.quotes) > 1:
+        # The second one is usually a date, which alone could belong to anything.
+        return False
+    # A list of medications answers about insulin without naming it.
+    is_insulin = evaluation.criterion is Criterion.INSULIN
+    return not is_insulin or "insulina" in evaluation.quotes[0].fragment.lower()
 
 
 def _name_inside_sentence(evaluation: CriterionEvaluation) -> str:

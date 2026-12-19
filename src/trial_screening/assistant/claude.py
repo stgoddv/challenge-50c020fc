@@ -80,8 +80,11 @@ def ask_claude(text: AuthorizedText) -> ModelAnswer:
             raise ModelError
         usage = reply["usage"]
         input_tokens = sum(usage[name] for name in INPUT_TOKENS)
-        return ModelAnswer(_read_content(reply), input_tokens, usage["output_tokens"])
-    except (KeyError, TypeError):
+        output_tokens = usage["output_tokens"]
+        if not isinstance(output_tokens, int):
+            raise ModelError
+        return ModelAnswer(_read_content(reply), input_tokens, output_tokens)
+    except (KeyError, TypeError, RecursionError):
         raise ModelError from None
 
 
@@ -137,6 +140,6 @@ def _run_claude(arguments: list[str], message: str = "") -> object:
             )
         # The exit code is not looked at: a failed answer also comes as a reply, with its tokens.
         return json.loads(finished.stdout)
-    except (OSError, subprocess.SubprocessError, ValueError):
+    except (OSError, subprocess.SubprocessError, ValueError, RecursionError):
         # The original error may repeat the reply or a path.
         raise ModelError from None

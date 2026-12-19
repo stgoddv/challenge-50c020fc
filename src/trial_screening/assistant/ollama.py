@@ -80,6 +80,6 @@ def _call(method: str, path: str, body: bytes | None = None) -> object:
             if response.status != HTTPStatus.OK:
                 raise ModelError
             return json.loads(response.read())
-    except (OSError, HTTPException, ValueError):
+    except (OSError, HTTPException, ValueError, RecursionError):
         # The original error may repeat the reply.
         raise ModelError from None

@@ -186,6 +186,14 @@ def answer_without_protocol(handler):
     handler.wfile.write(f"{PERSONAL_DATA}\r\n".encode())
 
 
+def answer_too_nested(handler):
+    body = b"[" * 200_000
+    handler.send_response(200)
+    handler.send_header("Content-Length", str(len(body)))
+    handler.end_headers()
+    handler.wfile.write(body)
+
+
 @pytest.mark.parametrize(
     "reply",
     [
@@ -200,6 +208,7 @@ def answer_without_protocol(handler):
         pytest.param(reply_with(ANSWER | {"message": {"content": None}}), id="no content"),
         pytest.param(reply_with(ANSWER | {"eval_count": PERSONAL_DATA}), id="tokens as text"),
         pytest.param(reply_with({"message": ANSWER["message"]}), id="without tokens"),
+        pytest.param(answer_too_nested, id="too nested"),
     ],
 )
 def test_d69_an_unusable_reply_is_an_error_that_does_not_repeat_it(replace_ollama, reply):

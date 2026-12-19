@@ -268,6 +268,8 @@ def test_d40_an_answer_with_another_form_is_invalid_and_keeps_its_tokens(program
         pytest.param({**REPLY, "modelUsage": {}}, id="no model named"),
         pytest.param({**REPLY, "usage": {}}, id="without tokens"),
         pytest.param({**REPLY, "usage": PERSONAL_DATA}, id="usage as text"),
+        pytest.param({**REPLY, "usage": {**USAGE, "output_tokens": "919"}}, id="tokens as text"),
+        pytest.param("[" * 200_000, id="too nested"),
         pytest.param({"result": PERSONAL_DATA}, id="no usage"),
         pytest.param([PERSONAL_DATA], id="a list"),
         pytest.param(PERSONAL_DATA, id="not a JSON"),

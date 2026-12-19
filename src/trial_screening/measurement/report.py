@@ -128,6 +128,7 @@ def write_report(
     repetitions: Mapping[int, Run] | None = None,
     *,
     file_note_count: int | None = None,
+    measuring_version: str | None = None,
 ) -> str:
     """Returns the report of a run, next to another one and with its repetitions if given.
 
@@ -139,6 +140,7 @@ def write_report(
     measurements = (main,) if other is None else (main, other)
     sections = (
         _write_introduction(group, measurements, file_note_count),
+        *_warn_of_other_version(main.run, measuring_version),
         _write_results(group, measurements),
         *([_write_repetitions(group, main, repetitions)] if repetitions else []),
         _write_conditions(group, measurements),
@@ -194,6 +196,15 @@ def _write_introduction(
             ),
         )
     )
+
+
+def _warn_of_other_version(run: Run, measuring_version: str | None) -> Iterator[str]:
+    """Says that the code changed after the run, if it did: the figures may come from the change."""
+    if measuring_version not in (None, run.version):
+        yield (
+            "**Se midió con otra versión del código:** "
+            f"{measuring_version[:VERSION_LENGTH]}, y no con la de la corrida."
+        )
 
 
 def _count_read_notes(run: Run) -> int:

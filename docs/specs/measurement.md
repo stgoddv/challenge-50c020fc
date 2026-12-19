@@ -132,7 +132,7 @@ En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya
   - informa el tiempo por nota, sin promedio: la primera respuesta, con el modelo recién cargado, tarda varias veces más y lo movería. Si el servicio es pagado, el costo por nota (RF11). El tiempo y los tokens suman todos los intentos;
   - cuenta, sin juzgarlos, los criterios que quedaron «no verificado». Sale de lo guardado, así que no ve un rechazo que no cambió el criterio: la fecha de una diabetes tipo 1, o un embarazo que no aplica;
   - lleva la fecha de la corrida, no la de hoy, para que medir dos veces dé el mismo texto. No reemplaza a uno anterior;
-  - dice qué corridas midió, con qué modelo y versión;
+  - dice qué corridas midió, con qué modelo y versión. Si el código que mide es de otra versión, lo advierte, porque las cifras podrían venir del cambio. No se detiene: impediría repetir la medición más adelante;
   - las notas propias se informan aparte, nunca sumadas a las oficiales. Sus mínimos no son los de un grupo de 30: solo se exige que nadie quede descartado por error;
   - no contiene el texto de las notas ni datos personales. Si una cita está alterada o trae un posible dato personal, dice la nota y el criterio, y no copia la cita.
 - **Cómo termina el comando:** con 0 si se midió, aunque falle una condición, porque es un resultado y no un error del programa; con 1 si algo impidió medir o guardar el reporte; con 2 si los argumentos no son válidos o

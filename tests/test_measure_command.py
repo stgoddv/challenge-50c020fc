@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from trial_screening.cli import main
+from trial_screening.screening import compute_version
 
 PROJECT = Path(__file__).parent.parent
 ADJUSTMENT_NOTES = "data/trap-cases/adjustment-notes.toml"
@@ -242,6 +243,16 @@ def test_two_runs_are_shown_side_by_side(run, database, unlabeled_run):
         "| **30 de 30** | **29 de 30** |"
     )
     assert "corrida 1: NOTA-001. Solo acierta la corrida 2: ninguna nota." in report
+
+
+def test_the_report_says_if_the_code_is_not_the_one_of_the_run(run, database, unlabeled_run):
+    warning = "**Se midió con otra versión del código:**"
+    assert warning not in run("measure", "--run", "1")[1]
+    execute(database, "UPDATE runs SET version = 'other' WHERE id = 1")
+    code, report, _ = run("measure", "--run", "1")
+    assert code == 0
+    version = compute_version(PROJECT / "src" / "trial_screening")[:12]
+    assert f"{warning} {version}, y no con la de la corrida.\n" in report
 
 
 def change_the_file(database):

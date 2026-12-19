@@ -49,6 +49,7 @@ from trial_screening.queries import (
 )
 from trial_screening.screening import (
     PrivacyCount,
+    compute_version,
     count_personal_data,
     record_answers,
     run_screening,
@@ -357,7 +358,11 @@ def _measure(options: argparse.Namespace) -> int:
         for run_id, run, recording in zip(chosen_ids, runs, recordings, strict=True)
     ]
     report = write_report(
-        group, *measurements, repetitions=repetitions, file_note_count=file_note_count
+        group,
+        *measurements,
+        repetitions=repetitions,
+        file_note_count=file_note_count,
+        measuring_version=compute_version(Path(__file__).parent),
     )
 
     if options.report is None:

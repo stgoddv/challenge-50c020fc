@@ -91,7 +91,7 @@ def test_ca3_visible_data_in_the_recording_is_found_and_not_shown(recording, pla
     row = find_row(recording, "| CA3.")
     assert row.endswith(
         f"| **Por mirar a mano, posible dato personal: NOTA-101 ({place})**; "
-        "falta que una persona busque nombres |"
+        "falta buscar nombres con una lista hecha aparte |"
     )
 
 
@@ -110,14 +110,14 @@ def test_ca3_a_doubt_does_not_hide_that_the_list_lacks_a_note():
 def test_ca3_stays_pending_without_the_list_of_a_person():
     assert find_row(record(), "| CA3.").endswith(
         "| Pendiente: no se ven correos, teléfonos ni RUT en las citas de 2 notas, en lo enviado "
-        "al modelo ni en sus respuestas, y falta que una persona busque nombres |"
+        "al modelo ni en sus respuestas, y falta buscar nombres con una lista hecha aparte |"
     )
 
 
 def test_ca3_holds_when_nothing_of_the_list_appears():
     row = find_row(record(), "| CA3.", {ONE: (NAME, "9 5550 4118"), OTHER: ("Ana Soto",)})
     assert "| Se cumple: no se ven correos" in row
-    assert row.endswith("Tampoco lo que listó una persona: 3 datos, de 2 notas |")
+    assert row.endswith("Tampoco lo de una lista hecha aparte: 3 datos, de 2 notas |")
 
 
 @pytest.mark.parametrize(
@@ -160,7 +160,7 @@ def test_ca3_what_was_sent_about_a_note_that_failed_is_searched_too():
 @pytest.mark.parametrize(
     ("personal_data", "missing"),
     [
-        (None, "; falta que una persona busque nombres"),
+        (None, "; falta buscar nombres con una lista hecha aparte"),
         ({ONE: (NAME,), OTHER: ("Ana Soto",)}, ""),
     ],
 )

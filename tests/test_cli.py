@@ -536,7 +536,7 @@ def test_the_measurement_reads_the_recording_and_the_list_of_a_person(
 
     measure = ["measure", "--run", "1", "--personal-data", "list.txt"]
     assert main(measure) == 0
-    assert "Tampoco lo que listó una persona: 1 dato, de 1 nota |" in capsys.readouterr().out
+    assert "Tampoco lo de una lista hecha aparte: 1 dato, de 1 nota |" in capsys.readouterr().out
 
     assert main([*measure, "--repeat", "1"]) == 1
     assert capsys.readouterr().err == "Error: runs_not_comparable\n"

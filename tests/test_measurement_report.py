@@ -441,7 +441,7 @@ def test_ca3_a_quote_with_personal_data_is_not_copied():
     report = report_on_hba1c(evaluation, text)
     assert find_rows(report, "| CA2.")[0].endswith("| Se cumple, en 7 citas |")
     state = "| **Por mirar a mano, posible dato personal: NOTA-101 (HbA1c)**; "
-    state += "falta que una persona busque nombres |"
+    state += "falta buscar nombres con una lista hecha aparte |"
     assert find_rows(report, "| CA3.")[0].endswith(state)
     assert "| no cumple | cita no mostrada: posible dato personal |" in report
     assert "4321" not in report

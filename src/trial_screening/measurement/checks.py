@@ -18,7 +18,7 @@ WORD = re.compile(r"[^\W_]+")
 MINIMUM_PART_LENGTH = 3
 SURNAME_PARTICLES = {"del", "las", "los"}
 
-# What a person listed, by note id.
+# What was listed apart from our rules, by note id.
 type PersonalData = Mapping[str, tuple[str, ...]]
 
 
@@ -65,7 +65,7 @@ def find_listed_data(
     personal_data: PersonalData,
     alerts: Iterable[Alert] = (),
 ) -> tuple[Finding, ...]:
-    """Returns the texts of a run with data that a person listed for their note."""
+    """Returns the texts of a run with data that was listed for their note."""
     return _find_texts(
         run,
         recording,

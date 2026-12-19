@@ -21,7 +21,7 @@ CANDIDATE_ID, OTHER_CANDIDATE_ID = "NOTA-001", "NOTA-002"
 
 EMAIL, PHONE, RUT = "ana.soto@example.com", "+56 9 8765 4321", "14.222.333-1"
 LOOK_AT_IT = "**Por mirar a mano, posible dato personal:"
-NO_LIST = "falta que una persona busque nombres"
+NO_LIST = "falta buscar nombres con una lista hecha aparte"
 OWN_NOTE = f"""
 [[note]]
 nota_id = "CASO-001"

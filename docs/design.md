@@ -115,7 +115,7 @@ Una base SQLite con 7 tablas: corridas, evaluaciones, criterios, citas, notas no
 | Las citas guardadas y los avisos | No se acepta una cita con una marca, y la misma revisión las comprueba antes de guardar |
 | La base de datos | No guarda la nota. Guarda frases citadas, ya revisadas |
 | Los mensajes de error | Usan un código fijo y nunca repiten lo recibido ([D69](specs/minor-decisions.md#d69)) |
-| La grabación, con lo enviado al modelo y sus respuestas | No entra a git hasta buscar en ella, con reglas y con la lista que hace una persona ([D26](specs/minor-decisions.md#d26)) |
+| La grabación, con lo enviado al modelo y sus respuestas | No entra a git hasta buscar en ella, con reglas y con una lista hecha aparte ([D26](specs/minor-decisions.md#d26)) |
 | El texto libre de un médico | No se pide ([D79](specs/minor-decisions.md#d79)) |
 
 **Lo que queda fuera:** un nombre puede no detectarse si es poco común o también es una palabra («Rosa»), cuando va suelto y sin etiqueta, o en minúsculas («sra. rosa rojas»); las direcciones y otros datos que los requisitos no nombran no se ocultan; y no hay control de

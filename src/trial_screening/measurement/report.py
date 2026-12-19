@@ -576,9 +576,9 @@ def _describe_check(check: Check, measurement: Measurement) -> str:
 
 
 def _describe_missing_search(measurement: Measurement) -> str:
-    """Says what a person still has to list, or nothing if the list is there and has every note."""
+    """Says what still has to be listed, or nothing if the list is there and has every note."""
     if measurement.personal_data is None:
-        return "falta que una persona busque nombres"
+        return "falta buscar nombres con una lista hecha aparte"
     if measurement.unlisted:
         return f"se ocultó algo en {', '.join(measurement.unlisted)}, y no está en la lista"
     return ""
@@ -601,7 +601,7 @@ def _describe_no_personal_data(note_count: int, measurement: Measurement) -> str
     notes = _count(len(listed), "nota", "notas")
     return (
         f"Se cumple: no se ven correos, teléfonos ni RUT {seen}. "
-        f"Tampoco lo que listó una persona: {data}, de {notes}"
+        f"Tampoco lo de una lista hecha aparte: {data}, de {notes}"
     )
 
 

@@ -112,7 +112,7 @@ class Measurement:
     # What was sent and answered about each note. The keyword rule sends nothing.
     exchanges: tuple[Exchange, ...] = ()
     personal_data: PersonalData | None = None
-    # The notes where something was hidden, and the person listed nothing.
+    # The notes where something was hidden, and nothing was listed.
     unlisted: tuple[str, ...] = ()
     has_alerts: bool = False
 
@@ -395,7 +395,7 @@ def _check_no_personal_data(
     personal_data: PersonalData | None,
     alerts: Sequence[Alert],
 ) -> Check:
-    """No text that the run left shows what a pattern sees, or what a person listed."""
+    """No text that the run left shows what a pattern sees, or what was listed."""
     listed = personal_data or {}
     failures = find_withdrawn(recording) + find_listed_data(run, recording, listed, alerts)
     doubts = find_visible_data(run, recording, alerts) + find_listed_parts(

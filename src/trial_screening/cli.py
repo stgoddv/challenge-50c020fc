@@ -274,7 +274,7 @@ def _define_measure(measure: argparse.ArgumentParser) -> None:
         "--personal-data",
         type=Path,
         metavar="ARCHIVO",
-        help="los datos personales que listó una persona, uno por línea: NOTA-###,dato",
+        help="los datos personales de las notas, listados aparte, uno por línea: NOTA-###,dato",
     )
     measure.add_argument(
         "--report",

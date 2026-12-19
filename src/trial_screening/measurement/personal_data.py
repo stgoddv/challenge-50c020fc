@@ -1,4 +1,4 @@
-"""Reads the personal data that a person listed by hand, to search for what our rules miss."""
+"""Reads the personal data that was listed apart, to search for what our rules miss."""
 
 from collections.abc import Mapping
 from pathlib import Path

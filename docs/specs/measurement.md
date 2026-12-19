@@ -91,7 +91,7 @@ En todas las notas de la corrida, contra el archivo del que salieron ([D91](mino
 
 - una condición sin ninguna nota donde comprobarla dice «sin casos»;
 - si un candidato no se procesó, CA1 no dice «se cumple»: «Incompleta: sin falla en 9 de 10; 1 sin comprobar». En CA4 y CA5, una nota no procesada es una falla;
-- CA3 nunca dice «se cumple» solo con reglas, porque no ven nombres: queda «pendiente» hasta que se indica la lista de una persona;
+- CA3 nunca dice «se cumple» solo con reglas, porque no ven nombres: queda «pendiente» hasta que se indica una lista hecha aparte;
 - CA3 «no se cumple» si aparece un dato de la lista tal como se escribió, o si una nota se retiró de la grabación, porque solo se retira por eso ([D26](minor-decisions.md#d26)). Si aparece solo una parte de un dato, o lo ve una regla, dice «Por mirar a mano»: las reglas no distinguen un teléfono de una fecha con números, y un apellido también puede ser una palabra común. En los dos casos dice además si falta la lista, o una nota en ella: si no, descartar la duda parecería cumplir la condición.
 
 En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya lo descartara.
@@ -102,14 +102,14 @@ En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya
   «cel» o «celular». Son patrones propios, y ven los correos, teléfonos y RUT que el ocultamiento cubre y los números largos que la revisión previa bloquea. No ven nombres, ni un número de 6 dígitos tras una etiqueta mal escrita («Télefono 212345»). Pueden dar una falsa alarma, que se mira a
   mano. Lo enviado está en la grabación que cada corrida dejó anotada, para no medir con la de otra ([D25](minor-decisions.md#d25)).
   **Una grabación usada en una corrida no se edita ni se reemplaza:** la medición lee la que haya hoy con ese nombre, y no nota el cambio ([T20](known-limits.md#t20));
-- **una persona** lista los datos personales de las 10 notas, después de las corridas y antes del reporte, y se buscan uno por uno en los mismos lugares. No depende de nuestras
+- **un modelo local** lista los datos personales de las notas ([D149](minor-decisions.md#d149)), después de las corridas y antes del reporte, y se buscan uno por uno en los mismos lugares. No depende de nuestras
   reglas. La lista va en `output/`, que git ignora, y se indica al medir con `--personal-data`. En otra carpeta, git no la ignora;
 - cada línea de la lista es un código de nota, una coma y un dato, copiado tal como está en la nota: `CASO-001,Rosa Soto`. Sin el trato («Sra.»), que está en muchas notas. Se busca solo en lo que salió de esa nota, entero y
   también cada una de sus palabras de 3 letras o más, porque un apellido suelto también identifica. Uno más corto va en su propia línea. Si un dato no está en su nota, completo, la medición se detiene: mal escrito no aparecería en ningún lado, y CA3 se daría por cumplida. El reporte dice cuántos datos se buscaron, y nunca cuáles;
 - si lo enviado no es igual al original, en esa nota se ocultó algo, y tiene que estar en la lista. Si falta, CA3 queda «incompleta» y dice qué nota es. No ve un dato que falte en una nota que sí está: para eso se muestra la cifra. La
   regla simple no envía nada: su columna usa lo que se supo por el asistente, y medida sola no se puede saber;
 - si la lista falta, CA3 figura como «pendiente». Quien repita la medición con las grabaciones también verá «pendiente», porque la lista no se publica;
-- no la hace un agente ni un modelo como juez: serían un modelo externo leyendo los datos, que es lo que R6 prohíbe.
+- no la hace un modelo externo: leería los datos, que es lo que R6 prohíbe. El local los lee en el mismo equipo.
 
 **Qué no mide:** si una cita respalda su criterio. Eso se revisa a mano, como dice el plan. Tampoco si el modelo leyó mal un dato y el criterio dio igual.
 
@@ -191,7 +191,7 @@ R8 pide comparar con «una regla simple de palabras clave». Es **una opción de
 2. Se corren los casos reservados. Si uno falla, se informa; no se corrige antes de la oficial ([D93](minor-decisions.md#d93)).
 3. Se ocultan y revisan las 60 notas, sin enviar nada al modelo, y se miran solo conteos.
 4. Una corrida del asistente con el modelo local sobre las 60 notas, que es la oficial, y una de la regla simple. Los avisos se crean solos al evaluar con un modelo; si no se pudieron guardar, se crean con `generate-alerts` antes de medir. Después, dos más con el local, solo para ver si cambia el resultado.
-5. Una persona lista los datos personales de las 10 notas, y se buscan en lo que se envió al modelo local.
+5. El modelo local lista los datos personales de las notas ([D149](minor-decisions.md#d149)), y se buscan en lo que se envió al modelo local.
 6. Solo si esa búsqueda sale limpia, una corrida con Claude Haiku, que se informa al lado ([por qué](evaluation-plan.md#7-cómo-se-mide)). Los dos modelos reciben el mismo texto: si algo quedó a la vista, se sabe antes de que salga del equipo.
 7. Se mide. Si la búsqueda en las grabaciones sale limpia, se publican junto con el reporte ([D26](minor-decisions.md#d26)).
 8. Se publica, salga como salga ([D101](minor-decisions.md#d101)).

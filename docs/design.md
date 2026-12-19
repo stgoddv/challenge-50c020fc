@@ -56,7 +56,7 @@ Celeste, personas. Azul, lo que construimos. Gris, lo que está fuera. Las flech
 | Consultar | Muestra los avisos, el detalle de un paciente y los datos que faltan | Médico y equipo científico | [queries.md](specs/queries.md) |
 | Medir | Compara corridas guardadas con las respuestas esperadas y con una regla simple | Equipo científico | [measurement.md](specs/measurement.md) |
 
-Están separados a propósito. Si un aviso falla, la evaluación no se pierde; y se puede repetir una medición sin volver a llamar al modelo.
+Están separados a propósito. Si un aviso falla, la evaluación no se pierde; y se puede repetir una medición sin volver a llamar al modelo. Los dos primeros se usan juntos: al evaluar con el asistente, el comando guarda la corrida y después crea sus avisos ([D146](specs/minor-decisions.md#d146)).
 
 ## El recorrido de una nota
 
@@ -130,10 +130,10 @@ acceso, así que quién pregunta se declara y se da por cierto.
 | Posible dato personal antes de enviar o al guardar | La nota no sigue. La mira alguien técnico |
 | El modelo no responde, o responde con un formato inválido | Hasta dos reintentos ([D40](specs/minor-decisions.md#d40)). Si persiste, «no procesada» |
 | El modelo entrega un dato que la nota no respalda | El criterio queda sin información, y el paciente, en «revisar», salvo que otro criterio lo descarte |
-| Un aviso no se puede generar o guardar | No queda ninguno nuevo de esa corrida, y se generan otra vez ([D130](specs/minor-decisions.md#d130)) |
+| Un aviso no se puede generar o guardar | No queda ninguno nuevo ([D130](specs/minor-decisions.md#d130)). La corrida sí queda: el comando termina con 1, y los avisos se crean después con `generate-alerts` |
 | El modelo no está instalado o no corre, o Claude no tiene la sesión de una suscripción | El comando se detiene antes de preguntar, y dice qué falta |
 | No hay una grabación publicada, o no trae una nota pedida | El comando se detiene, y dice cómo preguntarle a un modelo ([D141](specs/minor-decisions.md#d141)) |
-| La corrida se corta, o la base falla | No queda nada de ella, y se corre otra vez ([D122](specs/minor-decisions.md#d122)). Si el modelo ya había respondido todo, se repite desde la grabación ([D125](specs/minor-decisions.md#d125)) |
+| La corrida se corta, o la base falla, antes de guardarla | No queda nada de ella, y se corre otra vez ([D122](specs/minor-decisions.md#d122)). Si el modelo ya había respondido todo, se repite desde la grabación ([D125](specs/minor-decisions.md#d125)) |
 
 ## Límites conocidos
 

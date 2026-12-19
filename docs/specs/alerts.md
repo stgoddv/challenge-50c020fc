@@ -31,12 +31,12 @@ Toma un resultado ya guardado, arma un aviso corto y lo guarda. Después registr
 
 ## Cuándo se ejecuta
 
-Los requisitos no lo definen. Se parte siempre de un **resultado ya guardado** y se generan solo los avisos que faltan. Así, cambiar quién lo llama no cambia lo
-que hace ([D70](minor-decisions.md#d70)).
+Los requisitos no lo definen. Los avisos se crean al terminar `evaluate` con el asistente, apenas la corrida queda guardada ([D146](minor-decisions.md#d146)). Se parte siempre de un **resultado ya guardado** y se
+generan solo los que faltan: si algo falla, la corrida no se pierde y se crean después con `generate-alerts`.
 
 | Comando | Qué hace |
 |---|---|
-| `generate-alerts --run 7` | Genera y guarda los avisos que faltan de una corrida, y dice cuántos. Se corre aparte, después de evaluar |
+| `generate-alerts --run 7` | Genera y guarda los avisos que faltan de una corrida, y dice cuántos. Hace falta solo si no se pudieron crear al evaluar, o si la corrida es de antes de que se crearan solos |
 | `respond-alert --run 7 --patient PAC-012 --response seen` | Registra la respuesta: `seen` (lo vio), `accepted` (aceptó evaluar) o `dismissed` (descartó) |
 
 | # | Paso | Cuándo | Entra | Sale |
@@ -60,7 +60,7 @@ que hace ([D70](minor-decisions.md#d70)).
 
 - **Criterios de aceptación:**
   - selecciona todos los posibles candidatos y los «revisar», y ningún otro (R7, S3);
-  - correr el comando dos veces sobre la misma corrida no repite avisos;
+  - correr `generate-alerts` sobre una corrida que ya tiene sus avisos no los repite;
   - solo trabaja sobre una corrida del asistente, nunca de la regla simple, y la corrida se indica siempre ([D82](minor-decisions.md#d82)).
 - **Si falla:** no se genera ninguno y se informa el error: `not_an_assistant_run` si la corrida es de la regla simple. Los resultados no se pierden y se puede volver a correr.
 - **Qué no hace:** no cambia el resultado ni ordena a los pacientes por prioridad.

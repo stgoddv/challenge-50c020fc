@@ -58,23 +58,20 @@ def main() -> None:
     print(INTRODUCTION)
     show_step(
         "1. Evalúa 30 notas: oculta los datos personales, toma los datos que leyó el modelo,\n"
-        "   comprueba cada uno contra la nota y clasifica al paciente.",
+        "   comprueba cada uno contra la nota, clasifica al paciente y guarda un aviso por cada\n"
+        "   posible candidato y por cada paciente por revisar.",
         *("evaluate", "--notes", "unlabeled"),
     )
     show_step(
-        "2. Crea un aviso por cada posible candidato y por cada paciente por revisar.",
-        *("generate-alerts", "--run", RUN),
-    )
-    show_step(
-        "3. Muestra los avisos de un médico, que es quien decide.",
+        "2. Muestra los avisos de un médico, que es quien decide.",
         *("list-alerts", "--run", RUN, "--doctor", DOCTOR),
     )
     show_step(
-        "4. Muestra en qué se basa un resultado: los 7 criterios, con la frase de la nota.",
+        "3. Muestra en qué se basa un resultado: los 7 criterios, con la frase de la nota.",
         *("show-patient", "--run", RUN, "--patient", PATIENT),
     )
     show_step(
-        "5. Compara los resultados con las respuestas esperadas. Son nuestras, y con estas notas\n"
+        "4. Compara los resultados con las respuestas esperadas. Son nuestras, y con estas notas\n"
         "   se construyó el sistema: sirve para encontrar errores, no para decir cuánto acierta.",
         *("measure", "--run", RUN, "--report", REPORT.as_posix()),
     )

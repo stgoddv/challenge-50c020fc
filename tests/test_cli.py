@@ -249,6 +249,7 @@ def test_the_assistant_asks_records_and_evaluates(project, capsys, replace_model
         "Corrida 1, asistente: 1 nota evaluada y 2 no procesadas.\n"
         "  fila 4: malformed_row\n"
         "  fila 2, NOTA-102: possible_personal_data\n"
+        "Avisos guardados: 0.\n"
     )
     assert f"data/recorded/{recording.name}" in dump(project)
 
@@ -262,6 +263,7 @@ def test_asking_claude_says_that_the_text_goes_out(project, capsys, replace_mode
         "sale de este equipo hacia un servicio externo. Tarda entre 4 y 10 segundos por nota.\n"
         f"Grabación: data/recorded/{recording.name}\n"
         "Corrida 1, asistente: 1 nota evaluada y 0 no procesadas.\n"
+        "Avisos guardados: 1.\n"
     )
 
 
@@ -288,7 +290,9 @@ def test_a_recorded_run_is_repeated_without_the_model(
     capsys.readouterr()
     forbid_models(monkeypatch)
     assert main([*REPEAT_OWN, "--recording", str(recording)]) == 0
-    assert capsys.readouterr().out == "Corrida 2, asistente: 1 nota evaluada y 0 no procesadas.\n"
+    assert capsys.readouterr().out == (
+        "Corrida 2, asistente: 1 nota evaluada y 0 no procesadas.\nAvisos guardados: 1.\n"
+    )
     assert find_recordings(project) == [recording]
 
 
@@ -310,7 +314,9 @@ def test_without_choosing_a_model_the_published_recording_is_used(
     capsys.readouterr()
     forbid_models(monkeypatch)
     assert main([*REPEAT_OWN, *arguments]) == 0
-    assert capsys.readouterr().out == "Corrida 2, asistente: 1 nota evaluada y 0 no procesadas.\n"
+    assert capsys.readouterr().out == (
+        "Corrida 2, asistente: 1 nota evaluada y 0 no procesadas.\nAvisos guardados: 1.\n"
+    )
     assert "data/recorded/ollama.json" in dump(project)
 
 
@@ -358,6 +364,7 @@ def test_an_answer_that_cannot_be_written_fails_only_in_its_note(project, capsys
     assert capsys.readouterr().out.endswith(
         "Corrida 1, asistente: 1 nota evaluada y 1 no procesada.\n"
         "  fila 1, CASO-001: invalid_model_answer\n"
+        "Avisos guardados: 1.\n"
     )
 
 

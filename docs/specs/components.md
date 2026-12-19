@@ -7,7 +7,7 @@ Las partes del código, qué hace cada una y quién puede usar a quién. Los dia
 
 | Grupo | Componente | En el código | Qué hace |
 |---|---|---|---|
-| Entrada | Comandos | `cli` | Recibe la orden, llama a un flujo y muestra lo que devuelve. Al evaluar y al medir, lee las notas y se las pasa; al medir, también las corridas y su grabación. No contiene reglas |
+| Entrada | Comandos | `cli` | Recibe la orden, llama a un flujo y muestra lo que devuelve. Al evaluar con el asistente llama a dos, uno tras otro: Evaluación y Avisos. Al evaluar y al medir, lee las notas y se las pasa; al medir, también las corridas y su grabación. No contiene reglas |
 | Flujos | Evaluación | `screening` | Ejecuta en orden los pasos de [evaluar una nota](evaluate-notes.md) y guarda la corrida |
 | | Avisos | `alerts` | [Redacta avisos](alerts.md) y registra la respuesta del médico |
 | | Consultas | `queries` | [Muestra lo guardado](queries.md) |
@@ -101,6 +101,8 @@ flowchart TB
     class CLI,EVAL,READ,PRIV,ASSIST,RULE,ELIG,STORE,DB own
     class NOTES,MODEL external
 ```
+
+Con el asistente, cuando la corrida ya está guardada, Comandos llama también a Avisos, que está en el [diagrama siguiente](#avisar-y-consultar) ([D146](minor-decisions.md#d146)).
 
 Línea punteada: reemplaza al Asistente en la corrida de comparación. Azul, lo que construimos. Gris, lo que está fuera. Las flechas van de quien usa a lo que usa.
 

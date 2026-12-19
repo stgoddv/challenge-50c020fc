@@ -69,10 +69,9 @@ resultados ([detalle](docs/specs/build-plan.md#ajustar-el-modelo)).
 
 ## Cómo avisar al médico y consultar
 
-De una corrida del asistente, aquí la 2, se generan los avisos, uno por cada posible candidato y por cada paciente por revisar. No se envían: quedan guardados, y cada médico lee los suyos.
+Al evaluar con el asistente se crean los avisos, uno por cada posible candidato y por cada paciente por revisar. No se envían: quedan guardados, y cada médico lee los suyos. Aquí, los de la corrida 2:
 
 ```bash
-uv run trial-screening generate-alerts --run 2
 uv run trial-screening list-alerts --run 2 --doctor MED-06
 ```
 
@@ -85,6 +84,7 @@ embarazo negativo», «VFG estimada 82 mL/min», «No participa en otros estudio
 - `respond-alert --run 2 --patient PAC-340 --response accepted` registra qué hizo el médico: `seen` (lo vio), `accepted` (aceptó evaluar) o `dismissed` (descartó).
 - `show-patient --run 2 --patient PAC-340` muestra los 7 criterios, cada uno con su frase de la nota.
 - `list-missing --run 2` muestra qué datos faltan, de quién y a qué médico pedirlos.
+- `generate-alerts --run 2` crea los avisos que falten, si no se pudieron guardar al evaluar.
 
 ## Cómo medir una corrida
 
@@ -92,7 +92,7 @@ embarazo negativo», «VFG estimada 82 mL/min», «No participa en otros estudio
 uv run trial-screening measure --run 1
 ```
 
-Compara la corrida con las respuestas esperadas y muestra un reporte en Markdown: cuántos resultados son correctos, qué condiciones se cumplen y cada error, del más grave al menos grave. Si es del asistente, conviene generar antes sus avisos, porque también los comprueba. Además se puede:
+Compara la corrida con las respuestas esperadas y muestra un reporte en Markdown: cuántos resultados son correctos, qué condiciones se cumplen y cada error, del más grave al menos grave. Si es del asistente, comprueba también sus avisos. Además se puede:
 
 - ver qué corridas hay, con `measure` sin indicar ninguna;
 - mostrar al lado una corrida de la regla simple, con `--compare-with 2`;

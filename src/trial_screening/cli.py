@@ -1,8 +1,9 @@
-"""The command line: receives an order, calls a flow and shows what it returns. It has no rules."""
+"""The command line: receives an order, calls the flows and shows what they return. No rules."""
 
 import argparse
 import sys
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import suppress
 from enum import StrEnum
 from functools import partial
 from pathlib import Path
@@ -147,7 +148,10 @@ def _build_parser() -> ArgumentParser:
     parser = ArgumentParser(prog="trial-screening")
     commands = parser.add_subparsers(required=True)
     _define_evaluate(
-        commands.add_parser("evaluate", help="evalúa un grupo de notas y guarda la corrida")
+        commands.add_parser(
+            "evaluate",
+            help="evalúa un grupo de notas, y guarda la corrida y, si es del asistente, sus avisos",
+        )
     )
     _define_measure(
         commands.add_parser("measure", help="compara una corrida con las respuestas esperadas")
@@ -302,12 +306,28 @@ def _evaluate(options: argparse.Namespace) -> int:
         recording = None
         if evaluator is Evaluator.ASSISTANT:
             recording = _find_recording(batch, model, options.recording)
-        _show_run(*run_screening(batch, source, evaluator, DATABASE, recording))
+        run_id, run = run_screening(batch, source, evaluator, DATABASE, recording)
     except ModelError as error:
         advice = CLAUDE_ADVICE if model is ModelSource.CLAUDE else OLLAMA_ADVICE
         return _report_failure(str(error), advice=advice)
     except RecordingError as error:
         return _report_failure(str(error), advice=RECORDING_ADVICE.get(error.problem))
+    # Shown before the alerts: if they fail, the number of the run is needed to create them.
+    _show_run(run_id, run)
+    return _alert_doctors(run_id, run) if evaluator is Evaluator.ASSISTANT else 0
+
+
+def _alert_doctors(run_id: int, run: Run) -> int:
+    """Saves the alerts of a run just evaluated. If it cannot, says how to create them later."""
+    try:
+        new, _ = generate_alerts(DATABASE, run_id, run)
+    except StorageError as error:
+        advice = (
+            f"La corrida {run_id} quedó guardada, pero sin avisos. "
+            f"Se crean con: generate-alerts --run {run_id}"
+        )
+        return _report_failure(str(error), advice=advice)
+    print(f"Avisos guardados: {new}.")
     return 0
 
 
@@ -498,6 +518,9 @@ def _report_run_problem(code: str, saved_runs: Sequence[SavedRun], exit_code: in
 
 def _report_failure(code: str, exit_code: int = FAILED, advice: str | None = None) -> int:
     """Shows the code of a failure, and what to do about it. Returns the exit code."""
+    # In a single file, the errors would otherwise go before what was already shown.
+    with suppress(OSError):
+        sys.stdout.flush()
     print(f"Error: {code}", file=sys.stderr)
     if advice:
         print(advice, file=sys.stderr)

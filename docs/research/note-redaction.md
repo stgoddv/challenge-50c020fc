@@ -32,26 +32,16 @@ la última fila.
 
 ### Las capas se complementan
 
-Medición propia con un boceto de reglas sobre 250 casos de [MEDDOCAN](https://zenodo.org/records/4279323) (1.003 nombres) y una lista de 238 nombres y
-apellidos de Chile:
+Cada capa ve algo que las otras no, y por eso se unen sus hallazgos. Es criterio nuestro:
 
-| Capas | Palabras de nombres ocultas | Nombres completos ocultos |
+| Capa | Qué ve | Qué se le escapa |
 |---|---|---|
-| Solo contexto (etiquetas como «Sra.») | 55,3 % | 55,5 % |
-| Solo lista | 75,7 % | 66,8 % |
-| Solo parejas de palabras con mayúscula | 89,4 % | 75,7 % |
-| Todas menos parejas | 88,1 % | 86,1 % |
-| Todas menos contexto | 93,7 % | 85,6 % |
-| Todas menos lista | 99,2 % | 98,8 % |
-| Todas menos repetición | 98,8 % | 98,6 % |
-| **Todas** | **99,4 %** | **99,1 %** |
-| Todas, con los nombres en minúsculas | 6,7 % | 1,0 % |
+| Contexto (etiquetas como «Sra.») | Cualquier nombre que siga a la etiqueta, aunque sea poco común | Un nombre sin etiqueta |
+| Parejas de palabras con mayúscula | Nombre y apellido juntos, sin etiqueta | Un nombre suelto, o en minúsculas |
+| Lista de nombres | Un nombre suelto, sin etiqueta | Un nombre que no está en la lista |
+| Repetición | Otra mención de un nombre ya hallado | Un nombre que nadie halló antes |
 
-Las parejas son la capa que más aporta sola. Contexto y parejas se complementan: sin una u otra quedan ocultos cerca de 86 % de los nombres completos. La
-lista suma poco, pero es la única que ve un nombre suelto sin etiqueta. El hueco principal son los nombres en minúsculas.
-
-El costo de las parejas: unas 56 parejas clínicas ocultadas de más en los 250 casos, sin contar dos rótulos fijos del corpus. Entre ellas, «Etopósido y
-Cisplatino» y «Diabetes Mellitus». Por eso hace falta un vocabulario clínico permitido.
+Las parejas también toman términos clínicos con mayúscula, como «Diabetes Mellitus». Por eso hace falta un vocabulario clínico permitido. El hueco principal son los nombres poco comunes en minúsculas.
 
 ### Validar el dígito del RUT produce filtraciones
 
@@ -61,23 +51,14 @@ Purview [exige un dígito válido](https://learn.microsoft.com/en-us/purview/sit
 de RUT y por defecto [busca teléfonos de ocho países](https://github.com/data-privacy-stack/presidio/blob/main/presidio-analyzer/presidio_analyzer/predefined_recognizers/generic/phone_recognizer.py),
 sin Chile, y solo acepta números válidos.
 
-### La coincidencia aproximada trae mucho ruido
+### La coincidencia aproximada puede tapar palabras clínicas
 
-No encontramos un estudio publicado que lo midiera. Medición propia en los mismos 250 casos (87.582 palabras, sin los datos personales):
-
-| Forma de comparar con la lista | Falsos por mil palabras | Falsos por caso | Ejemplos |
-|---|---|---|---|
-| Exacta, solo con mayúscula inicial | 0,1 | 0,04 | ANA (anticuerpos antinucleares), Medina |
-| Exacta, sin mirar mayúsculas | 0,8 | 0,3 | luz, máximo, paredes, campos, dolores |
-| Una letra de diferencia, 6 letras o más | 1,7 | 0,6 | varias, sector, cadenas, gramos |
-| Una letra de diferencia, 5 letras o más | 3,7 | 1,3 | media, viral, mareo, corte |
-| Una letra de diferencia, 4 letras o más | 15,2 | 5,3 | para, días, vena, cara, hora |
+Aceptar una letra de diferencia con un nombre de la lista tomaría por nombres palabras comunes, como «vena», «cara» o «días». No encontramos un estudio publicado que midiera cuántas.
 
 ### Una segunda revisión solo sirve si usa otra señal
 
 Repetir los mismos detectores descubre errores de programación, no lo que esos detectores desconocen
-([Morpheus, 2026](https://arxiv.org/pdf/2610.25155)). Una revisión por «@», números largos y etiquetas de contacto habría detenido por error 14 de los 250
-casos (5,6 %, medición propia). Su límite: «Se conversa con Bernarda Cifuentes» la pasó. Ese nombre lo encontró la capa de parejas.
+([Morpheus, 2026](https://arxiv.org/pdf/2610.25155)). Una revisión por «@», números largos y etiquetas de contacto tampoco ve un nombre sin etiqueta, como en «Se conversa con Bernarda Cifuentes».
 
 ### Cero filtraciones en pocas notas prueba poco
 
@@ -120,7 +101,7 @@ lo que rompe la cita literal ([ClinicalNLP 2024](https://aclanthology.org/2024.c
 - **Minúsculas desde el inicio.** La investigación las dejaba para una etapa posterior. Se adelantaron porque cada médico y cada sistema escribe distinto.
 - **Bloque «Datos de contacto:» completo.** La investigación proponía tomar el nombre hasta la primera coma. Se oculta todo lo que sigue, para no depender de
   reconocer cada dato.
-- **La lista de nombres se queda,** aunque aporte poco en la medición: es barata y cubre el nombre suelto. Una capa se quita si oculta información clínica. Los nombres
+- **La lista de nombres se queda:** es barata y cubre el nombre suelto. Una capa se quita si oculta información clínica. Los nombres
   de pila vienen de una fuente abierta. Los apellidos, 100, los escribimos nosotros, porque no encontramos una lista con licencia abierta; el ranking de inscripciones de 2017 muestra que son comunes ([D47](../specs/minor-decisions.md#d47)).
 - **Sin coincidencia aproximada** por ahora. Si los errores de tipeo causan filtraciones, se usaría solo junto a una etiqueta o contra un nombre ya hallado,
   con 6 letras o más.
@@ -132,11 +113,8 @@ Las elecciones menores están en [decisiones menores](../specs/minor-decisions.m
 
 - **Bien respaldado:** la caída de los modelos al cambiar de texto, en tres estudios en español (Chile, Barcelona y Valencia). El comportamiento de
   Presidio, leído en su código.
-- **Medido en otro contexto:** las mediciones propias usan casos de España, con otro formato y muchos nombres con etiqueta. El 99,4 % no es una cifra esperable en
-  nuestras notas. A favor del resultado, el vocabulario permitido se ajustó mirando falsos positivos de esos mismos casos; en contra, la lista es de
-  nombres chilenos.
 - **Medido por sus autores:** los resultados de DeidSharp y Philter. DeidSharp y Morpheus no tienen revisión por pares.
-- **Juicio de ingeniería:** que las reglas bastan aquí, que la marca es mejor que el nombre ficticio y las metas de la prueba.
+- **Juicio de ingeniería:** que las reglas bastan aquí, qué aporta cada capa, que la marca es mejor que el nombre ficticio y las metas de la prueba.
 - **Sin comprobar:** el rendimiento de los modelos abiertos en el equipo disponible (GPU de 6 GB), porque no se ejecutó ninguno para esta tarea; si el
   contenedor de Azure cubre español; y la vigencia de Comprehend, porque dos páginas de AWS se contradicen.
 - **Desidentificar no es anonimizar.** Se conservan edad, mes y año del diagnóstico, exámenes y medicamentos. No cumple
@@ -222,10 +200,6 @@ que falla detiene la nota.
 
 **Lista que se usa:** los nombres de pila salen del conjunto [guaguas](https://github.com/rivaquiroga/guaguas), con las inscripciones del Registro Civil de 1920 a 2021 y licencia CC0. Los 300 más
 frecuentes entre 1936 y 2008 suman 78,6 % de las inscripciones de esos años, antes de quitar los que se confunden con una palabra, una sigla o una enfermedad.
-
-Para la medición de arriba se usaron otras fuentes, que no declaran una licencia abierta: [apellidos más inscritos](https://www.t13.cl/noticia/nacional/gonzalez-munoz-rojas-100-apellidos-mas-inscritos-ultima-decada-chile-8-4-2024)
-y [nombres más inscritos en 2024](https://www.elmostrador.cl/datos-utiles/2024/12/12/100-nombres-mas-inscritos-en-chile-durante-el-2024-segun-el-registro-civil/).
-La segunda solo refleja inscripciones de 2024: la medición sumó unos 40 nombres de adultos. No se confirmó si el Registro Civil ofrece listas completas ni con qué licencia.
 
 ## Fuentes
 

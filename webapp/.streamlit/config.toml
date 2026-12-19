@@ -8,6 +8,10 @@ enableStaticServing = true
 # The first time, Streamlit would wait in the terminal for an email address.
 showEmailPrompt = false
 
+[logger]
+# With an AI agent in the computer, Streamlit would offer over the page to install its files here.
+hideWelcomeMessage = true
+
 [browser]
 gatherUsageStats = false
 

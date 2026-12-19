@@ -59,6 +59,7 @@ def test_only_this_computer_can_open_it_and_nothing_goes_out():
     assert CONFIGURATION["browser"]["gatherUsageStats"] is False
     assert CONFIGURATION["client"]["showErrorDetails"] == "none"
     assert CONFIGURATION["server"]["showEmailPrompt"] is False
+    assert CONFIGURATION["logger"]["hideWelcomeMessage"] is True
     for font in CONFIGURATION["theme"]["fontFaces"]:
         assert (WEBAPP / font["url"].removeprefix("app/")).is_file()
     assert "http" not in (WEBAPP / "style.css").read_text(encoding="utf-8")

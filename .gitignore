@@ -1,6 +1,12 @@
 # Private working material
 tmp/
 CLAUDE.md
+AGENTS.md
+.claude/
+
+# Recorded model answers, until they are checked for personal data
+data/recorded/*
+!data/recorded/.gitkeep
 
 # Local runs and databases
 output/

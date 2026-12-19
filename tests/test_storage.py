@@ -112,6 +112,13 @@ RUN = Run(
     ),
 )
 
+ASSISTANT_RUN = replace(
+    RUN,
+    evaluator=Evaluator.ASSISTANT,
+    model="gemma4:e4b@c6eb396dbd59",
+    recording_file="data/recorded/20261219-153012.json",
+)
+
 
 @pytest.fixture
 def database(tmp_path):
@@ -209,7 +216,8 @@ ANSWER_BY_VALUE = {
 }
 
 RUN_WITH_EACH_VALUE = [
-    *((each, replace(RUN, evaluator=each)) for each in Evaluator),
+    (Evaluator.ASSISTANT, ASSISTANT_RUN),
+    (Evaluator.KEYWORD_RULE, RUN),
     *((each, run_with(replace(TO_REVIEW, outcome=each))) for each in Outcome),
     *((each, run_with_criterion(ANSWER_BY_VALUE[each])) for each in Value),
     *((each, run_with_criterion(unknown_by(each))) for each in UnknownReason),
@@ -242,6 +250,8 @@ VALID_ROWS = {
         "notes_fingerprint": "5c1e",
         "started_at": "2026-12-19T15:30:12+00:00",
         "version": "3f7a",
+        "model": None,
+        "recording_file": None,
     },
     "evaluations": {
         "run_id": 1,
@@ -304,6 +314,26 @@ def test_the_valid_rows_are_accepted(connection, table):
         pytest.param("runs", {"evaluator": "other"}, "evaluator IN", id="evaluator"),
         pytest.param("runs", {"source_file": ""}, "source_file <> ''", id="empty source file"),
         pytest.param("runs", {"version": ""}, "version <> ''", id="empty version"),
+        pytest.param("runs", {"model": ""}, "model <> ''", id="empty model"),
+        pytest.param("runs", {"recording_file": ""}, "recording_file <> ''", id="empty recording"),
+        pytest.param(
+            "runs",
+            {"evaluator": "assistant", "recording_file": "a.json"},
+            "(evaluator = 'assistant') = (model IS NOT NULL)",
+            id="assistant without its model",
+        ),
+        pytest.param(
+            "runs",
+            {"evaluator": "assistant", "model": "m"},
+            "(evaluator = 'assistant') = (recording_file IS NOT NULL)",
+            id="assistant without its recording",
+        ),
+        pytest.param(
+            "runs",
+            {"model": "m"},
+            "(evaluator = 'assistant') = (model IS NOT NULL)",
+            id="keyword rule with a model",
+        ),
         pytest.param(
             "runs", {"notes_fingerprint": ""}, "notes_fingerprint <> ''", id="empty fingerprint"
         ),
@@ -558,6 +588,7 @@ def test_d69_a_file_that_is_not_a_database_does_not_show_its_content(database):
         pytest.param("DELETE FROM criterion_evaluations WHERE id = 7", id="six criteria"),
         pytest.param("DELETE FROM quotes WHERE id = 1", id="answer without its quote"),
         pytest.param("DROP TABLE quotes", id="missing table"),
+        pytest.param("ALTER TABLE runs RENAME COLUMN model TO other", id="missing column"),
     ],
 )
 def test_d69_a_damaged_run_is_an_error_and_not_a_result(database, damage):

@@ -24,6 +24,7 @@ from measurement_cases import (
 from trial_screening.domain import (
     Criterion,
     CriterionEvaluation,
+    Evaluator,
     MissingPart,
     NotApplicableReason,
     Outcome,
@@ -89,6 +90,17 @@ def test_a_run_alone_is_not_named_in_every_table():
     assert "Solo acierta" not in report
     assert "|  | Debe ser | Quedó |" in report
     assert "## Errores, del más grave al menos grave" in report
+
+
+def test_the_report_says_which_model_answered_without_its_digest():
+    run = replace(
+        build_run(obtain(NOTE_ID, CANDIDATE)),
+        evaluator=Evaluator.ASSISTANT,
+        model="invented:1b@0123456789ab",
+        recording_file="recording.json",
+    )
+    report = write_report(AnswerGroup.OWN, measure(run, {NOTE_ID: expect(CANDIDATE)}))
+    assert "| 1 | Asistente, invented:1b | 2026" in report
 
 
 def test_a_run_without_errors_says_so():

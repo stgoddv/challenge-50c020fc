@@ -80,12 +80,12 @@ En `notas_clinicas.csv`, que simula la ficha clínica. La base guarda códigos, 
 
 Van en una lista aparte ([D62](minor-decisions.md#d62)).
 
-- **Motivos:** fila mal formada, posible dato personal, servicio sin respuesta, respuesta inválida del modelo o error de nuestro código. Los dos del modelo se agregan con él.
+- **Motivos:** fila mal formada, posible dato personal, el modelo no respondió, su respuesta no tiene la forma pedida, o error de nuestro código.
 - El motivo es un código de una lista fija, nunca el mensaje original ni texto de la nota. Una fila sin `nota_id` válido se identifica por su número de fila.
 
 ## Tablas
 
-Serán 7, con 42 columnas. Hoy existen 5, con 29: las columnas del modelo se agregan en el paso 4 del [MVP](../roadmap.md#2-mvp), y las tablas de avisos, en el 6. Los nombres y los valores guardados van en inglés,
+Serán 7, con 39 columnas. Hoy existen 5, con 31: las tablas de avisos se agregan en el paso 6 del [MVP](../roadmap.md#2-mvp). Los nombres y los valores guardados van en inglés,
 como el resto del código; los valores oficiales se traducen al leer y al mostrar.
 
 ```mermaid
@@ -97,8 +97,8 @@ erDiagram
         text notes_fingerprint "huella de codigos y textos"
         text started_at "en UTC"
         text version "huella de instrucciones y codigo"
-        text model "paso 4. Nombre completo"
-        text recording_file "paso 4. Vacio en la regla simple"
+        text model "nombre y huella. Solo del asistente"
+        text recording_file "ruta relativa. Solo del asistente"
     }
     evaluations {
         int id PK
@@ -108,9 +108,6 @@ erDiagram
         text doctor_id
         text outcome
         text icd10_code
-        int input_tokens "paso 4"
-        int output_tokens "paso 4"
-        int duration_ms "paso 4"
     }
     criterion_evaluations {
         int id PK
@@ -163,7 +160,7 @@ evidentes:
 | Campo | Para qué |
 |---|---|
 | `quotes`, varias por criterio | El diagnóstico puede llevar dos, del tipo y de la fecha, y una contradicción muestra dos frases |
-| `input_tokens` y `output_tokens` separados | Se cobran a distinto precio, si un día se usa un servicio pagado (R8). Se suman todos los intentos |
+| `model` | Saber qué modelo respondió: su nombre y el comienzo de su huella, porque el mismo nombre puede pasar a otros pesos al descargarlo de nuevo. También está en la grabación, pero ese archivo puede borrarse |
 | `notes_fingerprint` | Saber si el archivo todavía trae las notas que leyó la corrida. Se calcula de sus códigos y textos, sin la respuesta esperada: corregirla no invalida la corrida. No cubre el sexo: si se corrige, hay que volver a evaluar. Si no calza, no se mide ni se compara ([D124](minor-decisions.md#d124)) |
 | `version` | Saber si dos corridas son comparables. Se calcula del contenido ([D68](minor-decisions.md#d68)) |
 | `recording_file` | Saber qué archivo tiene lo enviado en esa corrida; al repetir, es el archivo usado. Sin él, CA3 podría medirse con la grabación de otra ([D25](minor-decisions.md#d25)) |
@@ -180,6 +177,7 @@ evidentes:
 | Criterios que causaron el resultado, estado del aviso, cantidad de palabras, médico que responde | Se calculan con lo guardado |
 | Estudio y criterios | Son parámetros fijos del código, incluida la fecha de referencia |
 | Etiquetas | Solo las lee la medición, desde su archivo |
+| Tokens y tiempo por nota | Están en la grabación, y medir la necesita igual para CA3. R8 pide el costo solo si el servicio es pagado |
 | Mediciones | Se vuelven a calcular cuando se piden. La oficial deja un archivo en `reports/` ([D97](minor-decisions.md#d97)) |
 
 ### Quién cuida que los datos sean correctos

@@ -7,7 +7,7 @@ from enum import StrEnum
 from functools import partial
 from pathlib import Path
 
-from trial_screening.domain import Criterion, CriterionEvaluation, Outcome, Quote, Value
+from trial_screening.domain import Criterion, CriterionEvaluation, Outcome, Quote, Run, Value
 from trial_screening.measurement.checks import Finding
 from trial_screening.measurement.measuring import (
     MAXIMUM_DISCARDED_CANDIDATES,
@@ -137,11 +137,17 @@ def _describe_run(measurement: Measurement) -> tuple[str, ...]:
     with_answer = "" if answered == note_count else f", {answered} con respuesta esperada"
     return (
         str(measurement.run_id),
-        EVALUATOR_NAMES[run.evaluator].capitalize(),
+        _name_evaluator(run),
         f"{run.started_at:%Y-%m-%d %H:%M} UTC",
         run.version[:VERSION_LENGTH],
         f"{note_count}{with_answer}, de `{run.source_file}`",
     )
+
+
+def _name_evaluator(run: Run) -> str:
+    """Returns who answered and, if it was a model, its name without its digest."""
+    name = EVALUATOR_NAMES[run.evaluator].capitalize()
+    return f"{name}, {run.model.partition('@')[0]}" if run.model else name
 
 
 def _name_columns(measurements: Sequence[Measurement], alone: str) -> list[str]:

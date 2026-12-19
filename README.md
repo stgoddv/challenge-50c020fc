@@ -3,9 +3,9 @@
 Lee una nota clínica ficticia, evalúa los criterios del estudio EST-01 con la frase exacta que los respalda y avisa al médico cuando el paciente podría ser candidato. La decisión siempre
 es del médico.
 
-> En construcción: las notas se evalúan y se miden de principio a fin con una regla simple de palabras clave, que servirá de comparación. También está programada la verificación de lo que responda un modelo de
-> lenguaje, pero el comando todavía no la usa: falta conectar el modelo. Faltan además los avisos al médico y las consultas. La medición con las respuestas oficiales se hace al final, con todo congelado, y todavía no
-> hay resultados.
+> En construcción: las notas se evalúan y se miden de principio a fin, con un modelo de lenguaje local o con una regla simple de palabras clave, que sirve de comparación. El modelo se corrió con las
+> notas sin respuesta oficial y no hubo que ajustarlo ([qué dio, y qué no demuestra](docs/roadmap.md#ajustar-el-modelo)). Faltan los avisos al médico y las consultas. La medición con las respuestas oficiales se hace al
+> final, con todo congelado, y todavía no hay resultados.
 
 ## Documentación
 
@@ -29,6 +29,22 @@ puede:
 
 - evaluar un archivo propio, con `--own-notes data/trap-cases/adjustment-notes.toml` en lugar de `--notes`;
 - ver cuántas notas traen datos personales, sin evaluar ni guardar nada, con `--count-only` en lugar de `--evaluator`.
+
+### Con el modelo
+
+El asistente usa `gemma4:e4b` con [Ollama](https://ollama.com), en el propio equipo: la nota se oculta antes y no sale de él. Con Ollama corriendo y el modelo descargado (`ollama pull gemma4:e4b`):
+
+```bash
+uv run trial-screening evaluate --notes unlabeled --evaluator assistant
+```
+
+Son unos 6 segundos por nota, y la primera puede tardar minutos. Antes de evaluar, las respuestas se graban en `data/recorded/`, y el comando muestra el archivo. Con él, la corrida se repite sin el modelo y da lo mismo:
+
+```bash
+uv run trial-screening evaluate --notes unlabeled --evaluator assistant --recording data/recorded/ARCHIVO.json
+```
+
+Una grabación sirve mientras no cambien las instrucciones del modelo ni las notas. Git las ignora hasta revisar que no traigan datos personales, y todavía no hay ninguna publicada.
 
 ## Cómo medir una corrida
 

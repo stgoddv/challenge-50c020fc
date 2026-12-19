@@ -1,6 +1,6 @@
 """Checks that the shared types reject what no reader of the results could rely on."""
 
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import pytest
@@ -10,6 +10,7 @@ from trial_screening.domain import (
     CriterionEvaluation,
     DateRange,
     Evaluation,
+    Evaluator,
     MissingPart,
     NoReading,
     NotApplicableReason,
@@ -18,6 +19,7 @@ from trial_screening.domain import (
     Quote,
     Reading,
     Readings,
+    Run,
     StudyParticipation,
     UnknownReason,
     Value,
@@ -102,6 +104,24 @@ SOME_DAY = DateRange(NEW_YEAR, NEW_YEAR)
 def test_invalid_data_is_rejected(invalid, arguments):
     with pytest.raises(ValueError):
         invalid(*arguments)
+
+
+@pytest.mark.parametrize(
+    ("evaluator", "origin"),
+    [
+        pytest.param(Evaluator.ASSISTANT, {}, id="assistant, from nowhere"),
+        pytest.param(Evaluator.ASSISTANT, {"model": "m"}, id="assistant, no recording"),
+        pytest.param(Evaluator.ASSISTANT, {"recording_file": "a.json"}, id="assistant, no model"),
+        pytest.param(Evaluator.KEYWORD_RULE, {"model": "m"}, id="keyword rule with a model"),
+        pytest.param(
+            Evaluator.KEYWORD_RULE, {"recording_file": "a.json"}, id="keyword rule, recorded"
+        ),
+    ],
+)
+def test_only_a_run_of_the_assistant_has_a_model_and_a_recording(evaluator, origin):
+    started_at = datetime(2026, 12, 19, tzinfo=UTC)
+    with pytest.raises(ValueError, match="run of the assistant"):
+        Run(evaluator, "notas.csv", "5c1e", started_at, "3f7a", (), (), **origin)
 
 
 @pytest.mark.parametrize("ends", [(None, NEW_YEAR), (NEW_YEAR, None)])

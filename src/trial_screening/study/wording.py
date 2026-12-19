@@ -36,7 +36,7 @@ OUTCOME_BY_WORD = {
 
 # The words for the reader
 
-EVALUATOR_NAMES = {Evaluator.KEYWORD_RULE: "regla simple"}
+EVALUATOR_NAMES = {Evaluator.ASSISTANT: "asistente", Evaluator.KEYWORD_RULE: "regla simple"}
 CRITERION_NAMES = {
     Criterion.AGE: "Edad",
     Criterion.DIAGNOSIS: "Diagnóstico",
@@ -78,4 +78,6 @@ UNPROCESSED_REASON_NAMES = {
     UnprocessedReason.MALFORMED_ROW: "fila mal formada",
     UnprocessedReason.POSSIBLE_PERSONAL_DATA: "posible dato personal",
     UnprocessedReason.INTERNAL_ERROR: "error interno",
+    UnprocessedReason.NO_MODEL_ANSWER: "el modelo no respondió",
+    UnprocessedReason.INVALID_MODEL_ANSWER: "la respuesta del modelo no tiene la forma pedida",
 }

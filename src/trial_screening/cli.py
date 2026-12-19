@@ -6,6 +6,8 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import NoReturn
 
+from trial_screening.assistant.ollama import ModelError, ask_ollama, describe_model
+from trial_screening.assistant.recording import RecordingError
 from trial_screening.domain import Evaluator, Run
 from trial_screening.measurement.answers import Answers, read_csv_answers, read_own_answers
 from trial_screening.measurement.measuring import (
@@ -15,12 +17,18 @@ from trial_screening.measurement.measuring import (
 )
 from trial_screening.measurement.report import AnswerGroup, save_report, write_report
 from trial_screening.notes.reading import (
+    NoteBatch,
     NoteFileError,
     NoteSelection,
     read_official_notes,
     read_own_notes,
 )
-from trial_screening.screening import PrivacyCount, count_personal_data, run_screening
+from trial_screening.screening import (
+    PrivacyCount,
+    count_personal_data,
+    record_answers,
+    run_screening,
+)
 from trial_screening.storage import SavedRun, StorageError, list_runs, load_run
 from trial_screening.study.wording import EVALUATOR_NAMES
 
@@ -29,6 +37,7 @@ OFFICIAL_NOTES = Path("data/official/notas_clinicas.csv")
 OFFICIAL_LABELS = Path("data/official/etiquetas.csv")
 UNLABELED_ANSWERS = Path("data/expected/unlabeled-notes.csv")
 DATABASE = Path("output/results.db")
+RECORDINGS = Path("data/recorded")
 
 FAILED = 1
 INVALID_ARGUMENTS = 2
@@ -52,7 +61,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     options = _build_parser().parse_args(arguments)
     try:
         return options.run_flow(options)
-    except (NoteFileError, StorageError, MeasurementError) as error:
+    except (NoteFileError, ModelError, RecordingError, StorageError, MeasurementError) as error:
         return _report_failure(str(error))
     except Exception:
         # The message is dropped because it may repeat a note.
@@ -76,7 +85,7 @@ def _build_parser() -> ArgumentParser:
 
 def _define_evaluate(evaluate: argparse.ArgumentParser) -> None:
     """Adds the options that choose the notes and what to do with them."""
-    evaluate.set_defaults(run_flow=_evaluate)
+    evaluate.set_defaults(run_flow=_evaluate, reject_arguments=evaluate.error)
 
     notes = evaluate.add_mutually_exclusive_group(required=True)
     notes.add_argument(
@@ -101,6 +110,12 @@ def _define_evaluate(evaluate: argparse.ArgumentParser) -> None:
         action="store_true",
         help="solo oculta y revisa los datos personales, y muestra conteos",
     )
+    evaluate.add_argument(
+        "--recording",
+        type=Path,
+        metavar="ARCHIVO",
+        help="con el asistente, usa las respuestas grabadas en vez de preguntar al modelo",
+    )
 
 
 def _define_measure(measure: argparse.ArgumentParser) -> None:
@@ -124,6 +139,8 @@ def _define_measure(measure: argparse.ArgumentParser) -> None:
 
 def _evaluate(options: argparse.Namespace) -> int:
     """Reads the chosen notes, and evaluates them or only counts their personal data."""
+    if options.recording and options.evaluator is not Evaluator.ASSISTANT:
+        options.reject_arguments("only the assistant uses a recording")
     if options.own_notes is None:
         source = OFFICIAL_NOTES
         batch = read_official_notes(source, OFFICIAL_LABELS, options.notes)
@@ -133,9 +150,22 @@ def _evaluate(options: argparse.Namespace) -> int:
 
     if options.count_only:
         _show_count(count_personal_data(batch))
-    else:
-        _show_run(*run_screening(batch, source, options.evaluator, DATABASE))
+        return 0
+    recording = options.recording
+    if options.evaluator is Evaluator.ASSISTANT and recording is None:
+        recording = _ask_model(batch)
+    _show_run(*run_screening(batch, source, options.evaluator, DATABASE, recording))
     return 0
+
+
+def _ask_model(batch: NoteBatch) -> Path:
+    """Asks the model about the notes, and returns the file with its answers."""
+    model = describe_model()
+    print("Preguntando al modelo. La primera respuesta puede tardar minutos.", flush=True)
+    recording = record_answers(batch, ask_ollama, model, RECORDINGS)
+    # Shown before evaluating: if that fails, the answers can be used again.
+    print(f"Grabación: {recording.as_posix()}", flush=True)
+    return recording
 
 
 def _measure(options: argparse.Namespace) -> int:

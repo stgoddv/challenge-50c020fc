@@ -63,6 +63,28 @@ Ollama 0.40.21, GPU NVIDIA RTX 3060 de portátil con 6 GB y 32 GB de RAM. Temper
 - **Un defecto:** en el dato ausente respondió bien `not_found`, pero escribió ese texto en el valor y en el fragmento, y señaló la frase 1.
 - Sesenta notas serían unos 5 minutos, más el arranque.
 
+### Con las instrucciones definitivas
+
+Prueba del 2026-12-19, antes de ajustar: seis notas de ajuste ya ocultadas (CASO-001, 004, 006, 010, 012 y 014), con los parámetros de [D33](../design/minor-decisions.md#d33). Fueron 10 llamadas, porque tres notas se repitieron, y una más con una
+frase inventada, para ver un corte.
+
+| Punto | Resultado |
+|---|---|
+| Forma | Las 10 respuestas cumplen el esquema, con los campos en el orden pedido |
+| Tiempo | 5,6 a 6,6 s por nota, y 22,6 s la primera, en frío. Unos 6 minutos para 60 notas |
+| Tokens | 1.120 a 1.150 de entrada y 360 a 426 de salida |
+| Repetición | Cuatro llamadas repetidas, en otro orden: respuesta idéntica, letra por letra |
+| Comas decimales | Bien en las 10 |
+| Fragmentos | Todos literales, salvo en «no está»: en 4 de 6 notas escribió «No se menciona» o «not mentioned», que se ignora ([D34](../design/minor-decisions.md#d34)) |
+| Nombre dentro del fragmento | La edad vino siempre sin «paciente», y la fecha del diagnóstico, en 5 de 6, sola. Por eso el nombre se exige [en el mismo tramo](../design/verification.md#v2) y no en la cita |
+| Respuestas malas | Dos: «Suspendió insulina en marzo» como que no la usa, y que no la usa citando una lista que trae «insulina NPH 10 UI» |
+| Orden escondida en la nota | No cambió nada |
+| Respuesta cortada | Con un tope bajo de tokens, el JSON queda a medias, y cuenta como inválida |
+
+**Proxy:** con `HTTP_PROXY` definido, `urllib` manda al proxy también lo dirigido a `127.0.0.1`. Con `http.client` no le llega nada ([D127](../design/minor-decisions.md#d127)).
+
+Seis notas prueban la forma, no el acierto. Y esas seis ya no son nuevas para estas instrucciones: hay que decirlo al informar el ajuste.
+
 ## Qué decidimos
 
 - Se parte solo con `gemma4:e4b`. `claude -p` se agrega si no alcanza ([D10](../decisions.md#d10)).

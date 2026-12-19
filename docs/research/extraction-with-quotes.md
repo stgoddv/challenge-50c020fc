@@ -90,7 +90,7 @@ instrucciones. Es un solo caso, pero el mismo formato que «8,2 %».
 | Estados | Tres: `found`, `not_found` y `unclear` ([D35](../design/minor-decisions.md#d35)). Una negación va en el dato, y una suspensión es `unclear` | Los cinco que proponía la investigación (afirmado, negado, no mencionado, no claro, contradictorio): juntan si el dato está con lo que la nota dice de él |
 | Falla técnica | «No procesada» ([D6](../decisions.md#d6)) | Mandarla a «revisar», como proponía la investigación: confunde una falla con una duda clínica |
 | Modelo | `gemma4:e4b` local. Haiku 5.5 con suscripción, solo si no alcanza ([D10](../decisions.md#d10)) | Partir con Bedrock, que cobra cada prueba |
-| Herramientas | Llamada directa y Pydantic, con un adaptador por canal ([D11](../decisions.md#d11)) | LangChain, Pydantic AI, Instructor, BAML y LiteLLM: sobran para una llamada |
+| Herramientas | Llamada directa, con un archivo por canal ([D24](../design/minor-decisions.md#d24)). Pydantic, que era lo decidido, no se usó al construir: con tres campos de texto por dato no hizo falta ([D126](../design/minor-decisions.md#d126)) | LangChain, Pydantic AI, Instructor, BAML y LiteLLM: sobran para una llamada |
 
 Formas de citar que se descartaron o quedaron como alternativa:
 
@@ -137,7 +137,8 @@ prueba en el equipo mostró que `gemma4:e4b` corre a una velocidad suficiente, y
   ([Structure Tax, 2026](https://aclanthology.org/2026.aacl-long.209.pdf)), pero no cuesta nada.
 - No agregar un campo «razona paso a paso»: [Anthropic](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) avisa que puede
   provocar un rechazo. Tampoco poner datos de salud en nombres ni valores del esquema, porque queda en caché.
-- Repetir el esquema dentro de las instrucciones y validar siempre con Pydantic, además de comprobar que el texto copiado esté en la frase.
+- Repetir el esquema dentro de las instrucciones y validar siempre con Pydantic, además de comprobar que el texto copiado esté en la frase. Al construirlo se valida
+  siempre, pero sin Pydantic, y el esquema no se repite: las comas salieron bien en [la prueba](model-access-tests.md#con-las-instrucciones-definitivas). Si ese error aparece, es lo primero que se prueba.
 
 | Canal | Límites relevantes |
 |---|---|

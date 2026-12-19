@@ -29,11 +29,15 @@ from trial_screening.domain import (
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
     id INTEGER PRIMARY KEY,
-    evaluator TEXT NOT NULL CHECK (evaluator IN ('keyword_rule')),
+    evaluator TEXT NOT NULL CHECK (evaluator IN ('assistant', 'keyword_rule')),
     source_file TEXT NOT NULL CHECK (source_file <> ''),
     notes_fingerprint TEXT NOT NULL CHECK (notes_fingerprint <> ''),
     started_at TEXT NOT NULL,
-    version TEXT NOT NULL CHECK (version <> '')
+    version TEXT NOT NULL CHECK (version <> ''),
+    model TEXT CHECK (model <> ''),
+    recording_file TEXT CHECK (recording_file <> ''),
+    CHECK ((evaluator = 'assistant') = (model IS NOT NULL)),
+    CHECK ((evaluator = 'assistant') = (recording_file IS NOT NULL))
 ) STRICT;
 
 CREATE TABLE IF NOT EXISTS evaluations (
@@ -82,7 +86,10 @@ CREATE TABLE IF NOT EXISTS unprocessed_notes (
     row_number INTEGER NOT NULL CHECK (row_number >= 1),
     note_id TEXT,
     reason TEXT NOT NULL CHECK (
-        reason IN ('malformed_row', 'possible_personal_data', 'internal_error')
+        reason IN (
+            'malformed_row', 'possible_personal_data', 'no_model_answer', 'invalid_model_answer',
+            'internal_error'
+        )
     ),
     UNIQUE (run_id, row_number),
     UNIQUE (run_id, note_id)
@@ -158,7 +165,8 @@ def _hide_error_details() -> Iterator[None]:
     """Replaces any failure by one with a fixed code."""
     try:
         yield
-    except (sqlite3.Error, OSError, ValueError):
+    except (sqlite3.Error, OSError, ValueError, IndexError):
+        # A database of an earlier version may not have a column, and that is an IndexError.
         # The original error may repeat the path or a saved value.
         raise StorageError from None
 
@@ -190,6 +198,8 @@ def _insert_run(connection: sqlite3.Connection, run: Run) -> int:
         notes_fingerprint=run.notes_fingerprint,
         started_at=run.started_at.astimezone(UTC).isoformat(),
         version=run.version,
+        model=run.model,
+        recording_file=run.recording_file,
     )
     for evaluation in run.evaluations:
         _insert_evaluation(connection, run_id, evaluation)
@@ -262,6 +272,8 @@ def _read_run(connection: sqlite3.Connection, run_id: int) -> Run | None:
         notes_fingerprint=run["notes_fingerprint"],
         started_at=datetime.fromisoformat(run["started_at"]),
         version=run["version"],
+        model=run["model"],
+        recording_file=run["recording_file"],
         evaluations=tuple(_read_evaluation(connection, row) for row in evaluations),
         unprocessed=tuple(
             UnprocessedNote(row["row_number"], row["note_id"], UnprocessedReason(row["reason"]))

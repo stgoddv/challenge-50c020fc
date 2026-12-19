@@ -217,4 +217,26 @@ Una corrida con el modelo tiene dos partes: preguntar y grabar, y después evalu
 
 ## Por dónde entra el usuario
 
-Solo comandos ([D14](../decisions.md#d14)), con `trial-screening` o con `python -m trial_screening`. `demo.py` corre los principales, uno tras otro ([D145](minor-decisions.md#d145)). No tienen reglas. Los flujos no imprimen: devuelven datos o, en las vistas y el reporte, el texto ya armado, para que una API pueda usarlos después sin cambiarlos.
+Por los comandos ([D14](../decisions.md#d14)), con `trial-screening` o con `python -m trial_screening`. `demo.py` corre los principales, uno tras otro ([D145](minor-decisions.md#d145)). No tienen reglas. Los flujos no imprimen: devuelven datos o, en las vistas y el reporte, el texto ya armado, para que una API pueda usarlos después sin cambiarlos.
+
+También por una interfaz web, que es opcional y va aparte.
+
+## La interfaz web
+
+Está en `webapp/`, fuera del programa ([D147](minor-decisions.md#d147)). Es una capa visual: no tiene reglas, y el programa no la conoce ni la necesita. Como no está en `src/`, cambiarla no cambia la versión del código de una corrida.
+
+| Página | Archivo | Qué hace | Qué usa |
+|---|---|---|---|
+| Inicio | `home_page.py` | Elegir usuario. No hay contraseña ([D83](minor-decisions.md#d83)) | |
+| Operador | `operator_page.py` | Elegir de dónde salen las respuestas, evaluar y ver el avance | El comando `evaluate`. Para saber si hay un modelo, `describe_model` de cada cliente |
+| Médico | `doctor_page.py` | Leer los avisos, abrir a un paciente y decidir (HU1, HU2, R7) | Almacenamiento, y de Avisos, `mark_as_seen` y `record_response` |
+| Equipo científico | `team_page.py` | Ver a cualquier paciente, los datos que faltan y la medición (HU3, HU5) | Almacenamiento, y el comando `measure` |
+
+- **Evaluar y medir son los mismos comandos,** en otro proceso. La página muestra lo que escriben, así que no se congela, y cerrarla no corta la evaluación. Hay una sola a la vez, y todas las pestañas ven la misma.
+- **Lo demás se lee de la base** y se escribe con los textos de Estudio y de Consultas. Cómo se juntan está en `run_rows.py`, y una prueba compara cada texto con el del comando.
+- **Abrir a un paciente deja su aviso como visto,** si lo abre su médico ([D148](minor-decisions.md#d148)). En la página del equipo científico, no.
+- **Una decisión queda siempre en el paciente que está a la vista:** el botón lleva su código, así que un clic tardío sobre el anterior no hace nada. Y en el primer segundo no se registra ninguna, porque suele ser el segundo clic de uno doble.
+- **Palabras de la pantalla.** Una corrida se llama «evaluación», con el mismo número. Un aviso que nadie abrió dice «sin ver», donde los comandos dicen «generado»: a un médico esa palabra no le dice nada.
+- **Solo ofrece las 30 notas sin respuesta oficial.** Está en `NOTE_SELECTION`, en `commands.py`. Cuando termine la medición oficial puede pasar a todas. No mide contra las respuestas oficiales: muestra el reporte que haya en `reports/`.
+- **No muestra una nota ni una grabación** ([D89](minor-decisions.md#d89)). Las citas van como texto simple, porque con formato podrían verse distintas de la nota (R3).
+- **Solo se abre desde el mismo equipo,** no envía estadísticas de uso, y trae su tipografía y su ícono: abrir una página no pide nada a otro equipo. Los colores, los bordes y la letra están en `webapp/.streamlit/config.toml`, y lo que eso no alcanza, en `webapp/style.css`. Ahí una tarjeta completa pasa a ser su botón, que sigue ahí para el teclado y el lector de pantalla.

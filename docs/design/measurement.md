@@ -187,8 +187,9 @@ R8 pide comparar con «una regla simple de palabras clave». Es **una opción de
    medición ([D102](minor-decisions.md#d102)).
 2. Se corren los casos reservados. Si uno falla, se informa; no se corrige antes de la oficial ([D93](minor-decisions.md#d93)).
 3. Se ocultan y revisan las 60 notas, sin enviar nada al modelo, y se miran solo conteos.
-4. Una corrida del asistente con el modelo local sobre las 60 notas, que es la oficial, y una de la regla simple. Después, dos más con el local, solo para ver si cambia el resultado, y una con Claude Haiku, que se informa al lado ([por qué](../evaluation-plan.md#7-cómo-se-mide)).
-5. Se generan los avisos de la corrida oficial y de la de Haiku.
-6. Una persona lista los datos personales de las 10 notas.
-7. Se mide. Si la búsqueda en las grabaciones sale limpia, se publican junto con el reporte ([D26](minor-decisions.md#d26)).
-8. Se publica, salga como salga ([D101](minor-decisions.md#d101)).
+4. Una corrida del asistente con el modelo local sobre las 60 notas, que es la oficial, y una de la regla simple. Después, dos más con el local, solo para ver si cambia el resultado.
+5. Se generan los avisos de la corrida oficial.
+6. Una persona lista los datos personales de las 10 notas, y se buscan en lo que se envió al modelo local.
+7. Solo si esa búsqueda sale limpia, una corrida con Claude Haiku, que se informa al lado ([por qué](../evaluation-plan.md#7-cómo-se-mide)), y sus avisos. Los dos modelos reciben el mismo texto: si algo quedó a la vista, se sabe antes de que salga del equipo.
+8. Se mide. Si la búsqueda en las grabaciones sale limpia, se publican junto con el reporte ([D26](minor-decisions.md#d26)).
+9. Se publica, salga como salga ([D101](minor-decisions.md#d101)).

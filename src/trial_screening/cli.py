@@ -2,13 +2,15 @@
 
 import argparse
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from functools import partial
 from pathlib import Path
 from typing import NoReturn
 
+from trial_screening.alerts import AlertError, generate_alerts, record_response
 from trial_screening.assistant.ollama import ModelError, ask_ollama, describe_model
 from trial_screening.assistant.recording import RecordingError
-from trial_screening.domain import Evaluator, Run
+from trial_screening.domain import DoctorResponse, Evaluator, Run
 from trial_screening.measurement.answers import Answers, read_csv_answers, read_own_answers
 from trial_screening.measurement.measuring import (
     MeasurementError,
@@ -23,14 +25,15 @@ from trial_screening.notes.reading import (
     read_official_notes,
     read_own_notes,
 )
+from trial_screening.queries import QueryError, show_alerts, show_missing_data, show_patient
 from trial_screening.screening import (
     PrivacyCount,
     count_personal_data,
     record_answers,
     run_screening,
 )
-from trial_screening.storage import SavedRun, StorageError, list_runs, load_run
-from trial_screening.study.wording import EVALUATOR_NAMES
+from trial_screening.storage import SavedRun, StorageError, list_runs, load_alerts, load_run
+from trial_screening.study.wording import DOCTOR_RESPONSE_NAMES, EVALUATOR_NAMES
 
 # From the root of the project, where the command is run.
 OFFICIAL_NOTES = Path("data/official/notas_clinicas.csv")
@@ -43,6 +46,16 @@ FAILED = 1
 INVALID_ARGUMENTS = 2
 # What a shell expects from a command stopped with Ctrl+C.
 INTERRUPTED = 130
+
+EXPECTED_ERRORS = (
+    NoteFileError,
+    ModelError,
+    RecordingError,
+    StorageError,
+    MeasurementError,
+    AlertError,
+    QueryError,
+)
 
 
 class ArgumentParser(argparse.ArgumentParser):
@@ -61,7 +74,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     options = _build_parser().parse_args(arguments)
     try:
         return options.run_flow(options)
-    except (NoteFileError, ModelError, RecordingError, StorageError, MeasurementError) as error:
+    except EXPECTED_ERRORS as error:
         return _report_failure(str(error))
     except Exception:
         # The message is dropped because it may repeat a note.
@@ -79,6 +92,32 @@ def _build_parser() -> ArgumentParser:
     )
     _define_measure(
         commands.add_parser("measure", help="compara una corrida con las respuestas esperadas")
+    )
+    _define_use_of_run(commands, "generate-alerts", _generate_alerts, "crea los avisos que faltan")
+    list_alerts = _define_use_of_run(
+        commands, "list-alerts", _list_alerts, "muestra los avisos de un médico y su estado"
+    )
+    list_alerts.add_argument("--doctor", required=True, metavar="MED-##")
+    respond = _define_use_of_run(
+        commands, "respond-alert", _respond_alert, "registra qué hizo el médico con un aviso"
+    )
+    respond.add_argument("--patient", required=True, metavar="PAC-###")
+    respond.add_argument(
+        "--response",
+        type=DoctorResponse,
+        choices=list(DoctorResponse),
+        required=True,
+        help="lo vio, aceptó evaluar o descartó",
+    )
+    patient = _define_use_of_run(
+        commands,
+        "show-patient",
+        _show_patient,
+        "muestra en qué se basa el resultado de un paciente",
+    )
+    patient.add_argument("--patient", required=True, metavar="PAC-###")
+    _define_use_of_run(
+        commands, "list-missing", _list_missing, "muestra los datos que no se pudieron verificar"
     )
     return parser
 
@@ -135,6 +174,20 @@ def _define_measure(measure: argparse.ArgumentParser) -> None:
         metavar="ARCHIVO",
         help="guarda el reporte en un archivo nuevo, en vez de mostrarlo",
     )
+
+
+def _define_use_of_run(
+    commands: argparse._SubParsersAction,
+    name: str,
+    use: Callable[[argparse.Namespace, Run], int],
+    description: str,
+) -> argparse.ArgumentParser:
+    """Adds a command that works on a saved run."""
+    command = commands.add_parser(name, help=description)
+    command.set_defaults(run_flow=partial(_use_saved_run, use))
+    # Not required here, because without it the command shows which runs there are.
+    command.add_argument("--run", type=int, metavar="N", help="la corrida que se usa")
+    return command
 
 
 def _evaluate(options: argparse.Namespace) -> int:
@@ -209,6 +262,63 @@ def _read_expected(run: Run) -> tuple[AnswerGroup, Answers, Mapping[str, str]]:
         group, answers = AnswerGroup.OWN, read_own_answers(source)
         notes = read_own_notes(source).notes
     return group, answers, {note.note_id: note.text for note in notes}
+
+
+def _use_saved_run(
+    use: Callable[[argparse.Namespace, Run], int], options: argparse.Namespace
+) -> int:
+    """Loads the chosen run and passes it on, or shows which ones there are."""
+    saved_runs = list_runs(DATABASE)
+    if options.run is None:
+        return _report_run_problem("run_required", saved_runs, INVALID_ARGUMENTS)
+    if options.run not in {saved.run_id for saved in saved_runs}:
+        return _report_run_problem("run_not_found", saved_runs, FAILED)
+    return use(options, load_run(DATABASE, options.run))
+
+
+def _generate_alerts(options: argparse.Namespace, run: Run) -> int:
+    """Saves the alerts that the run lacks, and shows only how many."""
+    new, previous = generate_alerts(DATABASE, options.run, run)
+    print(f"Corrida {options.run}. Avisos nuevos: {new}. Ya estaban: {previous}.")
+    return 0
+
+
+def _list_alerts(options: argparse.Namespace, run: Run) -> int:
+    """Shows the alerts of a doctor. It does not mark them as seen."""
+    alerts = load_alerts(DATABASE, options.run)
+    print(show_alerts(options.run, run, options.doctor, alerts), end="")
+    return 0
+
+
+def _respond_alert(options: argparse.Namespace, run: Run) -> int:
+    """Registers the response of the doctor to the alert of a patient."""
+    record_response(DATABASE, options.run, options.patient, options.response)
+    response = DOCTOR_RESPONSE_NAMES[options.response]
+    print(f"Corrida {options.run}, {options.patient}. Se registró: {response}.")
+    return 0
+
+
+def _show_patient(options: argparse.Namespace, run: Run) -> int:
+    """Shows the detail of a patient."""
+    try:
+        print(show_patient(options.run, run, options.patient), end="")
+    except QueryError as error:
+        exit_code = _report_failure(str(error))
+        if run.unprocessed:
+            # Their patient is not saved, so it could be this one.
+            print(
+                "La corrida tiene notas sin procesar, y una podría ser de este paciente. "
+                "Se ven con «list-missing».",
+                file=sys.stderr,
+            )
+        return exit_code
+    return 0
+
+
+def _list_missing(options: argparse.Namespace, run: Run) -> int:
+    """Shows the data that could not be verified, and the notes that were not processed."""
+    print(show_missing_data(options.run, run), end="")
+    return 0
 
 
 def _show_run(run_id: int, run: Run) -> None:

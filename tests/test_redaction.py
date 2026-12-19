@@ -1,0 +1,321 @@
+"""Checks what is hidden and what stays visible. Every name, phone, e-mail and RUT is invented."""
+
+from pathlib import Path
+
+import pytest
+
+from trial_screening.notes.reading import NoteSelection, read_official_notes
+from trial_screening.privacy.redaction import redact
+from trial_screening.privacy.review import AuthorizedText, PossiblePersonalDataError
+from trial_screening.privacy.vocabulary import COMMON_NAMES, MONTHS, NEVER_HIDDEN
+
+OFFICIAL_DATA = Path(__file__).parent.parent / "data" / "official"
+
+
+def check(text, expected):
+    """Checks the redacted text, that it can be sent, and that hiding it again changes nothing."""
+    redacted = redact(text)
+    assert redacted.text == expected
+    assert AuthorizedText(redacted).text == expected
+    assert redact(expected).text == expected
+
+
+@pytest.mark.parametrize(
+    "phone",
+    [
+        "+56 9 5550 4118",
+        "+56955504118",
+        "+56-9-5550-4118",
+        "+56 (9) 5550 4118",
+        "+56 9 12 34 56 78",
+        "+56 9 876 54321",
+        "+56 45 234 5678",
+        "56 9 5550 4118",
+        "9 5550 4118",
+        "9-5550-4118",
+        "955504118",
+        "2 2345 6789",
+        "912 345 678",
+        "9 12 34 56 78",
+    ],
+)
+def test_r6_a_phone_is_hidden_in_every_declared_format(phone):
+    check(f"Llamar al {phone}. Usa insulina.", "Llamar al [TELEFONO]. Usa insulina.")
+
+
+@pytest.mark.parametrize(
+    "rut",
+    [
+        "12.345.678-9",
+        "12345678-9",
+        "12345678-k",
+        "1.234.567-K",
+        "12 345 678-9",
+        "12.345.678 - 0",
+        "12.345.678\u20130",
+        "12.345.678",
+        "12.345.6789",
+        "12345678K",
+    ],
+)
+def test_r6_a_rut_is_hidden_without_validating_its_check_digit(rut):
+    check(f"RUT {rut}, usa insulina.", "RUT [RUT], usa insulina.")
+
+
+def test_a_rut_of_nine_digits_together_is_hidden_as_a_phone():
+    check("RUT 123456789.", "RUT [TELEFONO].")
+
+
+@pytest.mark.parametrize("email", ["rosa.soto8@correo.cl", "r_s@correo-ficticio.cl", "rs @ b.cl"])
+def test_r6_an_email_is_hidden_and_the_final_period_stays(email):
+    check(f"Escribir a {email}.", "Escribir a [CORREO].")
+
+
+@pytest.mark.parametrize(
+    "number", ["9 5550 4118 4321", "+56 9 5550 4118 4321", "12.345.678-9 4321", "4321 9 5550 4118"]
+)
+def test_a_number_that_continues_is_blocked_instead_of_hidden_in_part(number):
+    redacted = redact(f"Su número es {number}.")
+    assert redacted.text == f"Su número es {number}."
+    with pytest.raises(PossiblePersonalDataError):
+        AuthorizedText(redacted)
+
+
+def test_d44_everything_after_the_contact_label_is_hidden():
+    check(
+        "Usa insulina. Datos de contacto: rosa, 1234, Los Olmos 12.\nPreguntar por ella.",
+        "Usa insulina. Datos de contacto: [CONTACTO]",
+    )
+
+
+def test_d42_a_single_name_of_the_contact_block_is_hidden_in_the_rest_of_the_note():
+    check(
+        "Eulogia refiere dolor. Datos de contacto: Eulogia, fono 1234.",
+        "[NOMBRE] refiere dolor. Datos de contacto: [CONTACTO]",
+    )
+
+
+def test_d42_the_names_of_the_contact_block_are_hidden_in_the_rest_of_the_note():
+    check(
+        "Quilodrán refiere dolor. DATOS DE CONTACTO: Eulogia Soto-Quilodrán, Teléfono 1234.",
+        "[NOMBRE] refiere dolor. DATOS DE CONTACTO: [CONTACTO]",
+    )
+
+
+@pytest.mark.parametrize(
+    "label",
+    ["Sr. ", "Sra. ", "Sra.", "SRTA. ", "Dr ", "dra. ", "don ", "Doña ", "señora ", "Nombre: "],
+)
+@pytest.mark.parametrize("name", ["Eulogia", "DOLORES", "marta", "Rosa de la Fuente"])
+def test_a_name_after_a_title_is_hidden_if_capitalized_or_listed(label, name):
+    check(f"Control de {label}{name}, usa insulina.", f"Control de {label}[NOMBRE], usa insulina.")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Su doctora descartó insuficiencia renal grave.",
+        "El doctor descarta embarazo. Se descarta insuficiencia renal grave.",
+        "La señora jamás usó insulina.",
+        "La señora abandonó la insulina.",
+        "El señor finalizó un estudio.",
+        "La señora gestante no usa insulina.",
+        "PACIENTE JAMÁS USÓ INSULINA.",
+        "La señora evita la insulina.",
+    ],
+)
+def test_r5_a_title_without_a_name_never_hides_what_the_note_says(text):
+    check(text, text)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("don luis jamás usó insulina.", "don [NOMBRE] jamás usó insulina."),
+        ("DR. PEREZ DESCARTA EMBARAZO.", "DR. [NOMBRE] DESCARTA EMBARAZO."),
+    ],
+)
+def test_r5_a_denial_after_a_hidden_name_stays_visible(text, expected):
+    check(text, expected)
+
+
+# Written here, and not imported, so that a word removed from the vocabulary is noticed.
+DENIALS = (
+    "no ni sin niega nunca jamás tampoco ningún ninguna negativo descarta descartó dejó rechaza "
+    "suspende suspendió"
+)
+VERBS = (
+    "acude consulta conversa cursa evalúa indica inicia inició participa participó presenta "
+    "refiere refuerzan solicita solicitan terminó tiene toma usa vive"
+)
+
+
+@pytest.mark.parametrize("word", f"{DENIALS} {VERBS}".split())
+@pytest.mark.parametrize("introduction", ["La señora", "PACIENTE", "Rosa Soto"])
+def test_d43_every_denial_and_verb_stays_visible_after_a_name_or_its_label(introduction, word):
+    capitalized = word.upper()
+    expected = introduction.replace("Rosa Soto", "[NOMBRE]")
+    check(f"{introduction} {capitalized} INSULINA.", f"{expected} {capitalized} INSULINA.")
+
+
+def test_the_particles_of_a_hidden_name_stay_visible_in_the_rest_of_the_note():
+    check(
+        "Sra. Rosa de la Fuente, control de diabetes de la paciente.",
+        "Sra. [NOMBRE], control de diabetes de la paciente.",
+    )
+
+
+@pytest.mark.parametrize(
+    "relative",
+    [
+        "Madre",
+        "Mamá",
+        "su papá",
+        "su hija",
+        "Su hermano",
+        "Vecina",
+        "cuidador",
+        "su nieto",
+        "su sobrino",
+    ],
+)
+@pytest.mark.parametrize("name", ["Eulogia", "Rosa Soto", "Rosa de la Fuente"])
+def test_d43_a_relative_stays_visible_and_its_name_does_not(relative, name):
+    check(f"{relative} {name} usa insulina.", f"{relative} [NOMBRE] usa insulina.")
+
+
+@pytest.mark.parametrize("label", ["Paciente:", "Su hija:", "su nieto:", "Nombre:"])
+def test_a_name_next_to_the_colon_of_its_label_is_hidden(label):
+    check(f"{label}Eulogia, 58 años.", f"{label}[NOMBRE], 58 años.")
+
+
+def test_d43_only_a_listed_name_is_hidden_in_lowercase_after_a_relative():
+    check(
+        "Su madre controlada usa insulina, y su hija marta no.",
+        "Su madre controlada usa insulina, y su hija [NOMBRE] no.",
+    )
+
+
+def test_d43_denials_and_verbs_next_to_a_name_stay_visible():
+    check(
+        "Refiere Rosa Soto que No Usa Insulina. SIN ROSA SOTO.",
+        "Refiere [NOMBRE] que No Usa Insulina. SIN [NOMBRE].",
+    )
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Millaray Huenchullán",
+        "Rosa Nieto",
+        "Rosa Mayo",
+        "Nieto Soto, Rosa",
+        "Elba Quiroz de la Fuente",
+        "Rosa De La Fuente",
+        "Ana Soto-Vera",
+        "ROSA SOTO",
+        "Björn O'Higgins",
+    ],
+)
+def test_two_capitalized_words_together_are_hidden_as_a_name(name):
+    check(f"Se conversa con {name}, 58 años.", "Se conversa con [NOMBRE], 58 años.")
+
+
+@pytest.mark.parametrize("name", ["Marta", "MARTA", "marta", "Inés", "ines"])
+def test_d47_a_listed_name_is_hidden_alone_with_any_capitals_or_accents(name):
+    check(f"Hoy {name} refiere dolor.", "Hoy [NOMBRE] refiere dolor.")
+
+
+@pytest.mark.parametrize("name", ["Muñoz", "gonzalez", "PÉREZ", "carolina muñoz", "jose gonzalez"])
+def test_d47_a_common_surname_is_hidden_alone_or_after_a_listed_name(name):
+    hidden = " ".join("[NOMBRE]" for _ in name.split())
+    check(f"Se atiende a {name}, usa insulina.", f"Se atiende a {hidden}, usa insulina.")
+
+
+@pytest.mark.parametrize("name", ["Eulogia", "Dolores", "Rosa Soto", "marta"])
+def test_a_name_after_the_word_patient_is_hidden(name):
+    check(f"Paciente {name} refiere dolor.", "Paciente [NOMBRE] refiere dolor.")
+
+
+@pytest.mark.parametrize("text", ["Paciente hipertensa, sin insulina.", "PACIENTE MUJER."])
+def test_a_description_after_the_word_patient_stays_visible(text):
+    check(text, text)
+
+
+def test_a_hidden_name_is_hidden_again_wherever_it_is_repeated():
+    check(
+        "Sra. Eulogia Quilodrán. EULOGIA usa insulina, y quilodran lo confirma.",
+        "Sra. [NOMBRE]. [NOMBRE] usa insulina, y [NOMBRE] lo confirma.",
+    )
+
+
+def test_d43_a_surname_that_is_also_a_relative_does_not_hide_the_relative():
+    check(
+        "Paciente Rosa Nieto. Nieto refiere que su nieto usa insulina.",
+        "Paciente [NOMBRE]. [NOMBRE] refiere que su nieto usa insulina.",
+    )
+
+
+def test_d47_a_surname_that_is_also_a_month_does_not_hide_the_dates():
+    check(
+        "Elena Mayo, diabetes diagnosticada en mayo de 2023. Mayo del 2024: control. Mayo.",
+        "[NOMBRE], diabetes diagnosticada en mayo de 2023. Mayo del 2024: control. [NOMBRE].",
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Plaquetas 250.000, presión 130/80, VFG estimada 72 mL/min.",
+        "Diagnosticada en 2019. 1000 mg de metformina.",
+        "Control del 12-05-2023 y del 25/11/2026.",
+        "Glicemia 98 2023.",
+        "Insulina Lantus 10 UI. Insulina Glargina 20 UI.",
+        "ANA positivo, con dolores y luz intensa.",
+        "Su nieto usa insulina.",
+        "Paciente Femenina de 58 años. Paciente Varón de 60 años.",
+        "Metformina 850 mg, Ácido Acetilsalicílico 100 mg, Losartán 50 mg.",
+        "DIABETES MELLITUS TIPO 2 DIAGNOSTICADA EN MARZO DEL AÑO 2020.",
+        "Paciente DM tipo 2 desde 2019. DM II.",
+        "Participa actualmente en el estudio ABC-75.",
+        "PACIENTE MUJER DE 58 AÑOS. DIABETES MELLITUS TIPO 2. NO USA INSULINA NPH.",
+        "Diabetes Mellitus Tipo 2 Diagnosticada En Marzo De 2020.",
+        "Velocidad De Filtración Glomerular 25, Insuficiencia Renal Grave.",
+        "  Dos  espacios,\n«comillas» y un salto.\r\n",
+    ],
+)
+def test_r3_a_text_without_personal_data_stays_identical(text):
+    check(text, text)
+
+
+def test_d47_the_name_list_has_no_word_that_must_stay_visible():
+    ordinary_words = {"rosa", "luz", "flor", "paz", "ana", "eva", "cesar", "marco", "segundo"}
+    ordinary_words |= {"rojas", "flores", "fuentes", "reyes", "campos", "castillo", "cortes"}
+    assert len(COMMON_NAMES) > 200
+    assert COMMON_NAMES.isdisjoint(NEVER_HIDDEN | MONTHS | ordinary_words)
+
+
+def test_d69_a_redacted_text_does_not_show_its_content():
+    redacted = redact("Sra. Eulogia usa insulina.")
+    assert redacted.hidden_names == {"eulogia"}
+    assert "eulogia" not in repr(redacted).lower()
+    assert "insulina" not in repr(redacted)
+
+
+def test_the_unlabeled_official_notes_pass_with_their_clinical_text_identical():
+    """Compares only counts: a failure must not show a note."""
+    batch = read_official_notes(
+        OFFICIAL_DATA / "notas_clinicas.csv",
+        OFFICIAL_DATA / "etiquetas.csv",
+        NoteSelection.UNLABELED,
+    )
+    label = "Datos de contacto: "
+    counts = {"identical": 0, "only the contact block hidden": 0, "other": 0}
+    for note in batch.notes:
+        sent = AuthorizedText(redact(note.text)).text
+        clinical_text, has_contact, _ = note.text.partition(label)
+        if sent != clinical_text + (f"{label}[CONTACTO]" if has_contact else ""):
+            counts["other"] += 1
+        else:
+            counts["only the contact block hidden" if has_contact else "identical"] += 1
+    assert counts == {"identical": 25, "only the contact block hidden": 5, "other": 0}

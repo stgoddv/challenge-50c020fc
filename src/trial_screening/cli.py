@@ -346,10 +346,20 @@ def _ask_model(batch: NoteBatch, source: ModelSource) -> Path:
         client, ask, notice = ollama, ollama.ask_ollama, ASKING_OLLAMA
     model = client.describe_model()
     print(notice, flush=True)
-    recording = record_answers(batch, ask, model, client.compute_fingerprint(), RECORDINGS)
+    recording = record_answers(
+        batch, ask, model, client.compute_fingerprint(), RECORDINGS, _show_progress
+    )
     # Shown before evaluating: if that fails, the answers can be used again.
     print(f"Grabación: {recording.as_posix()}", flush=True)
     return recording
+
+
+def _show_progress(position: int, total: int) -> None:
+    """Shows that a note is done, without saying which one."""
+    # Other programs read this line while the model is asked: its form and the flush are for them.
+    # If one closes the output, the answers not yet recorded must not be lost.
+    with suppress(OSError):
+        print(f"Nota {position} de {total}", flush=True)
 
 
 def _measure(options: argparse.Namespace) -> int:

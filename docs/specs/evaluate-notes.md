@@ -296,6 +296,8 @@ Los asigna el código, no el modelo. Los usan el aviso, el detalle y «datos que
   defectuosa y lo busca en toda la salida.
 - **Conteo previo:** evaluar tiene una opción que termina en el paso 3, sin enviar ni guardar nada, y muestra solo cuatro conteos: notas leídas, filas apartadas, notas con algún dato oculto y notas bloqueadas. Se
   usa antes de medir ([plan, sección 7](evaluation-plan.md#7-cómo-se-mide)).
+- **Avance:** mientras se le pregunta a un modelo, al terminar cada nota se muestra una línea como «Nota 7 de 30», para que una corrida de varios minutos no parezca detenida. Cuenta también las que no se envían, así que siempre
+  llega al total; las filas apartadas al leer no entran en él. No dice qué nota es. Otros programas pueden leerla: tiene siempre esa forma y sale en el momento. Si cierran la salida, se sigue preguntando y queda la grabación, aunque el comando termina con error y sin corrida. Con una grabación o con la regla simple no se muestra.
 - **Cómo termina el comando:** con 0 si llegó al final, aunque haya notas no procesadas ([D6](../decisions.md#d6)); con 1 si se detuvo por el archivo de notas, el modelo, la grabación, la base o un error interno, y también si la corrida quedó guardada pero
   fallaron sus avisos; con 2 si los argumentos no son válidos; con 130 si alguien lo corta. Si se corta antes de guardar la corrida, no queda nada de ella, ni la grabación si todavía estaba preguntando. Si es después, la
   corrida queda, y de sus avisos, todos o ninguno ([D130](minor-decisions.md#d130)). Las notas no tienen un valor por defecto ([D18](minor-decisions.md#d18)). Lo demás sí: sin indicar nada se evalúa con el asistente, repitiendo la grabación publicada, así que un descuido no le pregunta a ningún

@@ -1,6 +1,6 @@
 # Ocultar datos personales en notas clínicas en español
 
-Investigación del 2026-12-18, ampliada el 2026-12-19 con derivaciones chilenas reales.
+Investigación del 2026-12-18.
 
 ## Pregunta
 
@@ -21,7 +21,7 @@ Las filas usan corpus y métricas distintas: no se comparan entre sí.
 
 | Texto evaluado | Resultado | Fuente |
 |---|---|---|
-| Notas chilenas de salud laboral | Entrenado con MEDDOCAN (casos clínicos de España con datos inventados): F1 0,990 en MEDDOCAN y **0,498 o 0,381** en las chilenas. Entrenado con las chilenas: 0,853 y 0,834 | [ClinicalNLP 2024](https://aclanthology.org/2024.clinicalnlp-1.11.pdf) |
+| Notas chilenas de salud laboral | Entrenado con MEDDOCAN (casos clínicos en español; su artículo lo describe como un corpus sintético, con datos personales agregados a partir de informes de alta y registros de genética clínica): F1 0,990 en MEDDOCAN y **0,498 o 0,381** en las chilenas. Entrenado con las chilenas: 0,853 y 0,834 | [ClinicalNLP 2024](https://aclanthology.org/2024.clinicalnlp-1.11.pdf) |
 | Notas reales de un hospital de Barcelona, solo nombres de personal sanitario | Entrenado con MEDDOCAN: recall 0,992 en MEDDOCAN y **0,207** en las notas reales. Sumando notas propias: 0,966 | [CARMEN-I, 2025](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12215073/) |
 | Informes radiológicos de Valencia | Recall global 97,18 % en casa y 69,18 % en MEDDOCAN. Un modelo de MEDDOCAN logró **26,54 %** en los informes. Solo nombres: 94 a 96 % en casa, 77 a 84 % fuera | [Pérez-Díez y otros, 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8006627/) |
 | 599 casos reales de Málaga | Recall de personas 0,969: 4 de 130 nombres no quedaron bien marcados | [López-García y otros](https://riuma.uma.es/bitstreams/1ddb8e1e-b897-423a-a8fa-30479cfc4a0a/download) |
@@ -52,16 +52,6 @@ lista suma poco, pero es la única que ve un nombre suelto sin etiqueta. El huec
 
 El costo de las parejas: unas 56 parejas clínicas ocultadas de más en los 250 casos, sin contar dos rótulos fijos del corpus. Entre ellas, «Etopósido y
 Cisplatino» y «Diabetes Mellitus». Por eso hace falta un vocabulario clínico permitido.
-
-### En derivaciones chilenas reales, lo que se escapaba eran apellidos de médicos
-
-Medición propia en [9.000 derivaciones reales de hospitales públicos chilenos](https://zenodo.org/records/7555181), que ya vienen desidentificadas pero conservan apellidos de médicos. Solo sirven para ver cómo se
-escribe y qué texto clínico se tapa, no cómo aparece el paciente.
-
-- Hay 145 menciones de «Dr.» o «Dra.». En 11 quedaba a la vista parte del nombre: un apellido en minúsculas («dr quilodran»), tras un signo («DR, QUILODRAN») o tras una inicial («Dra G. Quilodran»).
-- Hay un solo teléfono, de 8 dígitos, y lo anuncia la palabra «fono».
-- Aceptar un signo o iniciales tras «Dr.», un número tras «fono» y una lista de 100 apellidos cambió 8 textos, y en los 8 lo ocultado es un dato personal.
-- «SRA» suele ser «sin ruidos agregados», y «H. PYLORI» o «E. Chagas» tienen la forma de una inicial y un apellido. Por eso el signo y las iniciales se aceptan solo tras «Dr.».
 
 ### Validar el dígito del RUT produce filtraciones
 
@@ -249,8 +239,7 @@ Consultadas el 2026-12-18. «Abierta» significa leída completa o en la parte c
 | [López-García y otros, Málaga](https://riuma.uma.es/bitstreams/1ddb8e1e-b897-423a-a8fa-30479cfc4a0a/download) | Abierta |
 | [Comparación de métodos en español, ClinicalNLP 2026](https://aclanthology.org/2026.clinicalnlp-1.31.pdf) | Abierta |
 | [MEDDOCAN, resumen de la tarea, 2019](https://ceur-ws.org/Vol-2421/MEDDOCAN_overview.pdf) | Abierta |
-| [Chilean Waiting List Corpus](https://zenodo.org/records/7555181), licencia no comercial | Los 9.000 textos, procesados en el propio equipo |
-| [Apellidos inscritos en 2017, Registro Civil, publicados por Emol](https://www.emol.com/especiales/2018/actualidad/nacional/ranking-apellidos/RankingApellidos2017.json) | Datos completos; no declara licencia |
+| [Apellidos inscritos en 2017, Registro Civil, publicados por Emol](https://www.emol.com/especiales/2018/actualidad/nacional/ranking-apellidos/RankingApellidos2017.json) | Datos completos, consultados el 2026-12-19; no declara licencia |
 | [DeidSharp, 2026](https://arxiv.org/pdf/2611.12709) y [Morpheus, 2026](https://arxiv.org/pdf/2610.25155) | Abiertas; sin revisión por pares |
 | [Philter, 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7156708/) y su [código](https://github.com/BCHSI/philter-ucsf) | Abiertos |
 | [Código de Presidio](https://github.com/data-privacy-stack/presidio) | Abierto |

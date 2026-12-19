@@ -41,7 +41,7 @@ Cada prueba es un trozo de nota con un dato inventado. Se espera que el dato no 
 | RUT | Con y sin puntos, con y sin guion, K minúscula, dígito verificador inválido | R6; riesgo |
 | Teléfono | Con y sin +56; con espacios, guiones o todo junto; agrupado de a dos y de a tres; después de un año y un punto («en 2019. 1000 mg»); tras «fono», de 6 dígitos y seguido de la edad o de una fecha | R6; riesgo |
 | Correo | Normal, con partes del nombre, «arroba» escrito | R6; riesgo |
-| Parecidos que no se deben ocultar | Fechas, «plaquetas 250.000», medicamentos con mayúscula, «ANA» como examen, «SRA» como «sin ruidos agregados», «fono 2026», «cel normales» | Riesgo |
+| Parecidos que no se deben ocultar | Fechas, «plaquetas 250.000», medicamentos con mayúscula, «ANA» como examen, «SRA» seguida de un guion y un examen, «fono 2025», «cel aisladas» | Riesgo |
 | Pegado a un dato clínico | «María Soto, 58 años, HbA1c 8,4 %» | Riesgo |
 | Parentesco y apellido | «Madre Rosa Soto», «Rosa Nieto», «Nieto Soto, Rosa», «su nieto usa insulina»; y personas que no son parientes: «Cuidadora Rosa Soto», «Vecina Rosa Soto» | Riesgo; R5 |
 

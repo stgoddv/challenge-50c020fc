@@ -70,10 +70,13 @@ escribe cada médico o sistema.
 |---|---|---|
 | Formato | Correo, teléfono, y RUT sin validar el dígito, en los [formatos cubiertos](#formatos-cubiertos) | No confundir con fechas ni con números clínicos |
 | Bloque de contacto | Todo lo que sigue a «Datos de contacto:» | Se oculta entero ([D44](minor-decisions.md#d44)) |
-| Contexto | Lo que sigue a un título (Sr., Sra., Srta., don, doña, Dr., Dra., o su forma completa), a «Nombre:», a un parentesco («su hija») o a «paciente». Tras «Dr.», «Dra.», «Drs.» o «Dres.» puede haber además una coma o un guion («DR, QUILODRAN»), y hasta dos iniciales con punto, que se ocultan junto con el apellido («Dra. J.P. Quilodrán») | Con «Sra.» no se acepta un signo: «SRA - Tiroides normal» es «sin ruidos agregados». Tras «Dr.», «Dra.», «Drs.» o «Dres.», la línea siguiente no se toma como nombre: puede ser una indicación («Indicaciones de la Dra.» y, debajo, «Suspender insulina»). El parentesco queda visible. Se oculta si va con mayúscula; en minúsculas, solo si está en la lista ([D43](minor-decisions.md#d43)) |
+| Contexto | Lo que sigue a un título (Sr., Sra., Srta., don, doña, Dr., Dra., o su forma completa), a «Nombre:», a un parentesco («su hija») o a «paciente». Tras «Dr.», «Dra.», «Drs.» o «Dres.» puede haber además una coma o un guion («DR, QUILODRAN»), y hasta dos iniciales con punto, que se ocultan junto con el apellido («Dra. J.P. Quilodrán») | Con «Sra.» no se acepta un signo: criterio nuestro. Tras «Dr.», «Dra.», «Drs.» o «Dres.», la línea siguiente no se toma como nombre: puede ser una indicación («Indicaciones de la Dra.» y, debajo, «Suspender insulina»). El parentesco queda visible. Se oculta si va con mayúscula; en minúsculas, solo si está en la lista ([D43](minor-decisions.md#d43)) |
 | Parejas con mayúscula | Dos o más palabras seguidas con mayúscula, sobre el original, y la forma «Nieto Soto, Rosa» | No si son términos clínicos, parentescos, negaciones ni verbos. Es la capa que más aporta sola ([evidencia](../research/note-redaction.md)) |
 | Lista de nombres y apellidos | Un nombre de pila o un apellido común suelto, también en minúsculas | No trae los que también son palabras comunes ([D47](minor-decisions.md#d47)) |
 | Repetición | Un nombre ya hallado, en otra parte del texto | Si también es un mes o un parentesco, solo con mayúscula |
+
+El signo y las iniciales tras «Dr.», los apellidos de la lista y el teléfono tras su etiqueta cumplen R6. Se prueban con ejemplos inventados: los [casos propios](../../data/trap-cases/README.md#datos-personales) PD-49 a PD-56 y
+`tests/test_redaction.py`, que comprueban qué se oculta y qué dato clínico tiene que quedar.
 
 Las capas son **complementarias**, porque cada una ve algo que las otras no, y donde fallar es grave también **redundantes**: dos cubren lo mismo por caminos
 distintos. La redundancia solo sirve si no fallan por la misma causa. Por eso una capa barata se queda aunque «dé igual» en las pruebas, y se quita solo si

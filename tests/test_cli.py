@@ -3,6 +3,8 @@
 import json
 import socket
 import sqlite3
+import subprocess
+import sys
 from contextlib import closing
 
 import pytest
@@ -479,3 +481,12 @@ def test_the_measurement_reads_the_recording_and_the_list_of_a_person(
     recording.unlink()
     assert main(measure) == 1
     assert capsys.readouterr().err == "Error: unreadable_recording\n"
+
+
+@pytest.mark.parametrize("module", ["trial_screening", "trial_screening.cli"])
+def test_python_runs_the_package_as_the_command(project, module):
+    finished = subprocess.run(
+        [sys.executable, "-m", module, "measure"], capture_output=True, encoding="utf-8"
+    )
+    assert finished.returncode == 2
+    assert finished.stderr.startswith("Error: run_required\n")

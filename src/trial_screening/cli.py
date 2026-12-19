@@ -470,3 +470,7 @@ def _report_failure(code: str, exit_code: int = FAILED, advice: str | None = Non
     if advice:
         print(advice, file=sys.stderr)
     return exit_code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

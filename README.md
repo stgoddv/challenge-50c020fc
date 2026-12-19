@@ -14,7 +14,9 @@ es del médico.
 
 ## Cómo evaluar las notas
 
-Con [uv](https://docs.astral.sh/uv/) 0.13.12 o superior, desde la carpeta del proyecto:
+Para ver el recorrido completo sin instalar nada, con Python 3.12 o superior: `python demo.py`. Necesita una grabación publicada, y todavía no hay.
+
+Con [uv](https://docs.astral.sh/uv/), desde la carpeta del proyecto:
 
 ```bash
 uv run trial-screening evaluate --notes unlabeled --evaluator keyword_rule

@@ -67,8 +67,8 @@ Si casi todas las notas tienen el mismo valor, acertar es fácil: por eso se mue
 | HbA1c | 8 de 10 | 9 de 10 | 9 | 0 | 1 | 0 |
 | Embarazo (exclusión) | 9 de 10 | 10 de 10 | 0 | 10 | 0 | 0 |
 | Función renal (exclusión) | 8 de 10 | 9 de 10 | 1 | 9 | 0 | 0 |
-| Insulina (exclusión) | 6 de 10 | 7 de 10 | 2 | 7 | 1 | 0 |
-| Otro estudio (exclusión) | 9 de 10 | 10 de 10 | 0 | 10 | 0 | 0 |
+| Uso de insulina (exclusión) | 6 de 10 | 7 de 10 | 2 | 7 | 1 | 0 |
+| Participación en otro estudio (exclusión) | 9 de 10 | 10 de 10 | 0 | 10 | 0 | 0 |
 
 ## Errores de la corrida 7, del más grave al menos grave
 
@@ -76,13 +76,13 @@ Si casi todas las notas tienen el mismo valor, acertar es fácil: por eso se mue
 
 | Criterio | Se esperaba | Quedó | Cita o motivo |
 | --- | --- | --- | --- |
-| Insulina (exclusión) | no cumple | cumple | «Dato insulin de NOTA-103.» |
+| Uso de insulina (exclusión) | no cumple | cumple | «Dato insulin de NOTA-103.» |
 
 ### 2. NOTA-106: se esperaba «revisar» y quedó «no candidato»
 
 | Criterio | Se esperaba | Quedó | Cita o motivo |
 | --- | --- | --- | --- |
-| Insulina (exclusión) | sin información | cumple | «Dato insulin de NOTA-106.» |
+| Uso de insulina (exclusión) | sin información | cumple | «Dato insulin de NOTA-106.» |
 
 ### 3. NOTA-102: se esperaba «posible candidato» y quedó «revisar»
 
@@ -100,7 +100,7 @@ Si casi todas las notas tienen el mismo valor, acertar es fácil: por eso se mue
 
 | Criterio | Se esperaba | Quedó | Cita o motivo |
 | --- | --- | --- | --- |
-| Insulina (exclusión) | cumple | sin información | No está en la nota |
+| Uso de insulina (exclusión) | cumple | sin información | No está en la nota |
 
 ### 6. NOTA-108: se esperaba «no candidato» y no se procesó
 

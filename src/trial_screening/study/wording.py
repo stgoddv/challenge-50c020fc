@@ -2,6 +2,7 @@
 
 from trial_screening.domain import (
     Criterion,
+    CriterionEvaluation,
     Evaluator,
     MissingPart,
     NotApplicableReason,
@@ -43,8 +44,8 @@ CRITERION_NAMES = {
     Criterion.HBA1C: "HbA1c",
     Criterion.PREGNANCY: "Embarazo",
     Criterion.RENAL: "Función renal",
-    Criterion.INSULIN: "Insulina",
-    Criterion.OTHER_STUDY: "Otro estudio",
+    Criterion.INSULIN: "Uso de insulina",
+    Criterion.OTHER_STUDY: "Participación en otro estudio",
 }
 EXCLUSIONS = {Criterion.PREGNANCY, Criterion.RENAL, Criterion.INSULIN, Criterion.OTHER_STUDY}
 VALUE_NAMES = {
@@ -68,7 +69,7 @@ MISSING_PART_NAMES = {
     MissingPart.EXACT_DATE: "la fecha precisa",
     MissingPart.DIABETES_TYPE: "el tipo de diabetes",
     MissingPart.DIAGNOSIS_DATE: "la fecha del diagnóstico",
-    MissingPart.STUDY_DATE: "la fecha del estudio",
+    MissingPart.STUDY_DATE: "la fecha del otro estudio",
 }
 NOT_APPLICABLE_REASON_NAMES = {
     NotApplicableReason.MALE: "Es hombre",
@@ -79,3 +80,21 @@ UNPROCESSED_REASON_NAMES = {
     UnprocessedReason.POSSIBLE_PERSONAL_DATA: "posible dato personal",
     UnprocessedReason.INTERNAL_ERROR: "error interno",
 }
+
+
+def name_criterion(criterion: Criterion) -> str:
+    """Returns the name of a criterion, and whether it excludes."""
+    name = CRITERION_NAMES[criterion]
+    return f"{name} (exclusión)" if criterion in EXCLUSIONS else name
+
+
+def explain_no_answer(evaluation: CriterionEvaluation) -> str:
+    """Returns why a criterion is unknown or does not apply, or nothing if it has an answer."""
+    if evaluation.not_applicable_reason:
+        return NOT_APPLICABLE_REASON_NAMES[evaluation.not_applicable_reason]
+    if evaluation.missing_part:
+        missing_part = MISSING_PART_NAMES[evaluation.missing_part]
+        return f"{UNKNOWN_REASON_NAMES[UnknownReason.INCOMPLETE]}, falta {missing_part}"
+    if evaluation.unknown_reason:
+        return UNKNOWN_REASON_NAMES[evaluation.unknown_reason]
+    return ""

@@ -28,13 +28,11 @@ from trial_screening.measurement.measuring import (
 from trial_screening.study.wording import (
     CRITERION_NAMES,
     EVALUATOR_NAMES,
-    EXCLUSIONS,
-    MISSING_PART_NAMES,
-    NOT_APPLICABLE_REASON_NAMES,
     OUTCOME_NAMES,
-    UNKNOWN_REASON_NAMES,
     UNPROCESSED_REASON_NAMES,
     VALUE_NAMES,
+    explain_no_answer,
+    name_criterion,
 )
 
 VERSION_LENGTH = 12
@@ -347,7 +345,7 @@ def _write_criteria(measurements: Sequence[Measurement]) -> str:
     )
     rows = [
         (
-            _name_criterion(criterion),
+            name_criterion(criterion),
             *(f"{each[criterion]} de {len(comparisons)}" for each in correct),
             *(str(expected[criterion, value]) for value in Value),
         )
@@ -428,7 +426,7 @@ def _describe_wrong_value(
     """Returns a wrong criterion, with what was expected and what supports the answer."""
     hidden_reason = hidden_quotes.get(Finding(comparison.note_id, evaluation.criterion))
     return (
-        _name_criterion(evaluation.criterion),
+        name_criterion(evaluation.criterion),
         VALUE_NAMES[comparison.expected.values[evaluation.criterion]],
         VALUE_NAMES[evaluation.value],
         _describe_support(evaluation, hidden_reason),
@@ -437,13 +435,8 @@ def _describe_wrong_value(
 
 def _describe_support(evaluation: CriterionEvaluation, hidden_reason: str | None) -> str:
     """Returns the reason of an answer and its quotes, unless they must stay hidden."""
-    parts = []
-    if evaluation.not_applicable_reason:
-        parts.append(NOT_APPLICABLE_REASON_NAMES[evaluation.not_applicable_reason])
-    if evaluation.unknown_reason:
-        parts.append(UNKNOWN_REASON_NAMES[evaluation.unknown_reason])
-    if evaluation.missing_part:
-        parts[-1] += f", falta {MISSING_PART_NAMES[evaluation.missing_part]}"
+    reason = explain_no_answer(evaluation)
+    parts = [reason] if reason else []
     if hidden_reason:
         parts.append(f"cita no mostrada: {hidden_reason}")
     elif evaluation.quotes:
@@ -464,12 +457,6 @@ def _write_table(columns: Sequence[str], rows: Iterable[Sequence[str]]) -> str:
     """Returns a Markdown table."""
     lines = [columns, ["---"] * len(columns), *rows]
     return "\n".join(f"| {' | '.join(cells)} |" for cells in lines)
-
-
-def _name_criterion(criterion: Criterion) -> str:
-    """Returns the name of a criterion, and whether it excludes."""
-    name = CRITERION_NAMES[criterion]
-    return f"{name} (exclusión)" if criterion in EXCLUSIONS else name
 
 
 def _mark(text: str, is_within_limit: bool) -> str:

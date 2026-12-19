@@ -123,7 +123,10 @@ En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya
   - dice qué condiciones y mínimos se cumplen y cuáles no, sin esconder los que fallan;
   - ordena los errores del más grave al menos grave, como en el [plan](../evaluation-plan.md#2-qué-error-es-peor), con la cita y el motivo, para elegir los 3 que se explican (CA7);
   - incluye los aciertos por criterio;
-  - informa el tiempo por nota, con la mediana y el total: la primera respuesta, con el modelo recién cargado, tarda varias veces más y movería un promedio. Si el servicio es pagado, el costo por nota (RF11);
+  - incluye las notas correctas por completo y, por criterio, cuántos errores son inventados, omitidos, mal leídos o de una nota no procesada;
+  - en un grupo de 30 notas, dice el margen de cada conteo de notas ([D132](minor-decisions.md#d132)). Nunca el de criterios ni citas;
+  - informa el tiempo por nota, sin promedio: la primera respuesta, con el modelo recién cargado, tarda varias veces más y lo movería. Si el servicio es pagado, el costo por nota (RF11). El tiempo y los tokens suman todos los intentos;
+  - cuenta, sin juzgarlos, los criterios que quedaron «no verificado». Sale de lo guardado, así que no ve un rechazo que no cambió el criterio: la fecha de una diabetes tipo 1, o un embarazo que no aplica;
   - lleva la fecha de la corrida, no la de hoy, para que medir dos veces dé el mismo texto. No reemplaza a uno anterior;
   - dice qué corridas midió, con qué modelo y versión;
   - las notas propias se informan aparte, nunca sumadas a las oficiales. Sus mínimos no son los de un grupo de 30: solo se exige que nadie quede descartado por error;

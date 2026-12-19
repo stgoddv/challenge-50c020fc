@@ -129,7 +129,9 @@ def test_the_keyword_rule_is_right_in_the_30_unlabeled_notes(run, unlabeled_run)
     code, report, error = run("measure", "--run", "1")
     assert (code, error) == (0, "")
     assert report.startswith("# Medición: 30 notas sin etiqueta oficial\n")
-    assert find_row(report, "| **Resultados correctos**").endswith("| **30 de 30** |")
+    assert find_row(report, "| **Resultados correctos**").endswith(
+        "| **30 de 30**; al menos 90 % |"
+    )
     assert report.count("| 30 de 30 |") == 7
     assert find_row(report, "| CA2.").endswith("| Se cumple, en 184 citas |")
     assert find_row(report, "| CA3.").startswith("| CA3. Ningún dato personal a la vista | Pendi")
@@ -141,7 +143,7 @@ def test_the_keyword_rule_discards_two_of_our_own_cases_by_error(run):
     _, report, _ = run("measure", "--run", "1")
     assert report.startswith("# Medición: 14 casos propios\n")
     assert find_row(report, "| **Resultados correctos**").endswith("| **12 de 14** |")
-    assert find_row(report, "| Insulina (exclusión) | 12 de 14 |")
+    assert find_row(report, "| Insulina (exclusión) | 12 de 14: 2 inventados |")
     assert report.count("| 14 de 14 |") == 6
     titles = [line.split(":")[0] for line in report.splitlines() if line.startswith("### ")]
     assert titles == ["### 1. CASO-004", "### 2. CASO-011"]
@@ -190,9 +192,11 @@ def test_ca1_a_discarded_candidate_is_the_first_error(run, database, unlabeled_r
     _, report, _ = run("measure", "--run", "1")
     assert find_row(report, "| CA1.").endswith("| **No se cumple: NOTA-001** |")
     assert find_row(report, "| Candidatos descartados").endswith(
-        "| **1 de 10, fuera del límite** |"
+        "| **1 de 10, fuera del límite**; entre 2 % y 40 % |"
     )
-    assert find_row(report, "| **Resultados correctos**").endswith("| **29 de 30** |")
+    assert find_row(report, "| **Resultados correctos**").endswith(
+        "| **29 de 30**; entre 83 % y 99 % |"
+    )
     assert find_row(report, "### 1.").startswith("### 1. NOTA-001: se esperaba «posible candidato»")
 
 
@@ -236,7 +240,7 @@ def test_two_runs_are_shown_side_by_side(run, database, unlabeled_run):
     code, report, _ = run("measure", "--run", "1", "--compare-with", "2")
     assert code == 0
     assert find_row(report, "| **Resultados correctos**").endswith(
-        "| **30 de 30** | **29 de 30** |"
+        "| **30 de 30**; al menos 90 % | **29 de 30**; entre 83 % y 99 % |"
     )
     assert "corrida 1: NOTA-001. Solo acierta la corrida 2: ninguna nota." in report
 

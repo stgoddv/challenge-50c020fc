@@ -9,6 +9,7 @@ from measurement_cases import (
     MET,
     NOT_CANDIDATE,
     REVIEW,
+    UNKNOWN,
     build_run,
     expect,
     measure,
@@ -16,7 +17,13 @@ from measurement_cases import (
     write_texts,
 )
 from trial_screening.assistant.recording import Exchange, Recording, RecordingError
-from trial_screening.domain import Criterion, Evaluator, UnprocessedNote, UnprocessedReason
+from trial_screening.domain import (
+    Criterion,
+    Evaluator,
+    UnknownReason,
+    UnprocessedNote,
+    UnprocessedReason,
+)
 from trial_screening.measurement.checks import Finding, RecordedText, find_listed_data
 from trial_screening.measurement.measuring import (
     Condition,
@@ -162,7 +169,7 @@ def test_ca3_a_note_where_nothing_was_hidden_does_not_have_to_be_listed():
 def test_the_other_notes_of_a_recording_are_not_measured():
     recording = record(sent="9 5550 4118", note_ids=("NOTA-999", ONE, OTHER))
     assert "Pendiente" in find_row(recording, "| CA3.")
-    assert "14 s en total" in find_row(recording, "| Tiempo")
+    assert "Tiempo total: 14 s." in find_row(recording, "- Tokens")
 
 
 @pytest.mark.parametrize("recording", [None, record(note_ids=(ONE,))])
@@ -171,14 +178,71 @@ def test_a_run_is_not_measured_without_all_that_it_sent(recording):
         measure(RUN, ANSWERS, recording=recording)
 
 
-def test_the_time_is_the_median_and_the_total():
-    run = build_assistant_run(*(obtain(note_id, REVIEW) for note_id in ("NOTA-103", ONE, OTHER)))
-    recording = record(note_ids=("NOTA-103", ONE, OTHER))
-    slow = replace(recording.exchanges[0], duration_ms=22_600)
+def test_the_time_is_next_to_the_results_and_the_tokens_in_the_detail():
+    note_ids = ("NOTA-103", ONE, OTHER)
+    run = build_assistant_run(*(obtain(note_id, REVIEW) for note_id in note_ids))
+    recording = record(note_ids=note_ids)
+    slow = replace(recording.exchanges[0], duration_ms=22_600, input_tokens=2150, output_tokens=9)
     recording = replace(recording, exchanges=(slow, *recording.exchanges[1:]))
     assert find_row(recording, "| Tiempo", run=run) == (
-        "| Tiempo por nota, mediana | — | 8,0 s; 37 s en total |"
+        "| Tiempo por nota, en segundos (p50 / máximo) | — | 8,0 / 22,6 |"
     )
+    assert find_row(recording, "- Tokens", run=run) == (
+        "- Tokens por nota (p50): 1.000 de entrada y 400 de salida. Tiempo total: 37 s."
+    )
+
+
+@pytest.mark.parametrize(
+    ("note_count", "shown"),
+    [
+        (59, "(p50 / máximo) | — | 30,0 / 59,0 |"),
+        (60, "(p50 / p95 / máximo) | — | 30,0 / 57,0 / 60,0 |"),
+    ],
+)
+def test_the_p95_needs_60_notes(note_count, shown):
+    """With fewer, it is almost the maximum."""
+    note_ids = [ONE, OTHER, *(f"NOTA-{number}" for number in range(201, 199 + note_count))]
+    run = build_assistant_run(*(obtain(note_id, REVIEW) for note_id in note_ids))
+    recording = record(note_ids=note_ids)
+    exchanges = tuple(
+        replace(each, duration_ms=1000 * place)
+        for place, each in enumerate(recording.exchanges, start=1)
+    )
+    row = find_row(replace(recording, exchanges=exchanges), "| Tiempo", run=run)
+    assert row.endswith(shown)
+
+
+def test_what_the_verification_rejected_is_counted_without_judging_it():
+    evaluations = [obtain(each, REVIEW, insulin=UNKNOWN, hba1c=UNKNOWN) for each in (ONE, OTHER)]
+    evaluations = [leave_unverified(each, Criterion.INSULIN) for each in evaluations]
+    evaluations[0] = leave_unverified(evaluations[0], Criterion.HBA1C)
+    row = find_row(record(), "- La verificación", run=build_assistant_run(*evaluations))
+    assert row == (
+        "- La verificación no aceptó el dato del modelo en 3 criterios de 2 notas (HbA1c 1, "
+        "Insulina 2), y quedaron sin información. Esta cifra no dice si hizo bien: el modelo "
+        "pudo haberlo leído mal o bien."
+    )
+    row = find_row(record(), "- La verificación")
+    assert row == "- La verificación no rechazó ningún dato que dejara un criterio sin información."
+
+
+def leave_unverified(note, criterion):
+    """The same evaluation, where the verification did not accept what the model said."""
+    criteria = tuple(
+        replace(each, unknown_reason=UnknownReason.UNVERIFIED)
+        if each.criterion is criterion
+        else each
+        for each in note.evaluation.criteria
+    )
+    return replace(note, evaluation=replace(note.evaluation, criteria=criteria))
+
+
+def test_the_keyword_rule_next_to_the_assistant_says_that_it_has_no_model():
+    assistant = measure(RUN, ANSWERS, recording=record())
+    rule = measure(build_run(*RUN.evaluations), ANSWERS, run_id=2)
+    report = write_report(AnswerGroup.OWN, assistant, rule)
+    assert "(p50 / máximo) | — | 4,0 / 6,0 | Sin modelo |" in report
+    assert "## El modelo" not in write_report(AnswerGroup.OWN, rule)
 
 
 # The list that a person writes

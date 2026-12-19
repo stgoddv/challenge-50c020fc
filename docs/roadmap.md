@@ -70,7 +70,9 @@ Al cerrar el paso 5 se corren las 30 notas sin etiqueta y los casos de ajuste. L
 | Pacientes descartados por error, asistente | 0 | 0 |
 | Citas literales, asistente | 214 de 214 | 96 de 96 |
 | Notas no procesadas, asistente | 0 | 0 |
-| Tiempo por nota, mediana | 5,7 s | 6,2 s |
+| Correctas por completo, asistente | 30 | 14 |
+| Correctas por completo, regla simple | 30 | 12 |
+| Tiempo por nota, p50 y máximo | 5,7 y 6,3 s | 6,0 y 16,0 s |
 
 **Qué no demuestra.** No dice cuánto acierta el asistente con notas nuevas:
 

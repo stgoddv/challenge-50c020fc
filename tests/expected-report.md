@@ -15,12 +15,15 @@ La regla simple busca palabras clave en la nota, sin un modelo de lenguaje. Es l
 
 |  | Debe ser | Corrida 7, regla simple | Corrida 8, regla simple |
 | --- | --- | --- | --- |
-| Candidatos descartados por error | 0 (requisito) | **1 de 3, fuera del límite** | **1 de 3, fuera del límite** |
-| **Resultados correctos** | 27 o más (meta propia) | **4 de 10, fuera del límite** | **5 de 10, fuera del límite** |
-| «Revisar» descartados por error | 0 (meta propia) | **1 de 2, fuera del límite** | **1 de 2, fuera del límite** |
-| Candidatos detectados | 9 o más (meta propia) | **1 de 3, fuera del límite** | **1 de 3, fuera del límite** |
+| Candidatos descartados por error | 0 (requisito) | **1 de 3, fuera del límite**; entre 6 % y 79 % | **1 de 3, fuera del límite**; entre 6 % y 79 % |
+| **Resultados correctos** | 27 o más (meta propia) | **4 de 10, fuera del límite**; entre 17 % y 69 % | **5 de 10, fuera del límite**; entre 24 % y 76 % |
+| Correctas por completo, con los 7 criterios | — | 3 de 10; entre 11 % y 60 % | 4 de 10; entre 17 % y 69 % |
+| «Revisar» descartados por error | 0 (meta propia) | **1 de 2, fuera del límite**; entre 9 % y 91 % | **1 de 2, fuera del límite**; entre 9 % y 91 % |
+| Candidatos detectados | 9 o más (meta propia) | **1 de 3, fuera del límite**; entre 6 % y 79 % | **1 de 3, fuera del límite**; entre 6 % y 79 % |
 | Marcados «posible candidato» que sí lo eran | — | 1 de 2 | 1 de 2 |
 | Enviadas a «revisar» | Lo correcto: 2 | 3 | 3 |
+
+Los porcentajes son el margen por medir pocas notas: entre qué valores podría estar la cifra real, si las demás notas se parecieran a estas (intervalo de Wilson del 95 % o, sin ninguna falla, el límite exacto).
 
 Solo acierta la corrida 7: NOTA-101. Solo acierta la corrida 8: NOTA-102, NOTA-108.
 
@@ -60,15 +63,18 @@ Corrida 8, regla simple:
 
 Si casi todas las notas tienen el mismo valor, acertar es fácil: por eso se muestra cuántas tienen cada uno. En una exclusión, «cumple» quiere decir que el paciente queda excluido.
 
+Inventado: se esperaba «sin información» y dio otro valor. Omitido: al revés. Mal leído: la nota trae el dato y dio otro.
+
 | Criterio | Corrida 7, regla simple | Corrida 8, regla simple | Se esperaba «cumple» | Se esperaba «no cumple» | Se esperaba «sin información» | Se esperaba «no aplica» |
 | --- | --- | --- | --- | --- | --- | --- |
-| Edad | 9 de 10 | 10 de 10 | 8 | 2 | 0 | 0 |
-| Diagnóstico | 8 de 10 | 9 de 10 | 10 | 0 | 0 | 0 |
-| HbA1c | 8 de 10 | 9 de 10 | 9 | 0 | 1 | 0 |
-| Embarazo (exclusión) | 9 de 10 | 10 de 10 | 0 | 10 | 0 | 0 |
-| Función renal (exclusión) | 8 de 10 | 9 de 10 | 1 | 9 | 0 | 0 |
-| Insulina (exclusión) | 6 de 10 | 7 de 10 | 2 | 7 | 1 | 0 |
-| Otro estudio (exclusión) | 9 de 10 | 10 de 10 | 0 | 10 | 0 | 0 |
+| Edad | 9 de 10: 1 no procesado | 10 de 10 | 8 | 2 | 0 | 0 |
+| Diagnóstico | 8 de 10: 1 omitido, 1 no procesado | 9 de 10: 1 omitido | 10 | 0 | 0 | 0 |
+| HbA1c | 8 de 10: 1 omitido, 1 no procesado | 9 de 10: 1 omitido | 9 | 0 | 1 | 0 |
+| Embarazo (exclusión) | 9 de 10: 1 no procesado | 10 de 10 | 0 | 10 | 0 | 0 |
+| Función renal (exclusión) | 8 de 10: 1 mal leído, 1 no procesado | 9 de 10: 1 mal leído | 1 | 9 | 0 | 0 |
+| Insulina (exclusión) | 6 de 10: 1 inventado, 1 omitido, 1 mal leído, 1 no procesado | 7 de 10: 1 inventado, 1 omitido, 1 mal leído | 2 | 7 | 1 | 0 |
+| Otro estudio (exclusión) | 9 de 10: 1 no procesado | 10 de 10 | 0 | 10 | 0 | 0 |
+| **Errores de los 7** | 1 inventado, 3 omitidos, 2 mal leídos, 7 no procesados | 1 inventado, 3 omitidos, 2 mal leídos | 30 | 38 | 2 | 0 |
 
 ## Errores de la corrida 7, del más grave al menos grave
 

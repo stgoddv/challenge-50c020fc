@@ -17,6 +17,7 @@ from trial_screening.domain import (
     Evaluator,
     Outcome,
     Run,
+    UnknownReason,
     UnprocessedReason,
     Value,
 )
@@ -61,6 +62,15 @@ class Condition(StrEnum):
     NO_PERSONAL_DATA = "no_personal_data"
     MISSING_HBA1C = "missing_hba1c"
     INSULIN_USE = "insulin_use"
+
+
+class ValueMistake(StrEnum):
+    """How the value of a criterion can be wrong. An unknown value is always the prudent one."""
+
+    INVENTED = "invented"
+    OMITTED = "omitted"
+    MISREAD = "misread"
+    UNPROCESSED = "unprocessed"
 
 
 @dataclass(frozen=True)
@@ -192,6 +202,35 @@ def count_correct_values(comparisons: Iterable[NoteComparison]) -> Counter[Crite
     )
 
 
+def count_value_errors(
+    comparisons: Iterable[NoteComparison],
+) -> Counter[tuple[Criterion, ValueMistake]]:
+    """Counts the wrong values of each criterion by kind."""
+    return Counter(
+        (criterion, _classify_mistake(comparison, criterion))
+        for comparison in comparisons
+        for criterion in Criterion
+        if not _has_right_value(comparison, criterion)
+    )
+
+
+def count_fully_correct(comparisons: Iterable[NoteComparison]) -> int:
+    """Counts the notes with the right outcome and the seven right values."""
+    return sum(not _has_error(comparison) for comparison in comparisons)
+
+
+def count_unverified(run: Run) -> tuple[Counter[Criterion], int]:
+    """Counts the criteria left unknown because a fact was not accepted, and their notes."""
+    unverified = [
+        (note.note_id, each.criterion)
+        for note in run.evaluations
+        for each in note.evaluation.criteria
+        if each.unknown_reason is UnknownReason.UNVERIFIED
+    ]
+    note_ids = {note_id for note_id, _ in unverified}
+    return Counter(criterion for _, criterion in unverified), len(note_ids)
+
+
 def sort_errors(comparisons: Iterable[NoteComparison]) -> tuple[NoteComparison, ...]:
     """Returns the notes with something wrong, from the most to the least serious."""
     errors = [comparison for comparison in comparisons if _has_error(comparison)]
@@ -284,6 +323,17 @@ def _get_value(comparison: NoteComparison, criterion: Criterion) -> Value | None
 def _has_right_value(comparison: NoteComparison, criterion: Criterion) -> bool:
     """Tells whether a criterion has the expected value."""
     return _get_value(comparison, criterion) is comparison.expected.values[criterion]
+
+
+def _classify_mistake(comparison: NoteComparison, criterion: Criterion) -> ValueMistake:
+    """Returns the kind of a value that is wrong."""
+    if comparison.obtained is None:
+        return ValueMistake.UNPROCESSED
+    if comparison.expected.values[criterion] is Value.UNKNOWN:
+        return ValueMistake.INVENTED
+    if _get_value(comparison, criterion) is Value.UNKNOWN:
+        return ValueMistake.OMITTED
+    return ValueMistake.MISREAD
 
 
 def _has_right_outcome(comparison: NoteComparison) -> bool:

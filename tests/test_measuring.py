@@ -1,5 +1,6 @@
 """Checks every figure of a measurement against counts made by hand, and known systems."""
 
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 
@@ -23,7 +24,13 @@ from measurement_cases import (
     obtain,
     write_texts,
 )
-from trial_screening.domain import Criterion, Outcome, UnprocessedNote, UnprocessedReason
+from trial_screening.domain import (
+    Criterion,
+    Outcome,
+    UnprocessedNote,
+    UnprocessedReason,
+    Value,
+)
 from trial_screening.measurement.answers import read_csv_answers
 from trial_screening.measurement.checks import Finding
 from trial_screening.measurement.measuring import (
@@ -31,8 +38,11 @@ from trial_screening.measurement.measuring import (
     Condition,
     MeasurementError,
     MeasurementProblem,
+    ValueMistake,
     count_correct_values,
+    count_fully_correct,
     count_outcomes,
+    count_value_errors,
     find_only_correct,
     measure_run,
     require_comparable,
@@ -334,3 +344,39 @@ def test_d17_two_runs_made_in_other_conditions_are_not_comparable(other):
         with pytest.raises(MeasurementError) as error:
             require_comparable(main, second)
         assert error.value.problem is MeasurementProblem.RUNS_NOT_COMPARABLE
+
+
+def test_each_wrong_value_is_of_one_kind():
+    counts = count_value_errors(measure(RUN, ANSWERS).comparisons)
+    kinds = Counter()
+    for (_, kind), count in counts.items():
+        kinds[kind] += count
+    assert kinds == {
+        ValueMistake.INVENTED: 1,
+        ValueMistake.OMITTED: 3,
+        ValueMistake.MISREAD: 2,
+        ValueMistake.UNPROCESSED: 7,
+    }
+    assert counts[Criterion.INSULIN, ValueMistake.INVENTED] == 1
+    assert counts.total() + count_correct_values(measure(RUN, ANSWERS).comparisons).total() == 70
+
+
+def test_a_value_that_does_not_apply_is_also_an_answer():
+    """Expecting it and not getting it is an omission, and the other way round, an invention."""
+    answers = {
+        "NOTA-101": expect(REVIEW, pregnancy=Value.NOT_APPLICABLE),
+        "NOTA-102": expect(REVIEW, pregnancy=UNKNOWN),
+    }
+    run = build_run(
+        obtain("NOTA-101", REVIEW, pregnancy=UNKNOWN),
+        obtain("NOTA-102", REVIEW, pregnancy=Value.NOT_APPLICABLE),
+    )
+    assert count_value_errors(measure(run, answers).comparisons) == {
+        (Criterion.PREGNANCY, ValueMistake.OMITTED): 1,
+        (Criterion.PREGNANCY, ValueMistake.INVENTED): 1,
+    }
+
+
+def test_a_note_is_fully_correct_only_with_its_outcome_and_its_seven_values():
+    """The last one is discarded for the right reason, but another criterion is wrong."""
+    assert count_fully_correct(measure(RUN, ANSWERS).comparisons) == 3

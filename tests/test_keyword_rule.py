@@ -106,6 +106,24 @@ def test_only_the_first_years_of_the_note_are_the_age():
         ),
         case("another word that contains the name", "Prediabetes tipo 2 en 2015", NOT_IN_NOTE, []),
         case("type 1", "Diabetes tipo 1", NOT_MET, ["Diabetes tipo 1"]),
+        case(
+            "v6: a mention without a type or a date says nothing against another",
+            "Diabetes tipo 2 diagnosticada en 2018. Educación en diabetes.",
+            MET,
+            ["Diabetes tipo 2 diagnosticada en 2018"],
+        ),
+        case(
+            "v6: the same, with the mention that says nothing first",
+            "Control de diabetes. Diabetes tipo 2 diagnosticada en 2018.",
+            MET,
+            ["Diabetes tipo 2 diagnosticada en 2018"],
+        ),
+        case(
+            "l26: only mentions without a type or a date",
+            "Control de diabetes. Educación en diabetes.",
+            lacks(MissingPart.DIABETES_TYPE),
+            ["diabetes"],
+        ),
     ],
 )
 def test_diagnosis(text, answer, fragments):
@@ -123,6 +141,12 @@ def test_the_type_and_the_date_of_the_diagnosis_are_the_written_ones():
     ("text", "answer", "fragments"),
     [
         case("a negative test", "Test de embarazo negativo", NOT_MET, ["embarazo negativo"]),
+        case(
+            "the same word in feminine",
+            "Prueba de embarazo negativa",
+            NOT_MET,
+            ["embarazo negativa"],
+        ),
         case("a current one", "Cursa embarazo de 12 semanas", MET, ["embarazo"]),
     ],
 )

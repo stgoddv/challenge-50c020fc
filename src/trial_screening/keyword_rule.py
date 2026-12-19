@@ -44,10 +44,11 @@ CURRENT_PARTICIPATION = "participa"
 PARTICIPATION = re.compile(rf"\b(?:{CURRENT_PARTICIPATION}|participo)\b")
 STUDY = re.compile(r"\bestudios?\b")
 DENIAL_BEFORE = re.compile(r"\b(?:no|sin|niega)\b")
-DENIAL_AFTER = re.compile(r"\bnegativo\b")
+DENIAL_AFTER = re.compile(r"\bnegativ[oa]\b")
 
 TYPE_BY_WORDS = {"tipo 1": DiabetesType.TYPE_1, "tipo 2": DiabetesType.TYPE_2}
 NOT_IN_NOTE = NoReading(UnknownReason.MISSING)
+DIAGNOSIS_WITHOUT_DATA = Diagnosis(DiabetesType.UNSPECIFIED, NOT_IN_NOTE)
 
 
 @dataclass(frozen=True)
@@ -67,7 +68,7 @@ def find_facts(text: AuthorizedText, sex: Sex) -> NoteFacts:
     return NoteFacts(
         sex=sex,
         age=_find_age(note),
-        diagnosis=_find_readings(note, DIABETES, _read_diagnosis),
+        diagnosis=_find_diagnosis(note),
         hba1c=_find_readings(note, HBA1C, _read_number),
         pregnancy=_find_readings(note, PREGNANCY, _read_pregnancy),
         renal=_find_readings(note, RENAL, _read_renal),
@@ -82,6 +83,15 @@ def find_facts(text: AuthorizedText, sex: Sex) -> NoteFacts:
 def _find_age(text: str) -> Readings[Decimal] | NoReading:
     """Reads only the first "años" of the note, because the next ones may be a duration."""
     return _gather(_read_age(mention) for mention in islice(_find_mentions(text, YEARS), 1))
+
+
+def _find_diagnosis(text: str) -> Readings[Diagnosis] | NoReading:
+    """Reads the mentions of diabetes. One without data counts only if no other brings any."""
+    found = _find_readings(text, DIABETES, _read_diagnosis)
+    if isinstance(found, NoReading):
+        return found
+    with_data = tuple(each for each in found.mentions if each.content != DIAGNOSIS_WITHOUT_DATA)
+    return Readings(with_data) if with_data else found
 
 
 def _find_insulin(text: str) -> Readings[InsulinUse] | NoReading:

@@ -106,9 +106,25 @@ En todas las notas de la corrida, contra el archivo del que salieron ([D91](mino
 R8 pide comparar con «una regla simple de palabras clave». Es **una opción del comando de evaluar:** hace el mismo recorrido que el asistente y reemplaza solo los pasos 4 (extraer) y 5
 (verificar). No reemplaza el cierre del paso 5: sus citas también se comprueban en la nota ([D17](../decisions.md#d17)).
 
-- **Cómo obtiene los datos:** una lista corta de nombres por criterio, el primer número o fecha que los sigue, y negaciones directas («no», «sin», «niega»). Para la edad, el primer número antes de «años». Para
-  la insulina, si hay una lista de «Medicamentos:» y ninguna palabra de insulina, cuenta como que no la usa. **No usa** la tabla de nombres ni las
-  reglas de la [verificación](verification.md). Sí comparte con el asistente el código que interpreta números y fechas ([D98](minor-decisions.md#d98)).
+- **Cómo obtiene los datos:** busca unas pocas palabras por criterio, sin mirar mayúsculas ni tildes, y lee lo demás en el mismo tramo: sin una coma, un punto, un punto y coma ni un salto de línea entre ambos.
+
+  | Criterio | Palabras | Qué lee en el tramo |
+  |---|---|---|
+  | `edad` | «años» | El número más cercano antes, solo la primera vez que la nota dice «años»: después suele ser una duración |
+  | `diagnostico` | «diabetes» | «tipo 1» o «tipo 2» después. La primera fecha después y, si no hay, la más cercana antes («En 2014 se diagnosticó diabetes») |
+  | `hba1c` | «HbA1c», «hemoglobina glicosilada» | El primer número después |
+  | `embarazo` | «embarazo» | Si está negado |
+  | `renal` | «VFG», «velocidad de filtración glomerular» | El primer número después |
+  | `renal` | «insuficiencia renal grave» | Si está negada |
+  | `insulina` | «insulina» | Si está negada. Si la nota no trae la palabra y sí una lista de «Medicamentos:», no la usa |
+  | `otro_estudio` | «participa» o «participó», con «estudio» o «estudios» después | Si está negado. Si no, «participa» es hoy, y «participó» lleva la fecha, leída como la del diagnóstico |
+
+- **Qué niega:** «no», «sin» o «niega» antes de la palabra, o «negativo» o «negativa» después.
+- **Varias menciones:** entrega todas las que traen el dato, y si llevan a valores distintos el criterio queda dudoso (R5). Una «diabetes» sin tipo ni fecha no cuenta si otra mención trae alguno de los dos; una con solo el tipo sí cuenta, y contra otra con fecha queda dudoso.
+- **Qué comparte:** con el asistente, el código que interpreta números y fechas ([D98](minor-decisions.md#d98)). **No usa** la tabla de nombres ni las reglas de la [verificación](verification.md): su corte en tramos se
+  parece, pero es propio.
+- **En qué falla, y se deja así,** porque ninguna de las 30 notas sin etiqueta lo pide: lee como un uso «Suspendió insulina», la insulina de un familiar e «Insulina: no»; toma el número que esté entre el nombre y su valor
+  («HbA1c del 5 de marzo 8,4 %» es 5), y una dosis como «2000 mg» en el tramo de la diabetes, como un año.
 - **En qué se distingue del asistente:** la regla decide sola; el asistente acepta un dato solo si el modelo y una lectura básica del código coinciden. En redacciones normales se espera
   un empate, también en las notas oficiales ([D1](../decisions.md#d1)). La diferencia está en frases como «suspendió insulina» o «su madre usa insulina»: la regla lee un uso y descarta, y el asistente manda a «revisar» si el
   modelo entiende la frase. También puede ser al revés: la regla lee «niega uso de insulina», y el asistente la manda a «revisar».

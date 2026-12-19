@@ -47,6 +47,10 @@ CONDITION_NAMES = {
         "CA4. Sin HbA1c, queda sin información y, si nada más lo descarta, en «revisar»"
     ),
     Condition.INSULIN_USE: "CA5. Con uso de insulina, queda «no candidato»",
+    Condition.ALERTS: (
+        "CA6. Cada posible candidato y cada «revisar» tiene un aviso de 60 palabras o menos, "
+        "que dice qué se cumple y qué falta, y nadie más tiene uno"
+    ),
 }
 
 

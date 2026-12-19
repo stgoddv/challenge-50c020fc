@@ -1,11 +1,12 @@
 """Compares a run with its expected answers: what it got right, and the conditions it breaks."""
 
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
 from trial_screening.domain import (
+    Alert,
     Criterion,
     Evaluation,
     Evaluator,
@@ -13,6 +14,12 @@ from trial_screening.domain import (
     Run,
     UnprocessedReason,
     Value,
+)
+from trial_screening.measurement.alert_checks import (
+    count_quotes,
+    find_altered_alerts,
+    find_exposed_alerts,
+    find_wrong_alerts,
 )
 from trial_screening.measurement.answers import Answers, ExpectedAnswer
 from trial_screening.measurement.checks import Finding, find_altered_quotes, find_visible_data
@@ -47,6 +54,7 @@ class Condition(StrEnum):
     NO_PERSONAL_DATA = "no_personal_data"
     MISSING_HBA1C = "missing_hba1c"
     INSULIN_USE = "insulin_use"
+    ALERTS = "alerts"
 
 
 @dataclass(frozen=True)
@@ -97,7 +105,13 @@ class MeasurementError(Exception):
         self.problem = problem
 
 
-def measure_run(run_id: int, run: Run, answers: Answers, texts: Mapping[str, str]) -> Measurement:
+def measure_run(
+    run_id: int,
+    run: Run,
+    answers: Answers,
+    texts: Mapping[str, str],
+    alerts: Sequence[Alert] = (),
+) -> Measurement:
     """Compares a run with the answers, and checks it against the text of the notes it read."""
     if compute_fingerprint(texts) != run.notes_fingerprint:
         raise MeasurementError(MeasurementProblem.NOTES_CHANGED)
@@ -106,10 +120,11 @@ def measure_run(run_id: int, run: Run, answers: Answers, texts: Mapping[str, str
     comparisons = _compare(run, answers)
     checks = (
         _check_candidates_kept(comparisons),
-        _check_literal_quotes(run, texts),
-        _check_no_personal_data(run),
+        _check_literal_quotes(run, texts, alerts),
+        _check_no_personal_data(run, alerts),
         _check_missing_hba1c(comparisons),
         _check_insulin_use(comparisons),
+        _check_alerts(run, alerts),
     )
     return Measurement(run_id, run, comparisons, checks)
 
@@ -227,17 +242,19 @@ def _check_candidates_kept(comparisons: Iterable[NoteComparison]) -> Check:
     return _build_check(Condition.CANDIDATES_KEPT, cases, failures)
 
 
-def _check_literal_quotes(run: Run, texts: Mapping[str, str]) -> Check:
-    """Every quote of the run is in its note."""
+def _check_literal_quotes(run: Run, texts: Mapping[str, str], alerts: Sequence[Alert]) -> Check:
+    """Every quote of the run and of its alerts is in its note."""
     quote_count = sum(
         len(each.quotes) for note in run.evaluations for each in note.evaluation.criteria
     )
-    return Check(Condition.LITERAL_QUOTES, quote_count, find_altered_quotes(run, texts))
+    failures = find_altered_quotes(run, texts) + find_altered_alerts(run, texts, alerts)
+    return Check(Condition.LITERAL_QUOTES, quote_count + count_quotes(alerts), failures)
 
 
-def _check_no_personal_data(run: Run) -> Check:
-    """No quote of the run shows personal data that a pattern can see."""
-    return Check(Condition.NO_PERSONAL_DATA, len(run.evaluations), find_visible_data(run))
+def _check_no_personal_data(run: Run, alerts: Sequence[Alert]) -> Check:
+    """No quote and no alert of the run shows personal data that a pattern can see."""
+    failures = find_visible_data(run) + find_exposed_alerts(run, alerts)
+    return Check(Condition.NO_PERSONAL_DATA, len(run.evaluations), failures)
 
 
 def _check_missing_hba1c(comparisons: Iterable[NoteComparison]) -> Check:
@@ -263,6 +280,13 @@ def _check_insulin_use(comparisons: Iterable[NoteComparison]) -> Check:
         or _get_outcome(each) is not Outcome.NOT_CANDIDATE
     ]
     return _build_check(Condition.INSULIN_USE, cases, failures)
+
+
+def _check_alerts(run: Run, alerts: Sequence[Alert]) -> Check:
+    """Every patient that needs an alert has a right one, and nobody else has any."""
+    if run.evaluator is not Evaluator.ASSISTANT:
+        return Check(Condition.ALERTS, 0, ())
+    return Check(Condition.ALERTS, len(run.evaluations), find_wrong_alerts(run, alerts))
 
 
 def _expects(comparison: NoteComparison, criterion: Criterion, value: Value) -> bool:

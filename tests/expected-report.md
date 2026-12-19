@@ -35,6 +35,7 @@ CA es un criterio de aceptación de los requisitos. Si uno no se cumple, el sist
 | CA3. Ningún dato personal a la vista | Pendiente: no se ven correos, teléfonos ni RUT en las citas de 9 notas, y falta que una persona busque nombres | Pendiente: no se ven correos, teléfonos ni RUT en las citas de 10 notas, y falta que una persona busque nombres |
 | CA4. Sin HbA1c, queda sin información y, si nada más lo descarta, en «revisar» | Se cumple, en 1 nota | Se cumple, en 1 nota |
 | CA5. Con uso de insulina, queda «no candidato» | **No se cumple: NOTA-109** | **No se cumple: NOTA-109** |
+| CA6. Cada posible candidato y cada «revisar» tiene un aviso de 60 palabras o menos, que dice qué se cumple y qué falta, y nadie más tiene uno | Sin casos | Sin casos |
 
 ## Esperado y obtenido
 

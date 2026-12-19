@@ -235,7 +235,7 @@ def _measure(options: argparse.Namespace) -> int:
         require_comparable(runs[0], other)
     group, answers, texts = _read_expected(runs[0])
     measurements = [
-        measure_run(run_id, run, answers, texts)
+        measure_run(run_id, run, answers, texts, load_alerts(DATABASE, run_id))
         for run_id, run in zip(chosen_ids, runs, strict=True)
     ]
     report = write_report(group, *measurements)

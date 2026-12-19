@@ -131,7 +131,7 @@ formato de las marcas, y nada más, para no mostrar una frase que traiga una. Ad
 - el Asistente no conoce los umbrales del estudio: en `study`, umbrales y nombres van en archivos distintos;
 - la Regla simple no usa la verificación del Asistente;
 - solo Medición lee las respuestas esperadas. Al evaluar se leen solo los códigos de nota del archivo oficial;
-- solo los Comandos usan Medición, y Medición no usa lo que comprueba: ni Privacidad, ni la búsqueda de citas, ni la Regla simple, ni Elegibilidad;
+- solo los Comandos usan Medición, y Medición no usa lo que comprueba: ni Privacidad, ni la búsqueda de citas, ni la Regla simple, ni Elegibilidad, ni Avisos;
 - solo el cliente del modelo usa la red, y no sale del equipo;
 - la revisión previa al envío no usa los patrones ni las listas del paso que oculta: comparten solo el formato de las marcas, el tipo del texto ocultado y la función que quita mayúsculas y tildes.
 

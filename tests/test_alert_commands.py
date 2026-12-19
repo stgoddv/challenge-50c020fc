@@ -1,6 +1,8 @@
 """Checks the commands that alert the doctors and show a saved run. All the notes are invented."""
 
 import re
+import sqlite3
+from contextlib import closing
 
 import pytest
 
@@ -222,3 +224,62 @@ def test_r6_a_name_of_a_note_never_reaches_an_alert_nor_a_view(run, evaluated):
     assert "usa insulina NPH" in printed
     assert "Rosa" not in printed
     assert "Soto" not in printed
+
+
+# The measurement of the alerts
+
+EXPECTED = """
+[note.expected]
+resultado = "candidato"
+edad = "cumple"
+diagnostico = "cumple"
+hba1c = "cumple"
+embarazo = "no_aplica"
+renal = "no_cumple"
+insulina = "no_cumple"
+otro_estudio = "no_cumple"
+"""
+
+
+@pytest.fixture
+def measure(run, tmp_path):
+    """Evaluates a candidate with the assistant, and returns what measuring says of a condition."""
+    note = write_note(1, "PAC-801", "MED-01", CANDIDATE_TEXT) + EXPECTED
+    (tmp_path / "own.toml").write_text(note, encoding="utf-8")
+    run("evaluate", "--own-notes", "own.toml", "--evaluator", "assistant")
+
+    def read_condition(name):
+        code, report, _ = run("measure", "--run", "1")
+        assert code == 0
+        [row] = [line for line in report.splitlines() if line.startswith(f"| {name}.")]
+        return row.split(" | ")[-1].removesuffix(" |")
+
+    return read_condition
+
+
+def test_ca6_a_run_is_measured_with_its_alerts(run, measure):
+    assert measure("CA6") == "**No se cumple: CASO-001**"
+    run("generate-alerts", "--run", "1")
+    assert measure("CA6") == "Se cumple, en 1 nota"
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "condition", "state"),
+    [
+        pytest.param("La ", "La " * 30, "CA6", "**No se cumple: CASO-001**", id="too long"),
+        pytest.param("8,4", "8,5", "CA2", "**No se cumple: CASO-001**", id="an altered quote"),
+        pytest.param(
+            "La decisión",
+            "Llamar al 9 8765 4321",
+            "CA3",
+            "**Por mirar a mano, posible dato personal: CASO-001**",
+            id="a phone",
+        ),
+    ],
+)
+def test_a_fault_in_a_saved_alert_is_reported(run, measure, tmp_path, old, new, condition, state):
+    run("generate-alerts", "--run", "1")
+    assert measure(condition) != state
+    with closing(sqlite3.connect(tmp_path / "output" / "results.db")) as connection, connection:
+        connection.execute("UPDATE alerts SET body = replace(body, ?, ?)", (old, new))
+    assert measure(condition) == state

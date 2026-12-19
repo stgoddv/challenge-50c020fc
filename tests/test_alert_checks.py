@@ -1,0 +1,149 @@
+"""Checks that the measurement finds what is wrong in the alerts of a run. All is invented."""
+
+from dataclasses import replace
+
+import pytest
+
+from evaluation_cases import answer, build_note, missing, unknown
+from test_alert_flow import DISCARDED, RUN
+from trial_screening.alerts import write_alert
+from trial_screening.domain import (
+    Alert,
+    Criterion,
+    Evaluator,
+    MissingPart,
+    Outcome,
+    UnknownReason,
+    Value,
+)
+from trial_screening.measurement.answers import ExpectedAnswer
+from trial_screening.measurement.checks import Finding
+from trial_screening.measurement.measuring import Condition, measure_run
+from trial_screening.notes.reading import compute_fingerprint
+
+CANDIDATE = build_note(patient_id="PAC-901")
+TO_REVIEW = build_note(
+    missing(Criterion.HBA1C),
+    unknown(
+        Criterion.DIAGNOSIS,
+        UnknownReason.INCOMPLETE,
+        "Diabetes tipo 2 diagnosticada en 2025",
+        part=MissingPart.EXACT_DATE,
+    ),
+    unknown(Criterion.INSULIN, UnknownReason.DOUBTFUL, "Insulina suspendida"),
+    patient_id="PAC-902",
+    outcome=Outcome.REVIEW,
+)
+NOTES = (CANDIDATE, DISCARDED, TO_REVIEW)
+BODIES = {note.patient_id: write_alert(note) for note in (CANDIDATE, TO_REVIEW)}
+
+
+def check(condition, bodies, notes=NOTES, evaluator=Evaluator.ASSISTANT):
+    """Measures a run with these alerts, and returns one of its conditions."""
+    texts = {
+        note.note_id: " ".join(
+            quote.full_sentence for each in note.evaluation.criteria for quote in each.quotes
+        )
+        for note in notes
+    }
+    run = replace(RUN, evaluations=notes, notes_fingerprint=compute_fingerprint(texts))
+    if evaluator is Evaluator.KEYWORD_RULE:
+        run = replace(run, evaluator=evaluator, model=None, recording_file=None)
+    answers = {
+        note.note_id: ExpectedAnswer(
+            note.evaluation.outcome,
+            {each.criterion: each.value for each in note.evaluation.criteria},
+        )
+        for note in notes
+    }
+    alerts = [Alert(patient_id, body, RUN.started_at) for patient_id, body in bodies.items()]
+    measurement = measure_run(1, run, answers, texts, alerts)
+    return next(each for each in measurement.checks if each.condition is condition)
+
+
+def test_ca6_the_alerts_of_a_run_are_right():
+    result = check(Condition.ALERTS, BODIES)
+    assert (result.cases, result.failures) == (3, ())
+
+
+def test_ca6_the_keyword_rule_has_no_alerts_to_check():
+    result = check(Condition.ALERTS, {}, evaluator=Evaluator.KEYWORD_RULE)
+    assert (result.cases, result.failures) == (0, ())
+
+
+@pytest.mark.parametrize("note", [CANDIDATE, TO_REVIEW], ids=["candidate", "to review"])
+def test_s3_a_patient_without_their_alert_is_found(note):
+    bodies = {key: body for key, body in BODIES.items() if key != note.patient_id}
+    assert check(Condition.ALERTS, bodies).failures == (Finding(note.note_id),)
+
+
+def test_d71_an_alert_about_a_discarded_patient_is_found():
+    bodies = BODIES | {"PAC-903": BODIES["PAC-901"].replace("PAC-901", "PAC-903")}
+    assert check(Condition.ALERTS, bodies).failures == (Finding(DISCARDED.note_id),)
+
+
+def find_fault(patient_id, old, new):
+    """Changes the alert of a patient, and returns what the condition says."""
+    assert old in BODIES[patient_id]
+    changed = BODIES | {patient_id: BODIES[patient_id].replace(old, new)}
+    return check(Condition.ALERTS, changed).failures
+
+
+@pytest.mark.parametrize(
+    ("patient_id", "old", "new"),
+    [
+        pytest.param("PAC-901", "PAC-901", "PAC-902", id="the code of another patient"),
+        pytest.param("PAC-901", "PAC-901", "La paciente", id="no code"),
+        pytest.param("PAC-901", "La decisión", "La decisión" + " y" * 10, id="too long"),
+        pytest.param("PAC-901", "«HbA1c 9,0 %»", "", id="it does not say what is met"),
+        pytest.param("PAC-901", "embarazo (no aplica: hombre), ", "", id="nor what is absent"),
+        pytest.param("PAC-902", "HbA1c", "", id="it does not name what is missing"),
+        pytest.param("PAC-902", "de diagnóstico", "", id="a date without its criterion"),
+        pytest.param("PAC-902", "la fecha precisa de", "", id="a criterion without its part"),
+        pytest.param("PAC-902", "uso de insulina", "", id="a quote does not name a doubt"),
+        pytest.param(
+            "PAC-902", "Falta en la nota: ", "Se cumple: ", id="what is missing shown as met"
+        ),
+    ],
+)
+def test_ca6_and_r7_a_wrong_alert_is_found(patient_id, old, new):
+    note = {each.patient_id: each for each in NOTES}[patient_id]
+    assert find_fault(patient_id, old, new) == (Finding(note.note_id),)
+
+
+def test_ca6_the_limit_is_60_words():
+    body = BODIES["PAC-901"]
+    spare = 60 - len(body.split())
+    assert find_fault("PAC-901", "La decisión", "La" + " muy" * spare + " decisión") == ()
+    assert find_fault("PAC-901", "La decisión", "La" + " muy" * (spare + 1) + " decisión")
+
+
+def test_r7_a_name_is_enough_if_the_quote_did_not_fit():
+    assert find_fault("PAC-901", "«HbA1c 9,0 %»", "HbA1c") == ()
+
+
+def test_ca2_a_quote_altered_only_in_the_alert_is_found():
+    right = check(Condition.LITERAL_QUOTES, BODIES)
+    assert right.failures == ()
+    assert right.cases == sum(
+        len(each.quotes) for note in NOTES for each in note.evaluation.criteria
+    ) + sum(body.count("«") for body in BODIES.values())
+    altered = BODIES | {"PAC-901": BODIES["PAC-901"].replace("9,0", "9,1")}
+    assert check(Condition.LITERAL_QUOTES, altered).failures == (Finding(CANDIDATE.note_id),)
+
+
+@pytest.mark.parametrize("data", ["ana@example.com", "9 8765 4321", "14.222.333-1"])
+def test_ca3_personal_data_only_in_the_alert_is_found(data):
+    assert check(Condition.NO_PERSONAL_DATA, BODIES).failures == ()
+    exposed = BODIES | {"PAC-901": f"{BODIES['PAC-901']} {data}"}
+    assert check(Condition.NO_PERSONAL_DATA, exposed).failures == (Finding(CANDIDATE.note_id),)
+
+
+def test_ca3_the_numbers_of_two_quotes_are_not_read_as_one():
+    note = build_note(
+        answer(Criterion.DIAGNOSIS, Value.MET, "Diabetes tipo 2", "2019"),
+        answer(Criterion.HBA1C, Value.MET, "8,42 de HbA1c"),
+    )
+    bodies = {note.patient_id: write_alert(note)}
+    assert "2», «2019»), «8,42" in bodies[note.patient_id]
+    assert check(Condition.NO_PERSONAL_DATA, bodies, notes=(note,)).failures == ()

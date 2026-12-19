@@ -70,7 +70,7 @@ embarazo negativo», «VFG estimada 82 mL/min», «No participa en otros estudio
 uv run trial-screening measure --run 1
 ```
 
-Compara la corrida con las respuestas esperadas y muestra un reporte en Markdown: cuántos resultados son correctos, qué condiciones se cumplen y cada error, del más grave al menos grave. También se puede:
+Compara la corrida con las respuestas esperadas y muestra un reporte en Markdown: cuántos resultados son correctos, qué condiciones se cumplen y cada error, del más grave al menos grave. Si es del asistente, conviene generar antes sus avisos, porque también los comprueba. Además se puede:
 
 - ver qué corridas hay, con `measure` sin indicar ninguna;
 - mostrar al lado una corrida de la regla simple, con `--compare-with 2`;

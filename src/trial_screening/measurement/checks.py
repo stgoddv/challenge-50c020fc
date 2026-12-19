@@ -38,21 +38,18 @@ def find_visible_data(run: Run) -> tuple[Finding, ...]:
         Finding(note.note_id, each.criterion)
         for note in run.evaluations
         for each in note.evaluation.criteria
-        if any(_shows_data(quote) for quote in each.quotes)
+        if any(shows_data(part) for quote in each.quotes for part in _get_parts(quote))
     )
+
+
+def shows_data(text: str) -> bool:
+    """Tells whether a text has an at sign or what looks like a phone or a RUT."""
+    return bool("@" in text or LONG_NUMBER.search(text) or LABELED_PHONE.search(text))
 
 
 def _is_literal(quote: Quote, text: str) -> bool:
     """Tells whether every part of a quote is in a text."""
     return all(part in text for part in _get_parts(quote))
-
-
-def _shows_data(quote: Quote) -> bool:
-    """Tells whether any part of a quote has an at sign or what looks like a phone or a RUT."""
-    return any(
-        "@" in part or LONG_NUMBER.search(part) or LABELED_PHONE.search(part)
-        for part in _get_parts(quote)
-    )
 
 
 def _get_parts(quote: Quote) -> tuple[str, ...]:

@@ -77,7 +77,7 @@ formato imposible.
 - **En qué leyó distinto del local:** la única diferencia que importa es «Suspendió insulina en marzo». Haiku respondió que es confuso (`unclear`), que es lo que piden las instrucciones; el local, que no la usa. Los dos terminan en «revisar»: con Haiku por
   la respuesta del modelo, y con el local porque la verificación no la aceptó.
 - **No hizo falta probar Sonnet.**
-- **No dice cuánto acierta con notas nuevas,** por lo mismo que el [local](../roadmap.md#ajustar-el-modelo): con esas notas se construyó el sistema. Tampoco dice cuál de los dos es mejor: en lo que se puede contar, empatan.
+- **No dice cuánto acierta con notas nuevas,** por lo mismo que el [local](../specs/build-plan.md#ajustar-el-modelo): con esas notas se construyó el sistema. Tampoco dice cuál de los dos es mejor: en lo que se puede contar, empatan.
 
 El comando quedó con estas opciones, además de `--model` y `--json-schema`:
 

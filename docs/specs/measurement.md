@@ -160,7 +160,7 @@ R8 pide comparar con «una regla simple de palabras clave». Es **una opción de
 - **Qué comparte:** con el asistente, el código que interpreta números y fechas ([D98](minor-decisions.md#d98)). **No usa** la tabla de nombres ni las reglas de la [verificación](verification.md): su corte en tramos se
   parece, pero es propio.
 - **En qué falla, y se deja así.** Ninguna de las 30 notas sin etiqueta trae estas frases, y una regla se agrega cuando los datos la piden. Como decide sola, ante una redacción que no conoce se equivoca en vez de dudar. La
-  lista da un ejemplo por tipo y no es exhaustiva: también puede fallar en las demás [posibles reglas](../roadmap.md#posibles-reglas-si-aparecen-casos).
+  lista da un ejemplo por tipo y no es exhaustiva: también puede fallar en las demás [posibles reglas](possible-rules.md#posibles-reglas-si-aparecen-casos).
 
   | Tipo de frase | Ejemplo | Qué lee | Hacia dónde falla |
   |---|---|---|---|

@@ -4,7 +4,7 @@ Lee una nota clínica ficticia, evalúa los criterios del estudio EST-01 con la 
 es del médico.
 
 > Los seis pasos de la primera versión están programados: las notas se evalúan, se avisa al médico y se mide, con un modelo de lenguaje local o con una regla simple de palabras clave, que sirve de comparación. El modelo se
-> corrió con las notas sin respuesta oficial y no hubo que ajustarlo ([qué dio, y qué no demuestra](docs/roadmap.md#ajustar-el-modelo)). Falta la medición con las respuestas oficiales: se hace al final, con todo
+> corrió con las notas sin respuesta oficial y no hubo que ajustarlo ([qué dio, y qué no demuestra](docs/specs/build-plan.md#ajustar-el-modelo)). Falta la medición con las respuestas oficiales: se hace al final, con todo
 > congelado, y todavía no hay resultados.
 
 ## Documentación
@@ -53,7 +53,7 @@ claude auth login
 uv run trial-screening evaluate --notes unlabeled --model claude
 ```
 
-**`--model claude` es solo para notas ficticias, o sin datos de pacientes reales.** Un nombre poco común puede no detectarse ([límites](docs/design.md#límites-conocidos)), y entonces sale del equipo. Si todas las notas quedan en
+**`--model claude` es solo para notas ficticias, o sin datos de pacientes reales.** Un nombre poco común puede no detectarse ([límites](docs/specs/known-limits.md#límites-del-método)), y entonces sale del equipo. Si todas las notas quedan en
 `no_model_answer`, lo más probable es que falte cupo o conexión, o que Claude Code sea una versión antigua.
 
 Todavía no hay grabaciones publicadas: por ahora, el primer comando lo dice y se detiene. Preguntarle a un modelo graba sus respuestas en `data/recorded/` y muestra el archivo; con él, la corrida se repite y da lo mismo:
@@ -63,7 +63,7 @@ uv run trial-screening evaluate --notes unlabeled --recording data/recorded/ARCH
 ```
 
 Una grabación sirve mientras no cambien las instrucciones del modelo ni las notas. El modelo principal es el local ([por qué](docs/decisions.md#d10)). Con las notas de desarrollo, Claude dio los mismos
-resultados ([detalle](docs/roadmap.md#ajustar-el-modelo)).
+resultados ([detalle](docs/specs/build-plan.md#ajustar-el-modelo)).
 
 ## Cómo avisar al médico y consultar
 

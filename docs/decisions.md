@@ -12,8 +12,8 @@ el mismo cambio: este documento describe lo que se construyó, no lo que se pens
 
 **Cómo se decidió.** Primero, qué dicen los requisitos. Si no lo resuelven, se comparan varias opciones por lo que se gana y lo que se pierde, y pesan en
 este orden: no descartar mal a un paciente, no mostrar un dato personal, y ser simple y comprobable. Donde se puede medir, se parte por la opción más
-simple y se cambia solo si una prueba lo pide ([qué se probaría primero](roadmap.md#si-algo-falla)). Donde es una garantía, o donde una falla no se notaría, se toma la más segura desde el
-comienzo. Lo marcado **por probar** es un punto de partida que las pruebas pueden cambiar. Hasta ahora se ha medido solo con las notas de desarrollo ([qué dio](roadmap.md#ajustar-el-modelo)), no con las oficiales.
+simple y se cambia solo si una prueba lo pide ([qué se probaría primero](specs/build-plan.md#si-algo-falla)). Donde es una garantía, o donde una falla no se notaría, se toma la más segura desde el
+comienzo. Lo marcado **por probar** es un punto de partida que las pruebas pueden cambiar. Hasta ahora se ha medido solo con las notas de desarrollo ([qué dio](specs/build-plan.md#ajustar-el-modelo)), no con las oficiales.
 
 | # | Decisión | Estado |
 |---|---|---|
@@ -99,7 +99,7 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
   - Que el modelo calcule la fecha: puede alterarla sin dejar rastro.
   - Una librería de fechas: suele inventar el día o el mes que falta.
   - Solo código, sin modelo: es la regla simple.
-- **Costo.** Un intérprete propio. Lo que no reconoce va a «revisar», y se amplía solo si un caso lo pide ([posibles reglas](roadmap.md#posibles-reglas-si-aparecen-casos)).
+- **Costo.** Un intérprete propio. Lo que no reconoce va a «revisar», y se amplía solo si un caso lo pide ([posibles reglas](specs/possible-rules.md#posibles-reglas-si-aparecen-casos)).
 
 <a id="d6"></a>
 ### D6. Una falla técnica no es un resultado clínico
@@ -154,7 +154,7 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
   (`claude -p`) y con su propia suscripción ([D142](specs/minor-decisions.md#d142)). Claude recibe las mismas instrucciones y el mismo formato: no se ajusta nada para él.
 - **Cuál es el resultado principal.** En la medición oficial, el del modelo local. Al lado se informan Haiku y la regla simple. Queda decidido antes de medir, y no cambia según cómo salgan: elegir después al que salió mejor sería elegir mirando las respuestas.
   Es el local porque se puede repetir igual, y porque no sale nada del equipo ([plan](specs/evaluation-plan.md#7-cómo-se-mide)).
-- **Qué cambió.** Antes, Haiku se agregaba solo si el local no llegaba a 27 de las 30 notas sin etiqueta. Llegó a 30 sin ningún ajuste ([qué dio](roadmap.md#ajustar-el-modelo)), así que no se agregó por calidad, sino
+- **Qué cambió.** Antes, Haiku se agregaba solo si el local no llegaba a 27 de las 30 notas sin etiqueta. Llegó a 30 sin ningún ajuste ([qué dio](specs/build-plan.md#ajustar-el-modelo)), así que no se agregó por calidad, sino
   para que se pueda probar el sistema con notas nuevas sin un equipo potente.
 - **Por qué.** Con el local nada sale del equipo, no cobra y, con temperatura 0, respondió lo mismo cada vez que se repitió. Ningún requisito exige un modelo, y funcionar sin servicios pagados es un
   opcional. En la [prueba](research/model-access-tests.md) resolvió una nota de largo real en 5,2 segundos. Se eligió sobre `qwen3.5:4b` porque ya estaba instalado y sus

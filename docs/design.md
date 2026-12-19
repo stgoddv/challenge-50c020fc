@@ -2,7 +2,7 @@
 
 Cómo funciona el asistente, en pocas páginas. Cada sección enlaza al documento con el detalle.
 
-**Estado:** diseño aprobado. Está programado el recorrido completo, con el asistente y con la regla simple: leer, ocultar, obtener los datos, evaluar, decidir, guardar, medir, avisar y consultar. El modelo no necesitó ajustes con las notas de desarrollo ([detalle](roadmap.md#ajustar-el-modelo)). Falta la medición oficial.
+**Estado:** diseño aprobado. Está programado el recorrido completo, con el asistente y con la regla simple: leer, ocultar, obtener los datos, evaluar, decidir, guardar, medir, avisar y consultar. El modelo no necesitó ajustes con las notas de desarrollo ([detalle](specs/build-plan.md#ajustar-el-modelo)). Falta la medición oficial.
 
 ## La idea
 
@@ -137,22 +137,4 @@ acceso, así que quién pregunta se declara y se da por cierto.
 
 ## Límites conocidos
 
-Los del método, que no se resuelven programando más. Lo que sí falta corregir está en [deuda técnica](process/technical-debt.md), y lo que se agregaría para un uso real, en el
-[roadmap](roadmap.md#5-camino-a-producción).
-
-| Límite | Qué sí se cumple | Qué se hace al respecto |
-|---|---|---|
-| Que la cita respalde el dato lo deciden dos lectores, y pueden equivocarse igual | Toda cita es literal (R3, CA2) | Se mide, y ante la duda, «revisar». Está escrito [qué queda abierto](specs/verification.md#qué-queda-abierto) |
-| Una nota clara queda en «revisar» si usa una forma que el código no lee, como «DM2» o «hace 5 años» | No se descarta a nadie por eso | Es un resultado declarado. Se amplía solo si un caso lo pide ([posibles reglas](roadmap.md#posibles-reglas-si-aparecen-casos)) |
-| Un nombre puede no detectarse si es poco común o también es una palabra, cuando va suelto y sin etiqueta, o en minúsculas | Correos, teléfonos y RUT en los formatos cubiertos, y todo lo que sigue a «Datos de contacto:» | Se declaran los formatos cubiertos y se informa lo que escapa en las pruebas |
-| Con Claude, la nota sale a un proveedor, que la guarda según la cuenta: [30 días, o 5 años si su dueño permite usar sus datos para mejorar los modelos](https://code.claude.com/docs/en/data-usage) | Sale sin los datos personales que se detectan, y solo si se pide con `--model claude` (R6). Un nombre que no se detecta, como en la fila anterior, también sale | Solo para notas ficticias, o sin datos de pacientes reales ([S18](assumptions.md#s18)). Con el modelo local o una grabación no sale nada |
-| La llamada a Claude usa el proxy que tenga configurado el equipo, que puede ver el texto si inspecciona el tráfico | El modelo local no lo usa ([D127](specs/minor-decisions.md#d127)) | Se declara. Sin él, Claude Code no funcionaría en una red que lo exige ([D143](specs/minor-decisions.md#d143)) |
-| Claude Code agrega contexto propio a cada pregunta, y no dice cuál. No se sabe si incluye datos de la cuenta o la ruta de la carpeta donde corre, que en Windows trae el nombre del usuario. En un equipo administrado siguen rigiendo los ajustes de la organización | No entran las instrucciones, la memoria ni las herramientas de quien lo corre ([D142](specs/minor-decisions.md#d142)) | Se declara. Puede cambiar con una versión nueva de Claude Code, y la huella de la grabación no lo nota |
-| La respuesta de Claude no se puede fijar: no hay temperatura ni semilla, y su razonamiento no se apaga | Una grabación da siempre lo mismo (RNF5) | Para comparar corridas se usa la grabación. Con el modelo local, la misma pregunta dio siempre la misma respuesta |
-| La opción de Claude es para uso individual, con la suscripción de cada uno | Nadie usa la cuenta de otro, y no se cobra por llamada, salvo que la cuenta tenga activados los [créditos de uso](https://code.claude.com/docs/en/costs) y se acabe el cupo ([D143](specs/minor-decisions.md#d143)) | Las [condiciones](https://code.claude.com/docs/en/legal-and-compliance) piden una clave de API o un proveedor de nube para un producto que usan otros: es camino a producción |
-| Solo se ocultan los cuatro tipos de dato que nombra R6 | Nombres de cualquier persona, teléfonos, correos y RUT | En las 30 notas sin etiqueta no aparecen otros ([S19](assumptions.md#s19)) |
-| Una marca de insulina sin la palabra «insulina», como «Lantus», puede dar un candidato falso si el modelo no la reconoce ([T4](process/technical-debt.md#t4)) | Un uso escrito con esa palabra excluye, con su frase (CA5), salvo que un «sin» o un «no» de otra cosa vaya antes en el mismo tramo | CA5 se mide en todas las notas que correspondan y en los casos propios |
-| Un descarte no lo revisa nadie, salvo que el médico abra el detalle | «Mis avisos» dice cuántos hubo, y sus códigos | En un uso real, una persona revisaría una muestra ([S17](assumptions.md#s17)) |
-| No hay control de acceso: cualquiera que use los comandos ve todo | «Mis avisos» muestra a cada médico solo los suyos | Login, roles y registro de accesos son camino a producción |
-| La base local no se cifra ni vence, y guarda frases clínicas | No guarda la nota ni datos personales, y todo es ficticio | Cifrado y plazo de retención son camino a producción ([S20](assumptions.md#s20)) |
-| No haber descartado a ningún candidato en 30 notas no asegura que no ocurra en otras, y lo más probable es un empate con la regla simple | CA1 y la comparación que pide R8 | Los márgenes están escritos antes de medir, en el [plan de evaluación](specs/evaluation-plan.md#9-qué-no-demuestra) |
+Los límites del método y lo que falta corregir están en [límites conocidos](specs/known-limits.md).

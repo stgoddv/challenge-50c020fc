@@ -69,5 +69,5 @@ Las frases dudosas, como «suspendió insulina» o «en diálisis», están en l
 |---|---|---|
 | S7 | Mandar a «revisar» también «insuficiencia renal grave» | Son las palabras del criterio, escritas por un médico |
 | S7 | Aceptar equivalentes, como «en diálisis», o que los interprete el modelo | Sería agregar una regla médica, y en el segundo caso quedaría oculta |
-| S21 | Una regla para cada redacción dudosa | Ninguna aparece en las 30 notas sin etiqueta, y siempre habría otra. Las que se pensaron están en [posibles reglas](roadmap.md#posibles-reglas-si-aparecen-casos) |
+| S21 | Una regla para cada redacción dudosa | Ninguna aparece en las 30 notas sin etiqueta, y siempre habría otra. Las que se pensaron están en [posibles reglas](specs/possible-rules.md#posibles-reglas-si-aparecen-casos) |
 | S21 | Creerle al modelo si la cita es literal | Una cita puede existir y no respaldar el dato, y descartar mal a alguien es el error más grave (CA1) |

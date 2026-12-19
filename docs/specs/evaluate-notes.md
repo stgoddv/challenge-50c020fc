@@ -176,7 +176,7 @@ nota. Los ejemplos que lleven no pueden salir de las notas etiquetadas. El corte
 salida y el tiempo quedan en la grabación, para el costo (R8).
 
 **Cómo se mide.** Con el resultado y los 7 valores, en los casos propios y en las 30 notas sin etiqueta. Si un valor sale mal, en la grabación se ve si se equivocó el modelo o la verificación. Qué se hace si no se llega a la
-meta está en el [roadmap](../roadmap.md#si-algo-falla).
+meta está en el [plan de construcción](build-plan.md#si-algo-falla).
 
 ## Paso 5. Verificar
 

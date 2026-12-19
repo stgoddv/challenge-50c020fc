@@ -156,7 +156,7 @@ medición y se aclara en los resultados.
 
 ### Qué debe estar hecho antes de la primera medición
 
-- [ ] Los seis pasos del MVP del [roadmap](../roadmap.md) cerrados, y ningún cambio pendiente que altere resultados.
+- [ ] Los seis pasos del MVP del [plan de construcción](build-plan.md) cerrados, y ningún cambio pendiente que altere resultados.
 - [x] Lectura a ciegas hecha, como dice el punto 1 de esta sección.
 - [ ] Modelo e instrucciones fijos.
 - [ ] El comando de medir acepta las respuestas oficiales ([D123](minor-decisions.md#d123)), con una prueba que compara solo los conteos de CA1: 30 respuestas; 10, 14 y 6.

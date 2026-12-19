@@ -22,7 +22,7 @@ un resultado o mostrar un dato personal. Si no se puede decir qué comprueba, so
 
 Son 98 en total. La cantidad es criterio nuestro: cubre lo que piden los requisitos y las formas que conocemos de mostrar un dato personal, y una persona alcanza a revisar las notas. Los casos sirven para
 encontrar fallas, no para afirmar tasas. Si aparece una falla de un tipo que no cubren, se agregan de ese tipo. Las redacciones que se pensaron y no se cubren están en
-[posibles reglas](../../docs/roadmap.md#posibles-reglas-si-aparecen-casos).
+[posibles reglas](../../docs/specs/possible-rules.md#posibles-reglas-si-aparecen-casos).
 
 **Qué no va aquí:** todos los valores límite (40 y 75 años, HbA1c 7,5 y 10,0, VFG 30, plazos), las 2.916 combinaciones de la decisión y las formas de escribir números y fechas. Se comprueban con pruebas normales,
 sin escribir notas. Un solo par prueba un límite en una nota completa.

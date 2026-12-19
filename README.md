@@ -14,7 +14,7 @@ es del médico.
 
 ## Cómo evaluar las notas
 
-Con [uv](https://docs.astral.sh/uv/) 0.13.12 o superior, desde la carpeta del proyecto:
+Con [uv](https://docs.astral.sh/uv/), desde la carpeta del proyecto:
 
 ```bash
 uv run trial-screening evaluate --notes unlabeled --evaluator keyword_rule

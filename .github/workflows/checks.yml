@@ -61,6 +61,7 @@ jobs:
           require-checksums: true
           enable-cache: false
 
+      # Some versions before 0.13.12 report success even with vulnerable packages.
       - name: Search for vulnerable dependencies
         if: ${{ !cancelled() }}
         run: uv audit --locked --preview-features audit-command

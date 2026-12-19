@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from pathlib import Path
 
-from trial_screening.measurement.checks import PersonalData
+from trial_screening.measurement.checks import PersonalData, is_written
 from trial_screening.measurement.measuring import MeasurementError, MeasurementProblem
 
 
@@ -19,7 +19,7 @@ def read_personal_data(path: Path, texts: Mapping[str, str]) -> PersonalData:
         note_id, _, data = (part.strip() for part in line.partition(","))
         if not data:
             raise MeasurementError(MeasurementProblem.INVALID_PERSONAL_DATA)
-        if data not in texts.get(note_id, ""):
+        if not is_written(data, texts.get(note_id, "")):
             # With a typing error it would not be found anywhere, and the condition would hold.
             raise MeasurementError(MeasurementProblem.PERSONAL_DATA_NOT_IN_NOTE)
         found.setdefault(note_id, []).append(data)

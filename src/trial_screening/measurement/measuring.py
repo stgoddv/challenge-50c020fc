@@ -2,10 +2,15 @@
 
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 
-from trial_screening.assistant.recording import Recording, RecordingError, RecordingProblem
+from trial_screening.assistant.recording import (
+    Exchange,
+    Recording,
+    RecordingError,
+    RecordingProblem,
+)
 from trial_screening.domain import (
     Criterion,
     Evaluation,
@@ -21,7 +26,9 @@ from trial_screening.measurement.checks import (
     PersonalData,
     find_altered_quotes,
     find_listed_data,
+    find_listed_parts,
     find_visible_data,
+    find_withdrawn,
 )
 from trial_screening.notes.reading import compute_fingerprint
 
@@ -63,6 +70,8 @@ class Check:
     condition: Condition
     cases: int
     failures: tuple[Finding, ...]
+    # What only a person can tell.
+    doubts: tuple[Finding, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -83,9 +92,14 @@ class Measurement:
     run: Run
     comparisons: tuple[NoteComparison, ...]
     checks: tuple[Check, ...]
-    # How long the model took with each note. Empty for the keyword rule.
-    durations_ms: tuple[int, ...] = ()
+    # What was sent and answered about each note. The keyword rule sends nothing.
+    exchanges: tuple[Exchange, ...] = ()
     personal_data: PersonalData | None = None
+    # The notes where something was hidden, and the person listed nothing.
+    unlisted: tuple[str, ...] = ()
+
+
+type RecordedRun = tuple[Run, Recording | None]
 
 
 class MeasurementProblem(StrEnum):
@@ -122,7 +136,7 @@ def measure_run(
         raise MeasurementError(MeasurementProblem.NOTES_CHANGED)
     if answers.keys().isdisjoint(_count_note_ids(run)):
         raise MeasurementError(MeasurementProblem.NO_ANSWERS_FOR_RUN)
-    durations_ms = _get_durations(run, recording)
+    recording = _select_exchanges(run, recording)
     comparisons = _compare(run, answers)
     checks = (
         _check_candidates_kept(comparisons),
@@ -131,7 +145,13 @@ def measure_run(
         _check_missing_hba1c(comparisons),
         _check_insulin_use(comparisons),
     )
-    return Measurement(run_id, run, comparisons, checks, durations_ms, personal_data)
+    exchanges = recording.exchanges if recording else ()
+    unlisted = tuple(
+        each.note_id
+        for each in exchanges
+        if each.sent_text != texts[each.note_id] and each.note_id not in (personal_data or {})
+    )
+    return Measurement(run_id, run, comparisons, checks, exchanges, personal_data, unlisted)
 
 
 def require_comparable(main: Run, other: Run) -> None:
@@ -140,12 +160,14 @@ def require_comparable(main: Run, other: Run) -> None:
         raise MeasurementError(MeasurementProblem.RUNS_NOT_COMPARABLE)
 
 
-def require_repetitions(main: Run, others: Sequence[Run]) -> None:
+def require_repetitions(main: RecordedRun, others: Sequence[RecordedRun]) -> None:
     """Raises unless each run asked the same model again, on the same notes with the same code."""
-    # Two runs of one recording always agree, and would prove nothing.
-    recordings = {run.recording_file for run in (main, *others)}
-    if len(recordings) <= len(others) or not all(
-        _have_same_conditions(main, other) and main.model == other.model for other in others
+    run, _ = main
+    # Two runs of the same answers always agree, and would prove nothing. Comparing the names of
+    # their files would miss a copy, and the model never takes the same time twice.
+    asked = {recording.exchanges for _, recording in (main, *others) if recording}
+    if len(asked) <= len(others) or not all(
+        _have_same_conditions(run, other) and run.model == other.model for other, _ in others
     ):
         raise MeasurementError(MeasurementProblem.RUNS_NOT_COMPARABLE)
 
@@ -181,16 +203,20 @@ def find_only_correct(one: Measurement, other: Measurement) -> tuple[str, ...]:
     return tuple(sorted(_find_correct(one) - _find_correct(other)))
 
 
-def find_unstable(measurement: Measurement, repetitions: Iterable[Run]) -> tuple[str, ...]:
-    """Returns the compared notes whose outcome is not the same in every run."""
+def find_unstable(
+    measurement: Measurement, repetitions: Iterable[Run]
+) -> dict[str, tuple[Outcome | None, ...]]:
+    """Returns the outcomes of each compared note that does not have the same one in every run."""
     runs = [_get_outcomes(run) for run in (measurement.run, *repetitions)]
-    return tuple(
-        sorted(
-            each.note_id
-            for each in measurement.comparisons
-            if len({outcomes.get(each.note_id) for outcomes in runs}) > 1
-        )
-    )
+    outcomes_by_note = {
+        each.note_id: tuple(outcomes.get(each.note_id) for outcomes in runs)
+        for each in sorted(measurement.comparisons, key=lambda each: each.note_id)
+    }
+    return {
+        note_id: outcomes
+        for note_id, outcomes in outcomes_by_note.items()
+        if None in outcomes or len(set(outcomes)) > 1
+    }
 
 
 # From a run to its comparisons
@@ -211,17 +237,16 @@ def _get_outcomes(run: Run) -> dict[str, Outcome]:
     return {note.note_id: note.evaluation.outcome for note in run.evaluations}
 
 
-def _get_durations(run: Run, recording: Recording | None) -> tuple[int, ...]:
-    """Returns how long the model took with each note, or raises if what was sent is not there."""
+def _select_exchanges(run: Run, recording: Recording | None) -> Recording | None:
+    """Leaves only the notes of the run, or raises if what was sent about one is not there."""
     note_ids = _count_note_ids(run)
-    durations_ms = {
-        each.note_id: each.duration_ms
-        for each in (recording.exchanges if recording else ())
-        if each.note_id in note_ids
-    }
-    if run.evaluator is Evaluator.ASSISTANT and not durations_ms.keys() >= set(_get_outcomes(run)):
+    exchanges = tuple(
+        each for each in (recording.exchanges if recording else ()) if each.note_id in note_ids
+    )
+    recorded_ids = {each.note_id for each in exchanges}
+    if run.evaluator is Evaluator.ASSISTANT and not recorded_ids.issuperset(_get_outcomes(run)):
         raise RecordingError(RecordingProblem.INCOMPLETE)
-    return tuple(durations_ms.values())
+    return recording and replace(recording, exchanges=exchanges)
 
 
 def _count_note_ids(run: Run) -> Counter[str | None]:
@@ -304,10 +329,15 @@ def _check_no_personal_data(
     run: Run, recording: Recording | None, personal_data: PersonalData | None
 ) -> Check:
     """No text that the run left shows what a pattern sees, or what a person listed."""
-    failures = find_visible_data(run, recording)
-    if personal_data is not None:
-        failures += find_listed_data(run, recording, personal_data)
-    return Check(Condition.NO_PERSONAL_DATA, len(run.evaluations), tuple(dict.fromkeys(failures)))
+    listed = personal_data or {}
+    failures = find_withdrawn(recording) + find_listed_data(run, recording, listed)
+    doubts = find_visible_data(run, recording) + find_listed_parts(run, recording, listed)
+    return Check(
+        Condition.NO_PERSONAL_DATA,
+        len(run.evaluations),
+        failures,
+        tuple(doubt for doubt in dict.fromkeys(doubts) if doubt not in failures),
+    )
 
 
 def _check_missing_hba1c(comparisons: Iterable[NoteComparison]) -> Check:

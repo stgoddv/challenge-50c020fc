@@ -13,9 +13,10 @@ from measurement_cases import (
     expect,
     measure,
     obtain,
+    write_texts,
 )
 from trial_screening.assistant.recording import Exchange, Recording, RecordingError
-from trial_screening.domain import Criterion, Evaluator
+from trial_screening.domain import Criterion, Evaluator, UnprocessedNote, UnprocessedReason
 from trial_screening.measurement.checks import Finding, RecordedText, find_listed_data
 from trial_screening.measurement.measuring import (
     Condition,
@@ -30,6 +31,7 @@ from trial_screening.measurement.report import AnswerGroup, write_report
 ONE, OTHER = "NOTA-101", "NOTA-102"
 ANSWERS = {ONE: expect(CANDIDATE), OTHER: expect(NOT_CANDIDATE, insulin=MET)}
 NAME = "Eulogia del Carrasco"
+LOOK_AT_IT = "Por mirar a mano"
 
 
 def build_assistant_run(*evaluations, recording_file="one.json", **changes):
@@ -97,17 +99,24 @@ def test_ca3_holds_when_nothing_of_the_list_appears():
 
 
 @pytest.mark.parametrize(
-    ("sent", "is_found"),
+    ("listed", "sent", "state"),
     [
-        pytest.param("Eulogia del Carrasco usa insulina.", True, id="whole"),
-        pytest.param("La señora CARRASCO usa insulina.", True, id="only the surname"),
-        pytest.param("Medicación del paciente.", False, id="only a particle"),
-        pytest.param("Carrascos.", False, id="part of another word"),
+        pytest.param(NAME, f"{NAME} usa insulina.", "No se cumple", id="whole"),
+        pytest.param("Li", "La señora Li usa insulina.", "No se cumple", id="two letters"),
+        pytest.param("9 5550 4118", "Llamar al 9 5550 4118.", "No se cumple", id="phone"),
+        pytest.param(NAME, "La señora CARRASCO.", LOOK_AT_IT, id="only the surname"),
+        pytest.param("Soto", "Pino soto.", LOOK_AT_IT, id="in other letters"),
+        pytest.param("Ñancul-Huenu, Ana", "[NOMBRE]-Huenu.", LOOK_AT_IT, id="half, with a hyphen"),
+        pytest.param("Peña, Ana-María", "[NOMBRE], Ana-[NOMBRE].", LOOK_AT_IT, id="with a comma"),
+        pytest.param(NAME, "Medicación del paciente.", "Se cumple", id="only a particle"),
+        pytest.param(NAME, "Carrascos.", "Se cumple", id="part of another word"),
     ],
 )
-def test_ca3_any_part_of_a_listed_name_is_found(sent, is_found):
-    findings = find_listed_data(RUN, record(sent=sent), {ONE: (NAME,)})
-    assert findings == ((Finding(ONE, RecordedText.SENT),) if is_found else ())
+def test_ca3_listed_data_fails_if_it_is_whole_and_is_looked_at_if_it_is_a_part(listed, sent, state):
+    """A part may be a common word, so a person decides."""
+    row = find_row(record(sent=sent), "| CA3.", {ONE: (listed,), OTHER: ("Ana Soto",)})
+    assert row.split(" | ")[1].lstrip("*").startswith(state)
+    assert ("NOTA-101 (lo enviado al modelo)" in row) == (state != "Se cumple")
 
 
 def test_ca3_listed_data_is_searched_in_the_quotes_and_only_in_its_note():
@@ -115,6 +124,39 @@ def test_ca3_listed_data_is_searched_in_the_quotes_and_only_in_its_note():
     assert find_listed_data(run, None, {ONE: ("Dato",)}) == tuple(
         Finding(ONE, criterion) for criterion in Criterion
     )
+
+
+def test_ca3_what_was_sent_about_a_note_that_failed_is_searched_too():
+    failed = UnprocessedNote(2, OTHER, UnprocessedReason.NO_MODEL_ANSWER)
+    run = replace(build_assistant_run(obtain(ONE, CANDIDATE)), unprocessed=(failed,))
+    sent = Exchange(OTHER, "9 5550 4118", None, UnprocessedReason.NO_MODEL_ANSWER, 0, 0, 9000)
+    recording = record()
+    recording = replace(recording, exchanges=(recording.exchanges[0], sent))
+    assert "NOTA-102 (lo enviado al modelo)" in find_row(recording, "| CA3.", run=run)
+
+
+@pytest.mark.parametrize("personal_data", [None, {ONE: (NAME,), OTHER: ("Ana Soto",)}])
+def test_d26_a_note_withdrawn_from_the_recording_never_lets_ca3_hold(personal_data):
+    """Only a person withdraws a note, and only because it had personal data."""
+    reason = UnprocessedReason.POSSIBLE_PERSONAL_DATA
+    recording = record()
+    withdrawn = Exchange(OTHER, None, None, reason, 1000, 400, 6000)
+    recording = replace(recording, exchanges=(recording.exchanges[0], withdrawn))
+    assert find_row(recording, "| CA3.", personal_data).endswith(
+        "| **No se cumple: NOTA-102 (retirada de la grabación por un dato personal)** |"
+    )
+
+
+def test_ca3_is_incomplete_if_the_list_lacks_a_note_where_something_was_hidden():
+    row = find_row(record(), "| CA3.", {ONE: (NAME,)})
+    assert row.endswith("| Incompleta: se ocultó algo en NOTA-102, y no está en la lista |")
+
+
+def test_ca3_a_note_where_nothing_was_hidden_does_not_have_to_be_listed():
+    recording = record(note_ids=(ONE, OTHER))
+    intact = replace(recording.exchanges[1], sent_text=write_texts([OTHER])[OTHER])
+    recording = replace(recording, exchanges=(recording.exchanges[0], intact))
+    assert "| Se cumple" in find_row(recording, "| CA3.", {ONE: (NAME,)})
 
 
 def test_the_other_notes_of_a_recording_are_not_measured():
@@ -165,6 +207,7 @@ def test_a_list_has_one_piece_of_data_in_each_line(read_list):
     [
         pytest.param(f"{OTHER},{NAME}\n", "personal_data_not_in_note", id="of another note"),
         pytest.param(f"{ONE},Eulojia\n", "personal_data_not_in_note", id="misspelled"),
+        pytest.param(f"{ONE},{NAME[:-1]}\n", "personal_data_not_in_note", id="last letter lost"),
         pytest.param(f"NOTA-999,{NAME}\n", "personal_data_not_in_note", id="unknown note"),
         pytest.param(f"{ONE}\n", "invalid_personal_data", id="no data"),
         pytest.param("\n", "invalid_personal_data", id="empty"),
@@ -192,40 +235,50 @@ CHANGED = build_assistant_run(
 )
 
 
-def test_the_notes_whose_outcome_changes_are_counted_and_named():
+def test_the_notes_whose_outcome_changes_are_counted_with_each_outcome():
     measurement = measure(RUN, ANSWERS, recording=record())
-    same = replace(RUN, recording_file="three.json")
-    assert find_unstable(measurement, [same]) == ()
-    assert find_unstable(measurement, [same, CHANGED]) == (ONE,)
-    report = write_report(AnswerGroup.OWN, measurement, repetitions={5: same, 6: CHANGED})
-    assert "Mismo resultado en las corridas 1, 5 y 6: 1 de 2 notas. Cambian: NOTA-101.\n" in report
+    assert find_unstable(measurement, [RUN]) == {}
+    report = write_report(AnswerGroup.OWN, measurement, repetitions={5: RUN, 6: CHANGED})
+    assert (
+        "Mismo resultado en las corridas 1, 5 y 6: 1 de 2 notas. Cambian o no se procesaron: "
+        "NOTA-101 (posible candidato, posible candidato, revisar).\n"
+    ) in report
 
 
-def test_a_note_that_was_not_processed_once_is_not_the_same():
-    measurement = measure(RUN, ANSWERS, recording=record())
-    assert find_unstable(measurement, [build_run(obtain(ONE, CANDIDATE))]) == (OTHER,)
+def test_a_note_that_was_not_processed_does_not_have_the_same_outcome():
+    failing = build_run(obtain(ONE, CANDIDATE))
+    once = measure(RUN, ANSWERS, recording=record())
+    assert find_unstable(once, [failing]) == {OTHER: (NOT_CANDIDATE, None)}
+    always = measure(failing, ANSWERS)
+    assert find_unstable(always, [failing]) == {OTHER: (None, None)}
+
+
+ASKED_AGAIN = replace(
+    record(),
+    exchanges=tuple(replace(each, duration_ms=each.duration_ms + 1) for each in record().exchanges),
+)
 
 
 @pytest.mark.parametrize(
-    "other",
+    ("other", "recording"),
     [
-        pytest.param(RUN, id="the same recording proves nothing"),
-        pytest.param(replace(CHANGED, model="other:1b@0123"), id="another model"),
-        pytest.param(replace(CHANGED, version="9b1c"), id="another version"),
-        pytest.param(build_run(*RUN.evaluations), id="the keyword rule"),
+        pytest.param(CHANGED, record(), id="a copy of the recording proves nothing"),
+        pytest.param(replace(CHANGED, model="other:1b@0123"), ASKED_AGAIN, id="another model"),
+        pytest.param(replace(CHANGED, version="9b1c"), ASKED_AGAIN, id="another version"),
+        pytest.param(build_run(*RUN.evaluations), None, id="the keyword rule"),
     ],
 )
-def test_only_a_new_question_to_the_same_model_is_a_repetition(other):
-    require_repetitions(RUN, [CHANGED])
+def test_only_a_new_question_to_the_same_model_is_a_repetition(other, recording):
+    require_repetitions((RUN, record()), [(CHANGED, ASKED_AGAIN)])
     with pytest.raises(MeasurementError) as raised:
-        require_repetitions(RUN, [other])
+        require_repetitions((RUN, record()), [(other, recording)])
     assert raised.value.problem is MeasurementProblem.RUNS_NOT_COMPARABLE
 
 
 def test_the_condition_fails_once_for_each_place():
-    recording = record(sent=f"{NAME}, 9 5550 4118")
+    recording = record(sent=f"{NAME}, 9 5550 4118, Carrasco")
     measurement = measure(
         RUN, ANSWERS, recording=recording, personal_data={ONE: (NAME, "9 5550 4118")}
     )
     [check] = [each for each in measurement.checks if each.condition is Condition.NO_PERSONAL_DATA]
-    assert check.failures == (Finding(ONE, RecordedText.SENT),)
+    assert (check.failures, check.doubts) == ((Finding(ONE, RecordedText.SENT),), ())

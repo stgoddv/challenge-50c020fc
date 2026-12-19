@@ -54,7 +54,7 @@ Hoy se miden corridas del asistente y de la regla simple. Faltan los avisos, que
   - sirve igual para las notas oficiales y para las propias, cambiando las respuestas esperadas;
   - las columnas se leen por su nombre. Si falta una, o si una palabra no es de las oficiales, se detiene: con columnas corridas saldrían cifras creíbles pero falsas. El error no dice la nota ni el valor;
   - dos corridas se comparan solo si leyeron el mismo archivo, con las mismas notas, el mismo texto y la misma versión del código, y si la segunda es de la regla simple ([D124](minor-decisions.md#d124));
-  - una repetición cumple lo mismo, es del mismo modelo y tiene **otra grabación**: dos corridas evaluadas desde el mismo archivo coinciden siempre, y no probarían nada.
+  - una repetición cumple lo mismo, es del mismo modelo y tiene **otras respuestas grabadas**: dos corridas evaluadas desde la misma grabación, o desde una copia, coinciden siempre, y no probarían nada.
 - **Si falla:** si no se indica la corrida, o no existe, se detiene y muestra las que hay ([D82](minor-decisions.md#d82)). También se detiene si ninguna nota de la corrida tiene respuesta esperada, si ya no encuentra el archivo
   de las notas, o si sus notas ya no son las que leyó la corrida (`notes_changed`). Lo mismo si la grabación de la corrida ya no está, o no trae todas sus notas: sin ella no se puede comprobar CA3. Cambiar solo una respuesta esperada no lo impide. De un archivo que estaba fuera del proyecto solo se guardó el nombre, así que esa corrida
   no se puede medir, salvo que se copien las mismas notas a la raíz del proyecto.
@@ -73,7 +73,7 @@ En las 30 etiquetadas o en las propias: resultado por paciente, valor de los 7 c
 - Una nota «no procesada» tiene su propia columna, y cuenta como resultado errado y 7 criterios errados.
 - El resultado se compara tal como se guardó. No se vuelve a calcular, porque eso taparía un error de la decisión.
 - La comparación con la regla simple informa qué notas acierta solo cada uno.
-- Con repeticiones, cuenta cuántas notas dieron el mismo resultado en todas. La métrica sale siempre de la corrida oficial. CA3 también: para buscar en la grabación de una repetición, se mide esa corrida aparte.
+- Con repeticiones, cuenta cuántas notas dieron el mismo resultado en todas. Una que no se procesó en alguna no cuenta como igual, aunque haya fallado siempre. De las demás muestra el resultado de cada corrida, para ver si cambia la conclusión. La métrica sale siempre de la corrida oficial. CA3 también: para buscar en la grabación de una repetición, se mide esa corrida aparte.
 
 ### B. Sin respuestas
 
@@ -91,7 +91,8 @@ En todas las notas de la corrida, contra el archivo del que salieron ([D91](mino
 
 - una condición sin ninguna nota donde comprobarla dice «sin casos»;
 - si un candidato no se procesó, CA1 no dice «se cumple»: «Incompleta: sin falla en 9 de 10; 1 sin comprobar». En CA4 y CA5, una nota no procesada es una falla;
-- CA3 nunca dice «se cumple» solo con reglas, porque no ven nombres: queda «pendiente» hasta que se indica la lista de una persona. Si aparece algo dice «Por mirar a mano», y no «no se cumple»: las reglas no distinguen un teléfono de una fecha con números, y un apellido también puede ser una palabra común.
+- CA3 nunca dice «se cumple» solo con reglas, porque no ven nombres: queda «pendiente» hasta que se indica la lista de una persona;
+- CA3 «no se cumple» si aparece un dato de la lista tal como se escribió, o si una nota se retiró de la grabación, porque solo se retira por eso ([D26](minor-decisions.md#d26)). Si aparece solo una parte de un dato, o lo ve una regla, dice «Por mirar a mano»: las reglas no distinguen un teléfono de una fecha con números, y un apellido también puede ser una palabra común.
 
 En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya lo descartara.
 
@@ -102,8 +103,10 @@ En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya
   mano. Lo enviado está en la grabación que cada corrida dejó anotada, para no medir con la de otra ([D25](minor-decisions.md#d25));
 - **una persona** lista los datos personales de las 10 notas, después de las corridas y antes del reporte, y se buscan uno por uno en los mismos lugares. No depende de nuestras
   reglas. La lista va en `output/`, que git ignora, y se indica al medir con `--personal-data`;
-- cada línea de la lista es un código de nota, una coma y un dato, copiado tal como está en la nota: `CASO-001,Rosa Soto`. Se busca solo en lo que salió de esa nota, entero y también por partes de 3 letras o más, porque un apellido suelto
-  también identifica. Uno más corto va en su propia línea. Si un dato no está en su nota, la medición se detiene: mal escrito no aparecería en ningún lado, y CA3 se daría por cumplida. El reporte dice cuántos datos se buscaron, y nunca cuáles;
+- cada línea de la lista es un código de nota, una coma y un dato, copiado tal como está en la nota: `CASO-001,Rosa Soto`. Sin el trato («Sra.»), que está en muchas notas. Se busca solo en lo que salió de esa nota, entero y
+  también cada una de sus palabras de 3 letras o más, porque un apellido suelto también identifica. Uno más corto va en su propia línea. Si un dato no está en su nota, completo, la medición se detiene: mal escrito no aparecería en ningún lado, y CA3 se daría por cumplida. El reporte dice cuántos datos se buscaron, y nunca cuáles;
+- si lo enviado no es igual al original, en esa nota se ocultó algo, y tiene que estar en la lista. Si falta, CA3 queda «incompleta» y dice qué nota es. No ve un dato que falte en una nota que sí está: para eso se muestra la cifra. La
+  regla simple no envía nada, así que en su columna no se puede saber;
 - si la lista falta, CA3 figura como «pendiente». Quien repita la medición con las grabaciones también verá «pendiente», porque la lista no se publica;
 - no la hace un agente ni un modelo como juez: serían un modelo externo leyendo los datos, que es lo que R6 prohíbe.
 

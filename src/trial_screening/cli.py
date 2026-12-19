@@ -196,13 +196,16 @@ def _measure(options: argparse.Namespace) -> int:
     runs = [load_run(DATABASE, run_id) for run_id in chosen_ids]
     for other in runs[1:]:
         require_comparable(runs[0], other)
+    recordings = [_read_recording(run) for run in runs]
     repetitions = {run_id: load_run(DATABASE, run_id) for run_id in options.repeat}
-    require_repetitions(runs[0], list(repetitions.values()))
+    if repetitions:
+        others = [(run, _read_recording(run)) for run in repetitions.values()]
+        require_repetitions((runs[0], recordings[0]), others)
     group, answers, texts = _read_expected(runs[0])
     personal_data = options.personal_data and read_personal_data(options.personal_data, texts)
     measurements = [
-        measure_run(run_id, run, answers, texts, _read_recording(run), personal_data)
-        for run_id, run in zip(chosen_ids, runs, strict=True)
+        measure_run(run_id, run, answers, texts, recording, personal_data)
+        for run_id, run, recording in zip(chosen_ids, runs, recordings, strict=True)
     ]
     report = write_report(group, *measurements, repetitions=repetitions)
 

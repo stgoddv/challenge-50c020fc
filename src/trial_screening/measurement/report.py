@@ -56,6 +56,7 @@ CONDITION_NAMES = {
 RECORDED_TEXT_NAMES = {
     RecordedText.SENT: "lo enviado al modelo",
     RecordedText.ANSWER: "la respuesta del modelo",
+    RecordedText.WITHDRAWN: "retirada de la grabación por un dato personal",
 }
 
 
@@ -214,7 +215,7 @@ def _write_results(group: AnswerGroup, measurements: Sequence[Measurement]) -> s
         ),
     )
     rows = [(name, limit, *map(describe, counts)) for name, limit, describe in figures]
-    if any(measurement.durations_ms for measurement in measurements):
+    if any(measurement.exchanges for measurement in measurements):
         rows.append(("Tiempo por nota, mediana", "—", *map(_describe_time, measurements)))
     columns = ("", "Debe ser", *_name_columns(measurements, "Quedó"))
     parts = ["## Resultado", _write_table(columns, rows)]
@@ -259,9 +260,9 @@ def _describe_right_candidates(counts: Counter) -> str:
 
 def _describe_time(measurement: Measurement) -> str:
     """Returns how long the model took. An average would be moved by the first, slow answer."""
-    if not measurement.durations_ms:
+    if not measurement.exchanges:
         return "Sin modelo"
-    seconds = [duration / 1000 for duration in measurement.durations_ms]
+    seconds = [each.duration_ms / 1000 for each in measurement.exchanges]
     return f"{median(seconds):.1f} s; {sum(seconds):.0f} s en total".replace(".", ",")
 
 
@@ -286,14 +287,23 @@ def _write_only_correct(main: Measurement, other: Measurement) -> str:
 
 
 def _write_repetitions(main: Measurement, repetitions: Mapping[int, Run]) -> str:
-    """Says in how many notes the outcome is the same every time the model was asked."""
+    """Says in how many notes the outcome is the same every time, and what the others gave."""
     note_count, unstable = len(main.comparisons), find_unstable(main, repetitions.values())
     *first, last = (main.run_id, *repetitions)
-    changes = f" Cambian: {', '.join(unstable)}." if unstable else ""
+    changes = ", ".join(
+        f"{note_id} ({', '.join(map(_name_outcome, outcomes))})"
+        for note_id, outcomes in unstable.items()
+    )
     return (
         f"Mismo resultado en las corridas {', '.join(map(str, first))} y {last}: "
-        f"{note_count - len(unstable)} de {note_count} notas.{changes}"
+        f"{note_count - len(unstable)} de {note_count} notas."
+        + (f" Cambian o no se procesaron: {changes}." if changes else "")
     )
+
+
+def _name_outcome(outcome: Outcome | None) -> str:
+    """Returns the name of an outcome, also when there is none."""
+    return OUTCOME_NAMES[outcome] if outcome else "no procesada"
 
 
 # Conditions
@@ -322,11 +332,17 @@ def _describe_check(check: Check, measurement: Measurement) -> str:
         unchecked = count_outcomes(measurement.comparisons)[Outcome.CANDIDATE, None]
     note = f"; {unchecked} sin comprobar" if unchecked else ""
 
-    if check.failures:
-        # A pattern cannot tell a phone from a date, so a person decides.
-        is_certain = check.condition is not Condition.NO_PERSONAL_DATA
-        problem = "No se cumple" if is_certain else "Por mirar a mano, posible dato personal"
-        return f"**{problem}: {', '.join(map(_describe_place, check.failures))}**{note}"
+    # A pattern cannot tell a phone from a date, nor a surname from a word: a person decides.
+    problems = [
+        f"**{problem}: {', '.join(map(_describe_place, places))}**"
+        for problem, places in (
+            ("No se cumple", check.failures),
+            ("Por mirar a mano, posible dato personal", check.doubts),
+        )
+        if places
+    ]
+    if problems:
+        return "; ".join(problems) + note
     if not check.cases:
         return NO_CASES + note
     if unchecked:
@@ -339,13 +355,16 @@ def _describe_check(check: Check, measurement: Measurement) -> str:
 
 def _describe_no_personal_data(note_count: int, measurement: Measurement) -> str:
     """Says what was searched. The patterns do not see names, so they are never enough."""
-    recorded = ", en lo enviado al modelo ni en sus respuestas" if measurement.durations_ms else ""
+    recorded = ", en lo enviado al modelo ni en sus respuestas" if measurement.exchanges else ""
     seen = f"en las citas de {_count(note_count, 'nota', 'notas')}{recorded}"
     if measurement.personal_data is None:
         return (
             f"Pendiente: no se ven correos, teléfonos ni RUT {seen}, "
             "y falta que una persona busque nombres"
         )
+    if measurement.unlisted:
+        notes = ", ".join(measurement.unlisted)
+        return f"Incompleta: se ocultó algo en {notes}, y no está en la lista"
     listed = measurement.personal_data.values()
     data = _count(sum(map(len, listed)), "dato", "datos")
     notes = _count(len(listed), "nota", "notas")
@@ -444,7 +463,7 @@ def _write_errors(measurement: Measurement, is_alone: bool) -> str:
 
 def _find_hidden_quotes(checks: Iterable[Check]) -> dict[Finding, str]:
     """Returns why the quotes of some criteria must not be copied in the report."""
-    failures = {check.condition: check.failures for check in checks}
+    failures = {check.condition: check.failures + check.doubts for check in checks}
     altered = dict.fromkeys(failures[Condition.LITERAL_QUOTES], "no está en la nota")
     return altered | dict.fromkeys(failures[Condition.NO_PERSONAL_DATA], "posible dato personal")
 

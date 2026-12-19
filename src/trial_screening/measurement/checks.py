@@ -14,6 +14,7 @@ LONG_NUMBER = re.compile(r"\d(?:(?:\s+|\W{0,4})\d){6,}")
 LABELED_PHONE = re.compile(
     r"\b(?:fonos?|tel[eé]fonos?|tel|cel|celular)\W*\d(?:\W{0,4}\d){5,}", re.IGNORECASE
 )
+WORD = re.compile(r"[^\W_]+")
 MINIMUM_PART_LENGTH = 3
 SURNAME_PARTICLES = {"del", "las", "los"}
 
@@ -22,10 +23,11 @@ type PersonalData = Mapping[str, tuple[str, ...]]
 
 
 class RecordedText(StrEnum):
-    """The two texts that a recording keeps of a note."""
+    """What a recording keeps of a note: two texts, or nothing if a person withdrew them."""
 
     SENT = "sent"
     ANSWER = "answer"
+    WITHDRAWN = "withdrawn"
 
 
 @dataclass(frozen=True)
@@ -54,12 +56,42 @@ def find_visible_data(run: Run, recording: Recording | None = None) -> tuple[Fin
 def find_listed_data(
     run: Run, recording: Recording | None, personal_data: PersonalData
 ) -> tuple[Finding, ...]:
-    """Returns the quotes and recorded texts with something that a person listed for their note."""
+    """Returns the quotes and recorded texts with data that a person listed for their note."""
+    return _find_texts(
+        run,
+        recording,
+        lambda note_id, text: any(
+            is_written(data, text) for data in personal_data.get(note_id, ())
+        ),
+    )
 
-    def has_listed_data(note_id: str, text: str) -> bool:
-        return any(_mentions(text, data) for data in personal_data.get(note_id, ()))
 
-    return _find_texts(run, recording, has_listed_data)
+def find_listed_parts(
+    run: Run, recording: Recording | None, personal_data: PersonalData
+) -> tuple[Finding, ...]:
+    """Returns the quotes and recorded texts with any word of the data listed for their note."""
+    return _find_texts(
+        run,
+        recording,
+        lambda note_id, text: any(
+            _shares_a_word(data, text) for data in personal_data.get(note_id, ())
+        ),
+    )
+
+
+def find_withdrawn(recording: Recording | None) -> tuple[Finding, ...]:
+    """Returns the notes that a person withdrew, which is done only if they had personal data."""
+    exchanges = recording.exchanges if recording else ()
+    return tuple(
+        Finding(each.note_id, RecordedText.WITHDRAWN)
+        for each in exchanges
+        if each.sent_text is None
+    )
+
+
+def is_written(data: str, text: str) -> bool:
+    """Tells whether a text has some data exactly as it is, and not inside a longer word."""
+    return re.search(rf"(?<!\w){re.escape(data)}(?!\w)", text) is not None
 
 
 def _find_texts(
@@ -80,14 +112,9 @@ def _list_texts(run: Run, recording: Recording | None) -> Iterator[tuple[Finding
             for quote in each.quotes:
                 for part in _get_parts(quote):
                     yield Finding(note.note_id, each.criterion), part
-    if recording is None:
-        return
-    # The recording may have more notes than the run.
-    note_ids = {note.note_id for note in (*run.evaluations, *run.unprocessed)}
-    for exchange in recording.exchanges:
-        if exchange.note_id in note_ids:
-            yield Finding(exchange.note_id, RecordedText.SENT), exchange.sent_text or ""
-            yield Finding(exchange.note_id, RecordedText.ANSWER), exchange.answer or ""
+    for exchange in recording.exchanges if recording else ():
+        yield Finding(exchange.note_id, RecordedText.SENT), exchange.sent_text or ""
+        yield Finding(exchange.note_id, RecordedText.ANSWER), exchange.answer or ""
 
 
 def _is_literal(quote: Quote, text: str) -> bool:
@@ -100,17 +127,14 @@ def _shows_data(text: str) -> bool:
     return bool("@" in text or LONG_NUMBER.search(text) or LABELED_PHONE.search(text))
 
 
-def _mentions(text: str, data: str) -> bool:
-    """Tells whether a text has any part of some data: a surname alone also tells who it is."""
-    parts = [
-        part
-        for part in data.split()
-        if len(part) >= MINIMUM_PART_LENGTH and part.lower() not in SURNAME_PARTICLES
-    ]
-    return any(
-        re.search(rf"(?<!\w){re.escape(part)}(?!\w)", text, re.IGNORECASE)
-        for part in parts or [data]
-    )
+def _shares_a_word(data: str, text: str) -> bool:
+    """Tells whether a text has a word of some data: a surname alone also tells who it is."""
+    words = {
+        word
+        for word in WORD.findall(data.lower())
+        if len(word) >= MINIMUM_PART_LENGTH and word not in SURNAME_PARTICLES
+    }
+    return not words.isdisjoint(WORD.findall(text.lower()))
 
 
 def _get_parts(quote: Quote) -> tuple[str, ...]:

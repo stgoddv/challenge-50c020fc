@@ -2,7 +2,7 @@
 
 Este documento reúne todo lo necesario para entender qué debe hacer el sistema, sin consultar otra fuente. Las historias,
 las reglas R1-R8 y los criterios CA1-CA7 son los textos originales. Describe qué se pide, no cómo se construye. Lo que no
-aclaran está en la sección 10.3, como pregunta abierta.
+aclaran está en la sección 10.3, como pregunta abierta, y en los [supuestos](assumptions.md).
 
 ## 1. El problema
 
@@ -73,6 +73,8 @@ Se evalúa en este orden:
 2. **Revisar:** no hay motivo para descartar, pero algún criterio es `sin_info`.
 3. **Posible candidato:** las tres inclusiones son `cumple` y cada exclusión es `no_cumple` o `no_aplica`.
 
+CA4 dice que una nota sin HbA1c queda en «revisar». Vale si no hay otro motivo para descartar, como aclaran los criterios oficiales: sin HbA1c y con uso de insulina, es «no candidato».
+
 En `etiquetas.csv` aparecen como `no_candidato`, `revisar` y `candidato`.
 
 ## 5. Reglas de negocio
@@ -139,7 +141,7 @@ inválido a propósito.
 
 | ID | El sistema debe… | Origen |
 |---|---|---|
-| RF1 | Leer las 60 notas y evaluarlas contra los criterios del estudio | R1, CA3 |
+| RF1 | Leer las 60 notas y evaluarlas contra los criterios del estudio | R1. Que sean las 60 es interpretación nuestra: R8 pide medir 30, y CA3, procesar 10 |
 | RF2 | Ocultar nombres, teléfonos, correos y RUT antes de procesar la nota | R6 |
 | RF3 | Entregar, para cada uno de los 7 criterios, su valor y la cita que lo respalda | R2 |
 | RF4 | Garantizar que cada cita aparece literalmente en la nota | R3 |
@@ -172,6 +174,7 @@ inválido a propósito.
 | `diagnostico` | Tipo 2 sin fecha de diagnóstico | `sin_info` |
 | `diagnostico` | Noviembre de 2025 o antes; de enero de 2026 a la fecha de referencia | `cumple`; `no_cumple` |
 | `hba1c` | 7,5 % y 10,0 % exactos | `cumple` |
+| `embarazo` | Hombre, o más de 50 años, diga lo que diga la nota | `no_aplica` |
 | `embarazo` | Mujer de 50 años | Sí aplica |
 | `embarazo` | Mujer de 50 años o menos, sin mención en la nota | `sin_info` |
 | `renal` | VFG de 30 exactos | `no_cumple` |
@@ -182,12 +185,12 @@ inválido a propósito.
 
 ### 10.2 Ante la duda
 
-R5 prefiere «revisar» cuando hay duda. Se aplica, por ejemplo, a los plazos: las notas dan solo mes y año, así que con un
-diagnóstico de diciembre de 2025 o un estudio terminado en junio de 2026 no se sabe si el plazo se cumplió.
+R5 prefiere «revisar» cuando hay duda. Se aplica, por ejemplo, a los plazos: en las notas que leímos la fecha trae solo mes y año, o solo el año. Con un
+diagnóstico de diciembre de 2025, o de 2025 a secas, o un estudio terminado en junio de 2026, no se sabe si el plazo se cumplió.
 
 ### 10.3 Preguntas abiertas
 
-Los requisitos no las responden. Cada una se resuelve con un supuesto.
+Los requisitos no las responden. Cada una se resuelve con un supuesto. Estas salen de leer las reglas; las que salen de casos concretos están solo en [supuestos](assumptions.md).
 
 | # | Pregunta | Se resuelve en |
 |---|---|---|

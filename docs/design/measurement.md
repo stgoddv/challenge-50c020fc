@@ -63,7 +63,7 @@ En las 30 etiquetadas o en las propias: resultado por paciente, valor de los 7 c
 - Una nota «no procesada» tiene su propia columna, y cuenta como resultado errado y 7 criterios errados.
 - La comparación con la regla simple informa cuántas notas acierta solo cada uno y su valor p.
 - Aparte, sin límite, **cuánto acierta el modelo solo:** se aplican los pasos 6 y 7 al dato que entregó antes de verificarlo, que ya está guardado. Si las reglas cambiaron desde la
-  corrida, queda «no se pudo comprobar» ([D95](minor-decisions.md#d95)).
+  corrida, queda «no se pudo comprobar» ([D95](minor-decisions.md#d95)). Como el fragmento no se guarda, la cita de ese dato es la frase que señaló el modelo.
 - En los casos propios se cuentan los **pares resueltos,** también para la regla simple: el criterio que cambia sale bien en las dos versiones, y también el resultado del paciente.
   Los pares cuyas dos versiones llevan la misma respuesta van aparte.
 

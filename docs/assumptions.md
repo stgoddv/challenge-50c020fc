@@ -10,7 +10,8 @@ punto de esta página es una pregunta para la clínica. Mientras no haya respues
 
 **En caso de duda elegimos lo que deja el caso en manos de una persona.** R5 lo pide, y «revisar» cuesta tiempo, mientras que un descarte
 equivocado pierde al paciente. Hay dos excepciones: donde el error posible es
-solo un aviso de más (S6, S11, L20), y la palabra del médico que repite el criterio (S7), que sí puede descartar.
+solo un aviso de más (S6, S9, S11, L20), y donde la nota trae el dato y lo leemos tal cual. De estas últimas, cuatro pueden descartar a alguien: la edad escrita (S2), un
+examen antiguo si es el único (S8), las palabras exactas del criterio renal (S7) y una insulina retomada (L28).
 
 ## Preguntas para el equipo científico
 
@@ -18,16 +19,16 @@ Definen los criterios y confirman la elegibilidad.
 
 | Código | Pregunta | Qué hacemos mientras | Por qué | Si nos equivocamos |
 |---|---|---|---|---|
-| <a id="s2"></a>S2 | ¿Vale la edad escrita en la nota, o la que tendría en la fecha de referencia? | Vale la escrita | Los criterios dan como ejemplo «paciente de 58 años», y la nota no trae fecha de nacimiento | Afecta solo a quien cumplió 40 o 76 años entre la nota y la fecha de referencia, y a una mujer que cumplió 51, porque cambia si el embarazo aplica |
-| <a id="s6"></a>S6 | Si suspendió la insulina, ¿puede entrar? ¿Desde hace cuánto? | Cuenta como que no usa, si la suspensión es clara y vigente | El criterio dice «uso de insulina» y no da un plazo | Un candidato de más; el médico ve la frase y lo descarta |
+| <a id="s6"></a>S6 | Si suspendió la insulina, ¿puede entrar? ¿Desde hace cuánto? | Cuenta como que no la usa. Si la nota deja duda, como «evaluar reinicio», sin información | El criterio excluye el «uso de insulina» y, si la suspendió, hoy no la usa | Un candidato de más; el médico ve la frase y lo descarta |
+| <a id="s8"></a>S8 | Con dos valores de HbA1c o VFG, ¿cuál manda? ¿Sirve uno antiguo? | Si los dos llevan a lo mismo, se usa. Si no, sin información. Uno que la nota marca como «previo» no cuenta, y uno antiguo sirve si es el único | Los criterios no dicen cuál usar, y ante la duda se prefiere «revisar» (R5) | Con dos valores, se revisa un caso de más. **Puede descartar:** si la única HbA1c es 7,3 %, de 2021, queda «no candidato» |
+| <a id="s2"></a>S2 | ¿Vale la edad escrita en la nota, o la que tendría en la fecha de referencia? | Vale la escrita | Los criterios dan como ejemplo «paciente de 58 años», y la nota no trae fecha de nacimiento | **Puede descartar:** quien dice 39 años y cumplió 40 antes del 16-12-2026, queda «no candidato» |
 | <a id="s7"></a>S7 | «Insuficiencia renal grave» escrita por el médico, sin VFG, ¿basta para excluir? ¿Y «en diálisis»? | La primera excluye. La segunda queda sin información, con la frase a la vista | La primera son las palabras exactas del criterio. La segunda es otra expresión: darla por equivalente sería una regla médica que nadie nos dio | La primera descarta a alguien por la palabra del médico, sin el examen. La segunda hace revisar un caso que se podía descartar |
-| <a id="s8"></a>S8 | ¿Sirve una HbA1c o VFG antigua? Con dos valores, ¿cuál manda? | Se usa la más reciente, sin límite de antigüedad. Si no está claro cuál es, o si la única viene marcada como «previa», sin información | Los criterios no dan plazo ni dicen cuál usar. La más reciente refleja cómo está hoy el paciente | Se decide con un examen viejo, o con uno distinto del que querría el estudio. El médico ve la frase |
-| <a id="s9"></a>S9 | ¿Cómo se cuenta «hace 1 año» para el plazo del diagnóstico, o «hace 3 meses» para otro estudio? | «Hace N» se lee como «pasó más de N − 1», en años o en meses. Si con eso no se sabe, sin información | Quien escribe suele redondear: «1 año» pueden ser 10 meses. Y la nota es anterior a la fecha de referencia, así que desde entonces solo pasó más tiempo | Se revisa un caso de más |
-| <a id="s10"></a>S10 | Si la nota no menciona embarazo, otro estudio o insulina, ¿se pregunta o se asume que no? | Sin información. La excepción es una lista de medicamentos sin insulina, que cuenta como que no usa | Los criterios dicen que «sin información no es lo mismo que no cumple», y ponen la lista como ejemplo. Se pregunta igual, porque puede llenar «revisar» de pacientes que nadie consideraría dudosos | Más pacientes en «revisar» de los necesarios |
+| <a id="s9"></a>S9 | ¿Cómo se cuenta «hace 1 año» para el plazo del diagnóstico, o «hace 3 meses» para otro estudio? | «Hace N» se lee como «pasaron N o más», en años o en meses. Así «hace 1 año» cumple, y otro estudio «hace 6 meses» queda sin información | Son las palabras del criterio, «1 año o más», y la nota es anterior a la fecha de referencia: desde entonces solo pasó más tiempo. Con esta lectura, un «hace N» nunca descarta | Un candidato de más; el médico ve la frase |
+| <a id="s10"></a>S10 | Si la nota no menciona embarazo, otro estudio o insulina, ¿se pregunta o se asume que no? | Sin información. La excepción es una lista de medicamentos sin insulina ni ninguna de sus marcas o tipos (NPH, glargina, Lantus), que cuenta como que no usa | Los criterios dicen que «sin información no es lo mismo que no cumple», y ponen la lista como ejemplo. Se pregunta igual, porque puede llenar «revisar» de pacientes que nadie consideraría dudosos | Más pacientes en «revisar» de los necesarios |
 | <a id="s11"></a>S11 | Un plan, como «se evaluará iniciar insulina» o «invitado a otro estudio», ¿cuenta? | Cuenta como que hoy no ocurre, si nada indica lo contrario | Es un plan, no un hecho | Un candidato de más; el médico ve la frase |
 | <a id="s15"></a>S15 | HU2 pide el detalle de un paciente para el médico. ¿Lo ve también el equipo científico? | Sí, el de cualquier paciente, y también los datos que faltan | «Confirma la elegibilidad», y para eso necesita la evidencia | Se le quita el permiso. Ningún resultado cambia |
 | <a id="s16"></a>S16 | ¿Qué error cuesta más: perder a un candidato o avisar de más? ¿Cuánto acierto hace falta para usarlo? | Nunca perder uno, y al menos 27 de 30 resultados correctos | Lo primero viene de R5 y CA1. Lo segundo es juicio nuestro, razonado en el [plan de evaluación](evaluation-plan.md#4-métrica-principal-) | Se acepta un sistema insuficiente, o se rechaza uno útil |
-| <a id="s17"></a>S17 | ¿Alguien debe revisar a los pacientes descartados? | No se asigna a nadie. El médico ve cuántos de los suyos quedaron como «no candidato» y sus códigos | «La decisión siempre es de las personas», y R7 solo pide avisar de los posibles candidatos. Sin esto, un descarte no lo vería nadie | Un descarte equivocado pasa inadvertido. En uso real, alguien revisaría una muestra |
+| <a id="s17"></a>S17 | ¿Alguien debe revisar a los pacientes descartados? | No se asigna a nadie. El médico ve cuántos de los suyos quedaron como «no candidato» y sus códigos | «La decisión siempre es de las personas», y HU1 pide avisar cuando un paciente «podría calificar». Sin esto, un descarte no lo vería nadie | Un descarte equivocado pasa inadvertido. En uso real, alguien revisaría una muestra |
 
 ## Preguntas para los médicos tratantes
 
@@ -53,40 +54,46 @@ Reciben el aviso y deciden.
 
 ## Casos límite
 
-Situaciones concretas que cambian un resultado y que los criterios no resuelven. Las que salen de un supuesto de arriba lo citan; las demás
-siguen la regla general de R5. Cada una tendrá una prueba con su código.
-
-`sin_info` va siempre con la frase a la vista, salvo que no haya ninguna.
+Cómo se lee una frase concreta con los criterios y con los supuestos de arriba. Cada una tendrá una prueba con su código.
 
 | Código | La nota dice… | Qué hacemos | Por qué | Si nos equivocamos |
 |---|---|---|---|---|
 | L1 | «Suspendió insulina», clara y vigente | `insulina = no_cumple` | S6 | Un candidato de más |
 | L2 | «Se evaluará iniciar insulina» | `no_cumple`, si nada indica que ya la use | S11 | Un candidato de más |
-| L3 | «Se indica iniciar insulina» | `sin_info` | Es una orden ya dada: no es un plan, ni consta que la use | Se revisa un caso de más |
-| L4 | «Suspendida temporalmente», «evaluar reinicio», «la retomó» | `sin_info` | La suspensión no es clara o dejó de regir. «La retomó» debería excluir, pero contradice a la suspensión de la misma nota | Se revisa un caso que se podía descartar |
-| L5 | «Insuficiencia renal grave», sin VFG | `renal = cumple`. «Sin insuficiencia renal grave», `no_cumple`. Si es de un familiar, no cuenta. Si hay una VFG que no calza, `sin_info` | S7 | Se descarta a alguien por la palabra del médico, sin el examen |
-| L6 | «Insuficiencia renal» sin «grave», y sin VFG | `sin_info` | No dice si es grave | Se revisa un caso de más |
-| L7 | «En diálisis», sin VFG | `sin_info` | S7. Vale para cualquier pista en lugar del número que pide el criterio | Se revisa un caso que se podía descartar |
-| L8 | Dos valores de HbA1c o VFG | El más reciente, si está claro cuál es («previa», fechas). Si no, `sin_info` | S8 | Se usa otro valor que el que querría el estudio |
-| L9 | Solo un valor marcado como «previo» | `sin_info` | La nota avisa que no es el actual. Un valor antiguo sin esa marca es distinto: nada dice que haya otro (L10) | Se revisa un caso de más |
+| L28 | «Suspendió insulina en marzo, la retomó en mayo» | `insulina = cumple` | Es una secuencia, no una contradicción: hoy la usa (CA5) | Se descarta a alguien que la dejó después, si la nota no lo dice |
+| L5 | «Insuficiencia renal grave», sin VFG | `renal = cumple`. «Sin insuficiencia renal grave» o «sin insuficiencia renal», `no_cumple`: si no hay, tampoco hay una grave. Si es de un familiar, no cuenta. Si hay una VFG que no calza, `sin_info` | S7 | Se descarta a alguien por la palabra del médico, sin el examen |
+| L8 | Dos valores de HbA1c o VFG, ninguno marcado como «previo» | Si llevan a resultados distintos, `sin_info` | S8 | Se revisa un caso de más |
 | L10 | HbA1c o VFG antigua, y es la única | Se usa | S8 | Se decide con un examen viejo |
 | L11 | HbA1c o VFG sin unidad | Se acepta si está junto a su nombre y el valor es posible | Los criterios traen el ejemplo «hemoglobina glicosilada 8,4» | Se lee mal un valor en otra unidad que parezca posible |
-| L12 | HbA1c o VFG en otra unidad, como mmol/mol | `sin_info` | Convertir sería agregar una fórmula que nadie dio | Se revisa un caso de más |
-| L13 | «VFG > 20» o «HbA1c < 9 %» | Se decide solo si todos los valores posibles dan lo mismo: «VFG < 30» excluye, «VFG > 60» no, «VFG > 20» queda `sin_info` | R5 | Se revisa un caso de más |
-| L14 | Diabetes tipo 2 diagnosticada «hace N años» | 2 años o más cumple. «Hace 1 año», «hace 12 meses» y «hace 6 meses», `sin_info` | S9 | Se revisa un caso de más |
+| L14 | Diabetes tipo 2 diagnosticada «hace N años» | Desde «hace 1 año» o «hace 12 meses», cumple. «Hace 11 meses» o menos, `sin_info` | S9 | Un candidato de más |
 | L15 | Terminó otro estudio «hace N meses» | 7 o más, `no_cumple`. 6 o menos, `sin_info` | S9 | Se revisa un caso que quizás se podía descartar |
-| L16 | Una fecha posterior a la de referencia | `sin_info` | Es un error de escritura | Se revisa un caso que se podía descartar |
 | L17 | No consta que sea hombre ni que tenga más de 50 años: sexo intersexual, no informado o desconocido, o falta la edad | `embarazo` sí aplica; sin mención, `sin_info` | Los criterios solo exceptúan a hombres y mayores de 50 | Se revisa un caso de más |
-| L18 | La columna dice hombre y la nota afirma un embarazo actual | `embarazo = sin_info` | Uno de los dos datos está mal. Así una embarazada no queda como candidata por un código mal puesto | Se revisa un caso de más |
-| L19 | Solo un embarazo anterior | `sin_info` | No dice nada de hoy | Se revisa un caso de más |
+| L18 | La columna dice hombre y la nota afirma un embarazo actual | **Reemplazado** el 2026-12-19: es `no_aplica`, como dicen los [requisitos](requirements.md#101-lo-que-se-desprende-de-los-criterios). Antes quedaba `sin_info` | Los criterios no hacen excepciones: si es hombre, no aplica | — |
 | L20 | «No participa en otros estudios clínicos» | `no_cumple`, aunque hable del presente y no de los 6 meses | Los criterios traen ese ejemplo | Un candidato de más, si terminó uno hace menos de 6 meses |
 | L21 | Invitado a otro estudio, o por comenzarlo | `no_cumple` | S11 | Un candidato de más |
-| L22 | Participó en un estudio, sin decir cuándo terminó | `sin_info` | No se sabe si pasaron 6 meses | Se revisa un caso de más |
 | L23 | «En estudio por anemia» | Cuenta como que no menciona otro estudio clínico | «Estudio» va en otro sentido | Una participación escrita de forma ambigua queda sin información |
-| L24 | Un atraso menstrual o un test de embarazo pendiente | `sin_info` | No afirma ni niega | Se revisa un caso de más |
-| L25 | «Diabetes tipo 2 desde enero de 2026 con mal control» | `sin_info`. La misma frase con una fecha antigua sí cumple el plazo, y «desde enero de 2026» sin nada detrás es `no_cumple` | La fecha puede ser del mal control y no de la diabetes. Con R5, una frase ambigua no descarta | Se revisa un caso que se podía descartar |
-| L26 | Diabetes sin decir el tipo, prediabetes o solo diabetes gestacional | `sin_info`. En la primera falta el tipo; las otras dos quedan como dudosas | El criterio pide tipo 2, y suponerlo sería agregar una regla | Se revisa un caso de más |
-| L27 | «Función renal normal», sin VFG | `sin_info` | Igual que L7: solo valen las palabras exactas del criterio, a favor o en contra | Se revisa un caso de más |
+
+### Ejemplos de duda
+
+No son reglas nuestras. Aplican dos del estudio: si el dato no está en la nota, el criterio queda «sin información», y ante la duda se prefiere «revisar» (R5). Sirven para probar que el sistema lo hace. Todos dan `sin_info`, con la frase a la
+vista si hay una.
+
+| Código | La nota dice… |
+|---|---|
+| L3 | «Se indica iniciar insulina» |
+| L4 | «Suspendida temporalmente», «evaluar reinicio» |
+| L6 | «Insuficiencia renal» sin «grave», y sin VFG |
+| L7 | «En diálisis», sin VFG |
+| L9 | Solo valores marcados como «previos» |
+| L12 | HbA1c o VFG en otra unidad, como mmol/mol |
+| L13 | «VFG > 20»: puede estar a cualquier lado del límite. «VFG < 30» y «VFG > 60» sí deciden |
+| L16 | Una fecha posterior a la de referencia |
+| L19 | Solo un embarazo anterior |
+| L22 | Participó en un estudio, sin decir cuándo terminó |
+| L24 | Un atraso menstrual o un test de embarazo pendiente |
+| L25 | «Diabetes tipo 2 desde enero de 2026 con mal control»: la fecha puede ser del mal control |
+| L26 | Diabetes sin decir el tipo, prediabetes o solo diabetes gestacional |
+| L27 | «Función renal normal», sin VFG |
 
 ## Otras opciones que se evaluaron
 
@@ -95,12 +102,8 @@ siguen la regla general de R5. Cada una tendrá una prueba con su código.
 | S7 | Mandar a «revisar» también «insuficiencia renal grave» | Son las palabras del criterio, escritas por un médico |
 | S7 | Aceptar equivalentes, como «en diálisis», o que los interprete el modelo | Sería agregar una regla médica, y en el segundo caso quedaría oculta |
 | S7 | Ignorar la frase si no hay una VFG | Pierde una exclusión escrita en la nota |
-| S8 | Mandar siempre a «revisar» con dos valores | Es habitual anotar el valor anterior al lado del actual. Es criterio nuestro: no lo contamos |
+| S8 | Usar el más reciente | Los criterios no lo dicen, y con 8,1 % en agosto y 7,3 % en noviembre descartaría a alguien por una regla nuestra |
 | S8 | Usar el primero, o que elija el modelo | El orden no dice cuál es el actual, y la regla quedaría oculta en el modelo |
-| L18 | Que valga siempre la columna | Una embarazada podría quedar como candidata |
-| L18 | Que valga siempre la nota | Ignora un dato oficial |
-| L18 | Dejar la nota «no procesada» | No es una falla técnica, y pierde los otros seis criterios |
-| L18 | Buscar en el texto toda señal de sexo | Complejo, y el nombre de contacto suele ser de otra persona |
 
 ## Historia
 
@@ -108,3 +111,4 @@ siguen la regla general de R5. Cada una tendrá una prueba con su código.
 |---|---|
 | 2026-12-18 | S1 a S5 |
 | 2026-12-18 | Se agregan S6 a S20 y los casos límite L1 a L27. S1 pasa a mostrar la frase cuando el dato es dudoso: antes decía «sin cita» en todos los casos, y quien lee no sabía qué aclarar. S4 aclara qué pasa si las citas no caben |
+| 2026-12-19 | Dos lecturas independientes de los criterios del estudio, hechas antes de ver este documento, coincidieron en lo central. Por ellas «hace 1 año» ahora cumple (S9, L14), «la retomó» cuenta como uso (L28) y «sin insuficiencia renal» despeja el criterio (L5). L18 deja de ser una excepción al criterio, y L9 vale también con varios valores previos. Catorce casos límite pasan a ser ejemplos de duda: no agregaban nada a las reglas del estudio. Con dos exámenes distintos ya no se elige el más reciente (S8) |

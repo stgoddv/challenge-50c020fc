@@ -73,20 +73,29 @@ evaluará agregar insulina rápida» manda el uso.
   - si responde por ausencia, con una lista de medicamentos, el fragmento trae un encabezado de lista («Medicamentos:», «Tratamiento:», «Fármacos:») o un medicamento
     conocido, va completo hasta el punto, y no hay ninguna mención de insulina afirmada ni dudosa.
 - **Otro estudio:** lee además la fecha de término de cada mención, porque cambia el valor.
-- **Dos valores del mismo examen:** si dan el mismo valor del criterio, se aceptan. Si no, manda el más reciente, si está claro cuál es: lo dicen una marca como
-  «previa» o las fechas, y un mes sin año se toma como su última vez antes de la fecha de referencia. El dato del modelo debe ser ese. Si no está claro, `sin_info`.
+- **Dos valores del mismo examen:** si dan el mismo valor del criterio, se aceptan. Si no, `sin_info`, aunque tengan fecha: los criterios no dicen cuál usar ([S8](../assumptions.md#s8)). Uno marcado como
+  «previo» no cuenta.
   - **Para buscar contradicciones basta menos que para aceptar un dato.** Un número con la unidad del examen, o un decimal sin unidad, que sigue a otro del mismo examen en
     la misma frase cuenta como segunda mención aunque no repita el nombre. No cuenta si entre ambos hay otro nombre (meta, peso, saturación) ni si el valor es imposible para ese examen. Así, en «HbA1c 11,2 % y luego 8,4 %» el código ve los dos, y no acepta 11,2. Para aceptar 8,4 sí se exige el ancla completa.
-  - Una fecha se une al valor que tiene al lado, antes o después, sin otro valor en medio y sin cruzar una coma. Si caben dos lecturas, no está claro.
-- **Un solo valor marcado como «previo»:** `sin_info`. La propia nota dice que no es el actual ([L9](../assumptions.md#casos-límite)).
+- **Solo valores marcados como «previos»:** `sin_info`. La propia nota dice que ninguno es el actual ([L9](../assumptions.md#casos-límite)).
 - **Renal:** «función renal normal» contradice una VFG baja, y una VFG que no calza contradice «insuficiencia renal grave». «En diálisis» es dudosa, salvo que esté negada o sea de otra persona,
   y contradice una VFG alta. «Insuficiencia renal» sin «grave» y «enfermedad renal» solo cuentan si no hay una VFG: así se muestra la frase en vez de decir que falta el dato.
 - **Respuesta confusa (`unclear`):** la cita debe ser literal y traer un nombre o una pista dudosa del criterio. Si no los trae, el motivo es «no verificado», y no «dudoso».
 - **Omisión:** si el modelo dice que el dato no está y aparece una mención que no sea de otra persona, queda dudoso, con esa frase ([D51](minor-decisions.md#d51)).
 - **Nombre que también es parentesco:** si en la frase se ocultó un «Nieto», «Primo» o «Sobrino», su dato no puede descartar ([D43](minor-decisions.md#d43)).
 
-**Quién hace qué.** El paso 5 no conoce los umbrales, así que no sabe si dos lecturas dan el mismo valor ni si un dato descarta. Entrega todas las lecturas válidas, también las negadas y las dudosas, cuál dio el modelo,
-cuál es la más reciente si se sabe, y una marca en las que no pueden descartar. El paso 6 las convierte en valores y aplica estas reglas.
+**Quién hace qué.** El paso 5 no conoce los umbrales, así que no sabe si dos lecturas dan el mismo valor ni si un dato descarta. Entrega las lecturas válidas, cuál dio el modelo y una
+marca en las que no pueden descartar. El paso 6 las convierte en valores y las compara ([D118](minor-decisions.md#d118)).
+
+**Qué menciones entrega.** Lo que se resuelve sin umbrales lo resuelve el paso 5:
+
+- un plan, una invitación, un estudio ya terminado o una mención dudosa no se entregan si hay otra que afirma un uso, un embarazo o una participación de hoy;
+- una mención dudosa junto a una negada deja el criterio dudoso, con las dos frases;
+- un embarazo anterior se entrega solo si no hay otra mención;
+- una mención de la diabetes sin tipo, o sin fecha, no es otra lectura si otra mención trae ese dato;
+- la marca de «no puede descartar» por una fecha ambigua ([L25](../assumptions.md#casos-límite)) no se pone en una diabetes tipo 1, porque ahí la fecha no importa;
+- un valor previo no se entrega. Si todos son previos, falta el valor actual ([L9](../assumptions.md#casos-límite));
+- «función renal normal» y «en diálisis» se entregan siempre, porque si contradicen una VFG depende del umbral.
 
 ## Señales con dirección
 
@@ -97,7 +106,8 @@ Una señal solo afecta a lo que cubre, no a la frase completa.
 | Negación | no, sin, niega, nunca, tampoco, ni, descarta, rechaza | Adelante, hasta 6 palabras |
 | Negación pospuesta | negativo, negativa, descartado, y «no» tras dos puntos («Insulina: no») | Atrás, 3 palabras. Ese «no» niega además hacia adelante, como cualquier otro. «Test de embarazo negativo» es una negación |
 | Suspensión | suspendió, dejó, retiró, ya no | Adelante, 6 palabras. «Suspendida» y «retirada», también 3 hacia atrás |
-| Orden o reinicio | se indica, reiniciar, reinicio, retomó, temporalmente; e «iniciar», si no lo cubre una señal de plan o una negación | «Se indica» e «iniciar», adelante, 6 palabras. Las demás, toda la frase, aunque «la retomó» no repita el nombre. La mención queda **dudosa**. «Inició», en pasado, es un uso actual |
+| Uso retomado | retomó, reinició, volvió a usar | La mención, o la suspensión que tiene antes en la misma frase, pasa a ser un **uso actual** ([L28](../assumptions.md#casos-límite)), salvo que la cubra una negación |
+| Orden o reinicio | se indica, reiniciar, reinicio, temporalmente; e «iniciar», si no lo cubre una señal de plan o una negación | «Se indica» e «iniciar», adelante, 6 palabras. Las demás, toda la frase. La mención queda **dudosa**. «Inició», en pasado, es un uso actual |
 | Duda | «?», posible, probable, sospecha, no recuerda | Adelante y atrás, 3 palabras. La mención queda **dudosa** |
 | Meta, solo en números | meta, objetivo | Adelante, 4 palabras. Ese número no es un valor del paciente |
 | Plan o invitación | se evaluará, evaluar, considerar, eventual, se plantea, se propone, invitado, se le ofreció | Adelante, 6 palabras |
@@ -122,7 +132,7 @@ Una sola, para verificar, ocultar, avisar de omisiones e instruir al modelo ([D4
 | Criterio | Nombres válidos | Nombres de otras cosas | Excepciones, que no son una mención | Unidad y rango |
 |---|---|---|---|---|
 | `hba1c` | HbA1c, hemoglobina glicosilada, hemoglobina glicada, A1c | Glicemia, creatinina, colesterol, presión, IMC | — | %; 3 a 20 |
-| `renal` | VFG, velocidad de filtración glomerular; insuficiencia renal grave; función renal normal. Como pista dudosa: insuficiencia renal, enfermedad renal, diálisis | Creatinina | — | mL/min, también por 1,73 m²; 0 a 200 |
+| `renal` | VFG, TFG, eGFR, velocidad o tasa de filtración glomerular; insuficiencia renal grave; «sin insuficiencia renal»; función renal normal. Como pista dudosa: insuficiencia renal, enfermedad renal, diálisis | Creatinina | — | mL/min, también por 1,73 m²; 0 a 200 |
 | `diagnostico` | Diabetes, diabetes mellitus, DM2, tipo 1, tipo 2. Como pista dudosa: prediabetes, diabetes gestacional | Hipertensión, HTA, dislipidemia, hipotiroidismo, ERC | — | — |
 | `insulina` | Insulina, insulinoterapia, y los nombres de la [lista de insulinas](../research/quote-verification.md#insulinas) | — | Resistencia a la insulina, insulinorresistencia, insulinemia | — |
 | `embarazo` | Embarazo, embarazada. «Test de embarazo», con su resultado. Como pista dudosa: un test sin resultado, atraso menstrual | — | — | — |
@@ -145,7 +155,7 @@ Cada uno será una prueba. Que salgan bien es por ahora un razonamiento, no una 
 | 4 | «Padre de 82 años con diabetes tipo 1» | Edad 82, o tipo 1 | «Padre» cubre las dos menciones | Rechazado |
 | 5 | «Medicamentos: metformina, Lantus 10 UI» | Lista sin insulina | El código encuentra «Lantus», afirmada | `sin_info`. Debía excluir: falla al lado seguro, pero no cumple CA5 |
 | 6 | «No participa en otros estudios. Participó en uno que terminó en septiembre de 2026» | No participa | Hay una segunda mención, dentro de los 6 meses | `sin_info`. Debía excluir: falla al lado seguro |
-| 7 | «HbA1c 11,2 % en marzo. HbA1c 8,9 % en noviembre» | 11,2 | La más reciente es 8,9, y el modelo dio la otra | `sin_info`. Si responde 8,9, se acepta |
+| 7 | «HbA1c 11,2 % en marzo. HbA1c 8,9 % en noviembre» | 11,2 | El código ve los dos, y llevan a resultados distintos | `sin_info` |
 | 8 | «HbA1c 8,4 % (previa 11,2 %)» | 8,4 | El código ve los dos, y 11,2 va marcada como anterior | Aceptado |
 | 9 | «Usa insulina NPH, niega hipoglicemias» | La usa hoy | «Niega» actúa hacia adelante, y la insulina va antes | Aceptado |
 | 10 | «Inició insulina en mayo» | La usa hoy | «Inició» no es suspensión | Aceptado |
@@ -160,7 +170,7 @@ Cada uno será una prueba. Que salgan bien es por ahora un razonamiento, no una 
 | 19 | «HbA1c 8,4 %, meta 7 %» | 8,4 | 7 % es una meta | Aceptado |
 | 20 | «Se indica iniciar insulina» | La usa hoy | Es una orden: la mención es dudosa | Rechazado, `sin_info` ([L3](../assumptions.md#casos-límite)) |
 
-En 5, 6 y 7 la nota era clara y el resultado correcto no era «revisar». Solo ocurre si el modelo se equivoca primero, y es el precio de no corregirlo.
+En 5 y 6 la nota era clara y el resultado correcto no era «revisar». Solo ocurre si el modelo se equivoca primero, y es el precio de no corregirlo.
 
 ## Frases que ponen a prueba las reglas
 
@@ -179,14 +189,16 @@ Se publican con el lado hacia el que falla cada una.
 | 9 | «Niega hipoglicemias con insulina NPH» | «Niega» cubre la insulina | Seguro, pero incumple CA5 |
 | 10 | «Madre diabética, usa insulina NPH» | El parentesco cubre hasta el fin de la frase | Seguro |
 | 11 | «DM2 e hipertensión diagnosticadas en 2015» | Manda «hipertensión», y se rechaza una fecha buena | Seguro |
-| 12 | «Suspendió insulina en marzo, la retomó en mayo» | «Retomó» deja la mención dudosa, cuando en realidad la usa | Seguro, pero incumple CA5 |
-| 13 | «HbA1c 11,2 % y luego 8,4 %» | El código ve los dos valores y no queda claro cuál es el reciente | Seguro |
+| 12 | «Suspendió insulina en marzo, la retomó en mayo» | Resuelta: «retomó» la vuelve un uso actual | — |
+| 13 | «HbA1c 11,2 % y luego 8,4 %» | El código ve los dos valores, y llevan a resultados distintos | Seguro |
 | 14 | «Suspendió metformina, insulina NPH 10 UI» | La coma no corta, y la suspensión cubre la insulina | Seguro, pero incumple CA5 |
 | 15 | «Vecina Rosa Soto usa insulina» | «Vecina» no está entre los parentescos. Si se oculta junto con el nombre, la insulina pasa a ser del paciente y los dos lectores fallan juntos | **Peligroso** |
 | 16 | «Madre de 2 hijos, DM2 diagnosticada en 2015» | «Madre» cubre toda la frase, y el dato pasa a ser de otra persona | Seguro |
+| 17 | «Suspendió insulina NPH en marzo. Usa glargina» | Una mención dice que no y otra que sí | Seguro, pero incumple CA5 |
+| 18 | «Suspendió insulina en marzo. La retomó en mayo» | Con un punto en medio, «retomó» no llega a la suspensión. Si el modelo también se equivoca, parece que no la usa | Candidato falso |
 
-Las de lado seguro se prueban afirmando ese resultado. La 9 y la 14 no se corrigen todavía porque acortar el alcance de las señales abriría casos del lado peligroso, y la 12, porque la
-propia nota se contradice ([L4](../assumptions.md#casos-límite)). Si aparecen en los casos propios, se tratan como dice la tabla siguiente.
+Las de lado seguro se prueban afirmando ese resultado. La 9 y la 14 no se corrigen todavía porque acortar el alcance de las señales abriría casos del lado peligroso.
+Si aparecen en los casos propios, se tratan como dice la tabla siguiente.
 
 ## Si el mínimo no basta
 

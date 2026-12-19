@@ -175,6 +175,25 @@ def test_a_program_of_the_current_folder_is_never_run(program, tmp_path, monkeyp
     assert len(program.list_calls()) == 1
 
 
+@pytest.mark.parametrize("entry", ["", "."])
+def test_a_program_of_the_current_folder_is_not_run_through_the_path(
+    entry, program, tmp_path, monkeypatch
+):
+    current = tmp_path / "project"
+    current.mkdir()
+    for name in ("claude", "claude.exe"):
+        (current / name).touch(mode=0o755)
+    monkeypatch.chdir(current)
+    monkeypatch.setenv("PATH", os.pathsep.join((entry, os.environ["PATH"])))
+    runs = []
+    monkeypatch.setattr(claude.subprocess, "run", lambda *given, **_: runs.append(given))
+
+    with pytest.raises(ModelError):
+        ask_claude(authorize(TEXT))
+
+    assert not runs
+
+
 def test_no_call_receives_what_could_charge_or_change_who_answers(program, monkeypatch):
     removed = (
         "ANTHROPIC_API_KEY",

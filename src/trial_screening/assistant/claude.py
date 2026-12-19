@@ -125,7 +125,8 @@ def _run_claude(arguments: list[str], message: str = "") -> object:
     # Windows would look first in the current folder, and run whatever file has that name there.
     os.environ["NODEFAULTCURRENTDIRECTORYINEXEPATH"] = "1"
     program = shutil.which("claude")
-    if program is None:
+    # An empty entry or a dot in the PATH also means the current folder, and gives a relative path.
+    if program is None or not os.path.isabs(program):
         raise ModelError
     try:
         with TemporaryDirectory(ignore_cleanup_errors=True) as folder:

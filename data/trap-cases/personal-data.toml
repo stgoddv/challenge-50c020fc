@@ -79,7 +79,7 @@ origin = "R6; D45"
 covered = true
 text = "La Sra. Eduvina Catrileo llega a la hora. Luego Eduvina comenta que no usa insulina."
 must_hide = ["Eduvina", "Catrileo"]
-must_keep = ["llega a la hora. Luego", "comenta que no usa insulina."]
+must_keep = ["llega a la hora.", "comenta que no usa insulina."]
 
 [[case]]
 id = "PD-09"

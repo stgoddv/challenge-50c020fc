@@ -79,31 +79,31 @@ Inventado: se esperaba «sin información» y dio otro valor. Omitido: al revés
 
 ### 1. NOTA-103: se esperaba «posible candidato» y quedó «no candidato»
 
-| Criterio | Se esperaba | Quedó | Cita o motivo |
+| Criterio | Se esperaba | Quedó | Cita o motivo, según el sistema |
 | --- | --- | --- | --- |
 | Uso de insulina (exclusión) | no cumple | cumple | «Dato insulin de NOTA-103.» |
 
 ### 2. NOTA-106: se esperaba «revisar» y quedó «no candidato»
 
-| Criterio | Se esperaba | Quedó | Cita o motivo |
+| Criterio | Se esperaba | Quedó | Cita o motivo, según el sistema |
 | --- | --- | --- | --- |
 | Uso de insulina (exclusión) | sin información | cumple | «Dato insulin de NOTA-106.» |
 
 ### 3. NOTA-102: se esperaba «posible candidato» y quedó «revisar»
 
-| Criterio | Se esperaba | Quedó | Cita o motivo |
+| Criterio | Se esperaba | Quedó | Cita o motivo, según el sistema |
 | --- | --- | --- | --- |
 | HbA1c | cumple | sin información | No está en la nota |
 
 ### 4. NOTA-105: se esperaba «no candidato» y quedó «posible candidato»
 
-| Criterio | Se esperaba | Quedó | Cita o motivo |
+| Criterio | Se esperaba | Quedó | Cita o motivo, según el sistema |
 | --- | --- | --- | --- |
 | Función renal (exclusión) | cumple | no cumple | «Dato renal de NOTA-105.» |
 
 ### 5. NOTA-109: se esperaba «no candidato» y quedó «revisar»
 
-| Criterio | Se esperaba | Quedó | Cita o motivo |
+| Criterio | Se esperaba | Quedó | Cita o motivo, según el sistema |
 | --- | --- | --- | --- |
 | Uso de insulina (exclusión) | cumple | sin información | No está en la nota |
 
@@ -113,6 +113,6 @@ Motivo: posible dato personal.
 
 ### 7. NOTA-110: el resultado es correcto, «no candidato», pero no todos los criterios
 
-| Criterio | Se esperaba | Quedó | Cita o motivo |
+| Criterio | Se esperaba | Quedó | Cita o motivo, según el sistema |
 | --- | --- | --- | --- |
 | Diagnóstico | cumple | sin información | No está en la nota |

@@ -94,15 +94,22 @@ type Margin = Callable[[int, int], str]
 class AnswerGroup(StrEnum):
     """Where the expected answers come from. It changes the title, the warning and the minimums."""
 
+    OFFICIAL = "official"
     UNLABELED = "unlabeled"
     OWN = "own"
 
 
 TITLES = {
+    AnswerGroup.OFFICIAL: "notas con respuesta oficial",
     AnswerGroup.UNLABELED: "notas sin etiqueta oficial",
     AnswerGroup.OWN: "casos propios",
 }
 WARNINGS = {
+    AnswerGroup.OFFICIAL: (
+        "Estas respuestas no se usaron para construir el sistema. La primera medición es a ciegas, "
+        "salvo en NOTA-025 y NOTA-028: `ejemplos_aceptacion.json`, que viene con las notas, "
+        "publica parte de su respuesta. Si después se corrige algo, las siguientes ya no lo son."
+    ),
     AnswerGroup.UNLABELED: (
         "Las respuestas esperadas son nuestras, y con estas notas se construyó el sistema. "
         "Sirve para encontrar errores, no para decir cuánto acierta."
@@ -113,30 +120,33 @@ WARNINGS = {
     ),
 }
 
-# The groups without a margin. A margin estimates how the system does with notes it has not seen,
-# and it was built with these.
-DEVELOPMENT_GROUPS = {AnswerGroup.UNLABELED, AnswerGroup.OWN}
-
 
 def write_report(
     group: AnswerGroup,
     main: Measurement,
     other: Measurement | None = None,
     repetitions: Mapping[int, Run] | None = None,
+    *,
+    file_note_count: int | None = None,
+    measuring_version: str | None = None,
 ) -> str:
-    """Returns the report of a run, next to another one and with its repetitions if given."""
+    """Returns the report of a run, next to another one and with its repetitions if given.
+
+    The notes of the file matter only for the official group, whose run has to read all of them.
+    """
     if other is not None:
         # Both used the same list, but only the assistant tells where something was hidden.
         other = replace(other, unlisted=main.unlisted)
     measurements = (main,) if other is None else (main, other)
     sections = (
-        _write_introduction(group, measurements),
+        _write_introduction(group, measurements, file_note_count),
+        *_warn_of_other_version(main.run, measuring_version),
         _write_results(group, measurements),
-        *([_write_repetitions(main, repetitions)] if repetitions else []),
-        _write_conditions(measurements),
+        *([_write_repetitions(group, main, repetitions)] if repetitions else []),
+        _write_conditions(group, measurements),
         _write_outcomes(measurements),
         _write_criteria(measurements),
-        *([_write_model(main)] if main.exchanges else []),
+        *([_write_model(group, main)] if main.exchanges else []),
         _write_errors(main, is_alone=other is None),
     )
     return "\n\n".join(sections) + "\n"
@@ -157,7 +167,9 @@ def save_report(path: Path, report: str) -> None:
 # What was measured
 
 
-def _write_introduction(group: AnswerGroup, measurements: Sequence[Measurement]) -> str:
+def _write_introduction(
+    group: AnswerGroup, measurements: Sequence[Measurement], file_note_count: int | None
+) -> str:
     """Says what is compared, what it is good for and which runs were measured."""
     comparisons = measurements[0].comparisons
     expected = Counter(comparison.expected.outcome for comparison in comparisons)
@@ -174,8 +186,56 @@ def _write_introduction(group: AnswerGroup, measurements: Sequence[Measurement])
                 ("Corrida", "Quién respondió", "Fecha", "Versión del código", "Notas"),
                 [_describe_run(measurement) for measurement in measurements],
             ),
+            *(
+                (
+                    *_warn_of_notes_not_read(measurements[0].run, file_note_count),
+                    *_list_failed_without_answer(measurements),
+                )
+                if group is AnswerGroup.OFFICIAL
+                else ()
+            ),
         )
     )
+
+
+def _warn_of_other_version(run: Run, measuring_version: str | None) -> Iterator[str]:
+    """Says that the code changed after the run, if it did: the figures may come from the change."""
+    if measuring_version not in (None, run.version):
+        yield (
+            "**Se midió con otra versión del código:** "
+            f"{measuring_version[:VERSION_LENGTH]}, y no con la de la corrida."
+        )
+
+
+def _count_read_notes(run: Run) -> int:
+    """Returns how many notes a run read, whether they were processed or not."""
+    return len(run.evaluations) + len(run.unprocessed)
+
+
+def _warn_of_notes_not_read(run: Run, file_note_count: int | None) -> Iterator[str]:
+    """Says that the run left out notes of its file, if it did: some conditions are of them all."""
+    note_count = _count_read_notes(run)
+    if file_note_count is not None and note_count < file_note_count:
+        yield (
+            f"**La corrida leyó {note_count} de las {file_note_count} notas del archivo.** "
+            "En las demás no se comprobaron CA2, CA3 ni CA6."
+        )
+
+
+def _list_failed_without_answer(measurements: Iterable[Measurement]) -> Iterator[str]:
+    """Names the notes of each run that failed and are not among the errors, for lack of answer."""
+    for measurement in measurements:
+        compared = {comparison.note_id for comparison in measurement.comparisons}
+        failed = [
+            f"{note.note_id or f'fila {note.row_number}'} ({UNPROCESSED_REASON_NAMES[note.reason]})"
+            for note in measurement.run.unprocessed
+            if note.note_id not in compared
+        ]
+        if failed:
+            yield (
+                f"La corrida {measurement.run_id} no procesó otras notas, sin una respuesta con "
+                f"que compararlas: {', '.join(failed)}. No cuentan como error ni como acierto."
+            )
 
 
 def _explain_keyword_rule(measurements: Sequence[Measurement]) -> Iterator[str]:
@@ -189,7 +249,7 @@ def _explain_keyword_rule(measurements: Sequence[Measurement]) -> Iterator[str]:
 def _describe_run(measurement: Measurement) -> tuple[str, ...]:
     """Returns what identifies a run."""
     run = measurement.run
-    note_count = len(run.evaluations) + len(run.unprocessed)
+    note_count = _count_read_notes(run)
     answered = sum(
         comparison.obtained is not None or comparison.unprocessed_reason is not None
         for comparison in measurement.comparisons
@@ -230,9 +290,12 @@ def _write_results(group: AnswerGroup, measurements: Sequence[Measurement]) -> s
     """Shows the main figures, with the discarded candidates first."""
     # The minimums are for a group of 30 notes with 10 candidates.
     has_minimums = group is not AnswerGroup.OWN
+    is_official = group is AnswerGroup.OFFICIAL
     minimum_correct = MINIMUM_CORRECT if has_minimums else 0
     minimum_detected = MINIMUM_DETECTED if has_minimums else 0
+    note_count = len(measurements[0].comparisons)
     reviews = _count_expected(Outcome.REVIEW, count_outcomes(measurements[0].comparisons))
+    right_reviews = f"{reviews} de {note_count}" if is_official else f"{reviews}"
     names_and_limits = (
         ("Candidatos descartados por error", f"{MAXIMUM_DISCARDED_CANDIDATES} (requisito)"),
         ("**Resultados correctos**", _describe_minimum(minimum_correct)),
@@ -240,9 +303,11 @@ def _write_results(group: AnswerGroup, measurements: Sequence[Measurement]) -> s
         ("«Revisar» descartados por error", f"{MAXIMUM_DISCARDED_REVIEWS} (meta propia)"),
         ("Candidatos detectados", _describe_minimum(minimum_detected)),
         ("Marcados «posible candidato» que sí lo eran", "—"),
-        ("Enviadas a «revisar»", f"Lo correcto: {reviews}"),
+        ("Enviadas a «revisar»", f"Lo correcto: {right_reviews}"),
     )
-    margin = _omit_margin if group in DEVELOPMENT_GROUPS else _describe_margin
+    # A margin estimates how the system does with notes it has not seen, and it was built with the
+    # ones of the other groups.
+    margin = _describe_margin if is_official else _omit_margin
     figures_by_run = [
         _list_figures(measurement, minimum_correct, minimum_detected, margin)
         for measurement in measurements
@@ -253,10 +318,11 @@ def _write_results(group: AnswerGroup, measurements: Sequence[Measurement]) -> s
     ]
     # Only the main run can be of the assistant.
     if measurements[0].exchanges:
-        rows.append(_write_time(measurements))
+        rows.append(_write_time(group, measurements))
     columns = ("", "Debe ser", *_name_columns(measurements, "Quedó"))
     parts = ["## Resultado", _write_table(columns, rows)]
-    if group not in DEVELOPMENT_GROUPS:
+    if is_official:
+        parts.append(f"Los resultados son solo de las {note_count} notas con respuesta oficial.")
         parts.append("Margen del 95 %, por medir pocas notas.")
     if len(measurements) > 1:
         parts.append(_write_only_correct(*measurements))
@@ -362,7 +428,9 @@ def _write_only_correct(main: Measurement, other: Measurement) -> str:
     )
 
 
-def _write_repetitions(main: Measurement, repetitions: Mapping[int, Run]) -> str:
+def _write_repetitions(
+    group: AnswerGroup, main: Measurement, repetitions: Mapping[int, Run]
+) -> str:
     """Says in how many notes the outcome is the same every time, and what the others gave."""
     note_count, unstable = len(main.comparisons), find_unstable(main, repetitions.values())
     *first, last = (main.run_id, *repetitions)
@@ -372,7 +440,7 @@ def _write_repetitions(main: Measurement, repetitions: Mapping[int, Run]) -> str
     )
     return (
         f"Mismo resultado en las corridas {', '.join(map(str, first))} y {last}: "
-        f"{note_count - len(unstable)} de {note_count} notas."
+        f"{note_count - len(unstable)} de {note_count} {TITLES[group]}."
         + (f" Cambian o no se procesaron: {changes}." if changes else "")
     )
 
@@ -385,13 +453,16 @@ def _name_outcome(outcome: Outcome | None) -> str:
 # The model
 
 
-def _write_time(measurements: Sequence[Measurement]) -> tuple[str, ...]:
+def _write_time(group: AnswerGroup, measurements: Sequence[Measurement]) -> tuple[str, ...]:
     """Returns the row with how long the model took. An average would hide the slow first note."""
-    has_enough_notes = len(measurements[0].exchanges) >= MINIMUM_NOTES_FOR_P95
+    note_count = len(measurements[0].exchanges)
+    has_enough_notes = note_count >= MINIMUM_NOTES_FOR_P95
+    # It is of more notes than the rest of its table.
+    scope = f", de las {note_count} enviadas al modelo" if group is AnswerGroup.OFFICIAL else ""
     percents = (50, 95, 100) if has_enough_notes else (50, 100)
     names = " / ".join(PERCENTILE_NAMES[percent] for percent in percents)
     cells = (_describe_time(measurement, percents) for measurement in measurements)
-    return (f"Tiempo por nota, en segundos ({names})", "—", *cells)
+    return (f"Tiempo por nota, en segundos{scope} ({names})", "—", *cells)
 
 
 def _describe_time(measurement: Measurement, percents: Sequence[int]) -> str:
@@ -403,9 +474,10 @@ def _describe_time(measurement: Measurement, percents: Sequence[int]) -> str:
     return " / ".join(f"{duration / 1000:.1f}" for duration in chosen).replace(".", ",")
 
 
-def _write_model(measurement: Measurement) -> str:
+def _write_model(group: AnswerGroup, measurement: Measurement) -> str:
     """Shows what a model costs, and how many criteria were lost because it was not believed."""
     exchanges = measurement.exchanges
+    scope = f", en las {len(exchanges)} notas enviadas" if group is AnswerGroup.OFFICIAL else ""
     sent, written = (
         f"{compute_percentile(tokens, 50):,}".replace(",", ".")
         for tokens in (
@@ -415,7 +487,7 @@ def _write_model(measurement: Measurement) -> str:
     )
     seconds = sum(each.duration_ms for each in exchanges) / 1000
     return (
-        "## El modelo\n\n"
+        f"## El modelo{scope}\n\n"
         f"- Tokens por nota (mediana): {sent} de entrada y {written} de salida. "
         f"Tiempo total: {seconds:.0f} s.\n"
         f"- La verificación {_describe_unverified(measurement.run)}"
@@ -440,7 +512,7 @@ def _describe_unverified(run: Run) -> str:
 # Conditions
 
 
-def _write_conditions(measurements: Sequence[Measurement]) -> str:
+def _write_conditions(group: AnswerGroup, measurements: Sequence[Measurement]) -> str:
     """Shows whether each condition holds, on how many cases, and where it fails."""
     rows = [
         (CONDITION_NAMES[checks[0].condition], *map(_describe_check, checks, measurements))
@@ -451,8 +523,22 @@ def _write_conditions(measurements: Sequence[Measurement]) -> str:
             "## Condiciones obligatorias",
             "CA es un criterio de aceptación de los requisitos. "
             "Si uno no se cumple, el sistema no se acepta.",
+            *([_explain_checked_notes(measurements)] if group is AnswerGroup.OFFICIAL else []),
             _write_table(("Condición", *_name_columns(measurements, "Estado")), rows),
         )
+    )
+
+
+def _explain_checked_notes(measurements: Sequence[Measurement]) -> str:
+    """Says which conditions need an answer, and on how many notes the others were checked."""
+    processed = " y ".join(
+        f"{len(each.run.evaluations)} en la corrida {each.run_id}" for each in measurements
+    )
+    return (
+        f"CA1, CA4 y CA5 se comprueban en las {len(measurements[0].comparisons)} notas con "
+        "respuesta oficial. CA2, CA3 y CA6 no la necesitan, y se comprueban en todas las "
+        f"procesadas: {processed}. CA3, además, en todo lo enviado al modelo, y CA6, solo en el "
+        "asistente."
     )
 
 
@@ -473,6 +559,11 @@ def _describe_check(check: Check, measurement: Measurement) -> str:
         if places
     ]
     if problems:
+        if check.condition is Condition.NO_PERSONAL_DATA and (
+            missing := _describe_missing_search(measurement)
+        ):
+            # Otherwise, whoever rules out the doubts would take the condition as met.
+            problems.append(missing)
         return "; ".join(problems) + note
     if not check.cases:
         return NO_CASES + note
@@ -484,6 +575,15 @@ def _describe_check(check: Check, measurement: Measurement) -> str:
     return f"Se cumple, en {_count(check.cases, *words)}"
 
 
+def _describe_missing_search(measurement: Measurement) -> str:
+    """Says what a person still has to list, or nothing if the list is there and has every note."""
+    if measurement.personal_data is None:
+        return "falta que una persona busque nombres"
+    if measurement.unlisted:
+        return f"se ocultó algo en {', '.join(measurement.unlisted)}, y no está en la lista"
+    return ""
+
+
 def _describe_no_personal_data(note_count: int, measurement: Measurement) -> str:
     """Says what was searched. The patterns do not see names, so they are never enough."""
     places = [f"en las citas de {_count(note_count, 'nota', 'notas')}"]
@@ -491,15 +591,11 @@ def _describe_no_personal_data(note_count: int, measurement: Measurement) -> str
         places.append("en sus avisos")
     if measurement.exchanges:
         places.append("en lo enviado al modelo ni en sus respuestas")
-    seen = ", ".join(places)
+    seen, missing = ", ".join(places), _describe_missing_search(measurement)
     if measurement.personal_data is None:
-        return (
-            f"Pendiente: no se ven correos, teléfonos ni RUT {seen}, "
-            "y falta que una persona busque nombres"
-        )
-    if measurement.unlisted:
-        notes = ", ".join(measurement.unlisted)
-        return f"Incompleta: se ocultó algo en {notes}, y no está en la lista"
+        return f"Pendiente: no se ven correos, teléfonos ni RUT {seen}, y {missing}"
+    if missing:
+        return f"Incompleta: {missing}"
     listed = measurement.personal_data.values()
     data = _count(sum(map(len, listed)), "dato", "datos")
     notes = _count(len(listed), "nota", "notas")
@@ -651,7 +747,7 @@ def _write_error(comparison: NoteComparison, hidden_quotes: dict[Finding, str]) 
     else:
         obtained = OUTCOME_NAMES[comparison.obtained.outcome]
         title = f"se esperaba {expected} y quedó «{obtained}»"
-    columns = ("Criterio", "Se esperaba", "Quedó", "Cita o motivo")
+    columns = ("Criterio", "Se esperaba", "Quedó", "Cita o motivo, según el sistema")
     detail = _write_table(columns, rows) if rows else "Los 7 criterios son los esperados."
     return f"{comparison.note_id}: {title}\n\n{detail}"
 

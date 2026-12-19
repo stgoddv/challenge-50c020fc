@@ -125,6 +125,7 @@ class MeasurementProblem(StrEnum):
 
     NOTES_CHANGED = "notes_changed"
     NO_ANSWERS_FOR_RUN = "no_answers_for_run"
+    OFFICIAL_NOTES_REQUIRED = "official_notes_required"
     RUNS_NOT_COMPARABLE = "runs_not_comparable"
     INVALID_PERSONAL_DATA = "invalid_personal_data"
     PERSONAL_DATA_NOT_IN_NOTE = "personal_data_not_in_note"

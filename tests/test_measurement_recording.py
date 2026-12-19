@@ -68,9 +68,9 @@ def record(sent="Usa insulina.", answer="{}", note_ids=(ONE, OTHER)):
     )
 
 
-def find_row(recording, start, personal_data=None, run=RUN):
+def find_row(recording, start, personal_data=None, run=RUN, group=AnswerGroup.OWN):
     report = write_report(
-        AnswerGroup.OWN,
+        group,
         measure(run, ANSWERS, recording=recording, personal_data=personal_data),
     )
     [row] = [line for line in report.splitlines() if line.startswith(start)]
@@ -89,7 +89,22 @@ def find_row(recording, start, personal_data=None, run=RUN):
 )
 def test_ca3_visible_data_in_the_recording_is_found_and_not_shown(recording, place):
     row = find_row(recording, "| CA3.")
-    assert row.endswith(f"| **Por mirar a mano, posible dato personal: NOTA-101 ({place})** |")
+    assert row.endswith(
+        f"| **Por mirar a mano, posible dato personal: NOTA-101 ({place})**; "
+        "falta que una persona busque nombres |"
+    )
+
+
+def test_ca3_a_doubt_does_not_hide_that_the_list_lacks_a_note():
+    """Whoever sees that it is a false alarm would take the condition as met."""
+    recording = record(sent="Estudios de control.")
+    row = find_row(recording, "| CA3.", {ONE: ("Ana Estudios",)})
+    assert row.endswith(
+        "| **Por mirar a mano, posible dato personal: NOTA-101 (lo enviado al modelo)**; "
+        "se ocultó algo en NOTA-102, y no está en la lista |"
+    )
+    row = find_row(recording, "| CA3.", {ONE: ("Ana Estudios",), OTHER: ("Ana Soto",)})
+    assert row.endswith("NOTA-101 (lo enviado al modelo)** |")
 
 
 def test_ca3_stays_pending_without_the_list_of_a_person():
@@ -142,15 +157,21 @@ def test_ca3_what_was_sent_about_a_note_that_failed_is_searched_too():
     assert "NOTA-102 (lo enviado al modelo)" in find_row(recording, "| CA3.", run=run)
 
 
-@pytest.mark.parametrize("personal_data", [None, {ONE: (NAME,), OTHER: ("Ana Soto",)}])
-def test_d26_a_note_withdrawn_from_the_recording_never_lets_ca3_hold(personal_data):
+@pytest.mark.parametrize(
+    ("personal_data", "missing"),
+    [
+        (None, "; falta que una persona busque nombres"),
+        ({ONE: (NAME,), OTHER: ("Ana Soto",)}, ""),
+    ],
+)
+def test_d26_a_note_withdrawn_from_the_recording_never_lets_ca3_hold(personal_data, missing):
     """Only a person withdraws a note, and only because it had personal data."""
     reason = UnprocessedReason.POSSIBLE_PERSONAL_DATA
     recording = record()
     withdrawn = Exchange(OTHER, None, None, reason, 1000, 400, 6000)
     recording = replace(recording, exchanges=(recording.exchanges[0], withdrawn))
     assert find_row(recording, "| CA3.", personal_data).endswith(
-        "| **No se cumple: NOTA-102 (retirada de la grabación por un dato personal)** |"
+        f"| **No se cumple: NOTA-102 (retirada de la grabación por un dato personal)**{missing} |"
     )
 
 
@@ -209,7 +230,7 @@ def test_the_time_is_next_to_the_results_and_the_tokens_in_the_detail():
     ],
 )
 def test_the_p95_needs_60_notes(note_count, shown):
-    """With fewer, it is almost the maximum."""
+    """With fewer, it is almost the maximum. Only two of the notes have an answer."""
     note_ids = [ONE, OTHER, *(f"NOTA-{number}" for number in range(201, 199 + note_count))]
     run = build_assistant_run(*(obtain(note_id, REVIEW) for note_id in note_ids))
     recording = record(note_ids=note_ids)
@@ -217,8 +238,17 @@ def test_the_p95_needs_60_notes(note_count, shown):
         replace(each, duration_ms=1000 * place)
         for place, each in enumerate(recording.exchanges, start=1)
     )
-    row = find_row(replace(recording, exchanges=exchanges), "| Tiempo", run=run)
-    assert row.endswith(shown)
+    recording = replace(recording, exchanges=exchanges)
+    assert find_row(recording, "| Tiempo", run=run).endswith(shown)
+    assert find_row(recording, "## El modelo", run=run) == "## El modelo"
+
+    official = {"run": run, "group": AnswerGroup.OFFICIAL}
+    assert find_row(recording, "| Tiempo", **official) == (
+        f"| Tiempo por nota, en segundos, de las {note_count} enviadas al modelo {shown}"
+    )
+    title = f"## El modelo, en las {note_count} notas enviadas"
+    assert find_row(recording, "## El modelo", **official) == title
+    assert "| **0 de 2, " in find_row(recording, "| **Resultados correctos**", **official)
 
 
 def test_what_the_verification_rejected_is_counted_without_judging_it():
@@ -316,8 +346,8 @@ def test_the_notes_whose_outcome_changes_are_counted_with_each_outcome():
     assert find_unstable(measurement, [RUN]) == {}
     report = write_report(AnswerGroup.OWN, measurement, repetitions={5: RUN, 6: CHANGED})
     assert (
-        "Mismo resultado en las corridas 1, 5 y 6: 1 de 2 notas. Cambian o no se procesaron: "
-        "NOTA-101 (posible candidato, posible candidato, revisar).\n"
+        "Mismo resultado en las corridas 1, 5 y 6: 1 de 2 casos propios. Cambian o no se "
+        "procesaron: NOTA-101 (posible candidato, posible candidato, revisar).\n"
     ) in report
 
 

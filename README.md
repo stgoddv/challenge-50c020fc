@@ -100,8 +100,8 @@ Compara la corrida con las respuestas esperadas y muestra un reporte en Markdown
 - buscar los datos personales que listó una persona, con `--personal-data ARCHIVO`, en las citas, en los avisos y en lo enviado al modelo. Cada línea es un código de nota, una coma y un dato;
 - guardar el reporte en un archivo nuevo, con `--report ARCHIVO`. La carpeta debe existir.
 
-Por ahora compara solo con respuestas nuestras: las de las 30 notas sin respuesta oficial y las de los casos propios. Con esas notas se construyó el sistema, así que sirven para encontrar errores y no para decir cuánto acierta. Las
-oficiales se habilitan [justo antes de congelar](docs/specs/minor-decisions.md#d123).
+Sin otra opción, compara con respuestas nuestras: las de las 30 notas sin respuesta oficial y las de los casos propios. Con esas notas se construyó el sistema, así que sirven para encontrar errores y no para decir cuánto acierta. Con
+`--official` compara con las oficiales: es solo para la [medición oficial](docs/specs/measurement.md#la-medición-oficial), con todo congelado.
 
 ## Cómo correr las pruebas
 

@@ -159,7 +159,7 @@ medición y se aclara en los resultados.
 - [ ] Los seis pasos del MVP del [plan de construcción](build-plan.md) cerrados, y ningún cambio pendiente que altere resultados.
 - [x] Lectura a ciegas hecha, como dice el punto 1 de esta sección.
 - [ ] Modelo e instrucciones fijos.
-- [ ] El comando de medir acepta las respuestas oficiales ([D123](minor-decisions.md#d123)), con una prueba que compara solo los conteos de CA1: 30 respuestas; 10, 14 y 6.
+- [x] El comando de medir acepta las respuestas oficiales ([D123](minor-decisions.md#d123)), con una prueba que compara solo los conteos de CA1: 30 respuestas; 10, 14 y 6.
 - [ ] Casos reservados escritos, con sus respuestas revisadas por una persona, y sin usar.
 - [ ] Revisión de seguridad y privacidad del código hecha.
 - [ ] Una persona disponible ese día para listar los datos personales de las 10 notas.

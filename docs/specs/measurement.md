@@ -38,16 +38,16 @@ Se miden corridas del asistente y de la regla simple. El costo no se informa, po
 ## Paso 1. Cargar
 
 - **Entra:** los identificadores de las corridas y las respuestas esperadas. **Sale:** pares nota a nota, listos para comparar.
-- **De dónde salen las respuestas.** Se eligen según el archivo que leyó la corrida, sin preguntarlo:
+- **De dónde salen las respuestas.** Se eligen según el archivo que leyó la corrida. Las oficiales, además, hay que pedirlas ([D123](minor-decisions.md#d123)):
 
   | La corrida leyó | Se compara con |
   |---|---|
   | Un archivo de notas propias | La respuesta escrita junto a cada nota ([D121](minor-decisions.md#d121)) |
   | `notas_clinicas.csv` | Nuestras respuestas para las 30 notas sin etiqueta, en `data/expected/unlabeled-notes.csv` |
-  | `notas_clinicas.csv`, en la medición oficial | `etiquetas.csv`. **Todavía no se puede:** la opción se agrega justo antes de congelar ([D123](minor-decisions.md#d123)) |
+  | `notas_clinicas.csv`, y se mide con `--official` | `etiquetas.csv`. Es solo para la [medición oficial](#la-medición-oficial) |
 
 - **Criterios de aceptación:**
-  - medir contra las respuestas oficiales exigirá una opción explícita;
+  - medir contra las respuestas oficiales exige una opción explícita. Con una corrida de notas propias, se detiene (`official_notes_required`);
   - toda nota con respuesta esperada está en la corrida. Si falta, se informa y cuenta como error;
   - una nota «no procesada» cuenta como error y se informa aparte;
   - es el único lugar que lee las **respuestas** oficiales. Evaluar puede leer solo los códigos de nota, para elegir cuáles procesar;
@@ -93,7 +93,7 @@ En todas las notas de la corrida, contra el archivo del que salieron ([D91](mino
 - una condición sin ninguna nota donde comprobarla dice «sin casos»;
 - si un candidato no se procesó, CA1 no dice «se cumple»: «Incompleta: sin falla en 9 de 10; 1 sin comprobar». En CA4 y CA5, una nota no procesada es una falla;
 - CA3 nunca dice «se cumple» solo con reglas, porque no ven nombres: queda «pendiente» hasta que se indica la lista de una persona;
-- CA3 «no se cumple» si aparece un dato de la lista tal como se escribió, o si una nota se retiró de la grabación, porque solo se retira por eso ([D26](minor-decisions.md#d26)). Si aparece solo una parte de un dato, o lo ve una regla, dice «Por mirar a mano»: las reglas no distinguen un teléfono de una fecha con números, y un apellido también puede ser una palabra común.
+- CA3 «no se cumple» si aparece un dato de la lista tal como se escribió, o si una nota se retiró de la grabación, porque solo se retira por eso ([D26](minor-decisions.md#d26)). Si aparece solo una parte de un dato, o lo ve una regla, dice «Por mirar a mano»: las reglas no distinguen un teléfono de una fecha con números, y un apellido también puede ser una palabra común. En los dos casos dice además si falta la lista, o una nota en ella: si no, descartar la duda parecería cumplir la condición.
 
 En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya lo descartara.
 
@@ -117,19 +117,22 @@ En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya
 
 ## Paso 3. Reportar
 
-- **Entra:** lo del paso 2, con los tiempos de la grabación y, si las hay, las repeticiones. **Sale:** el reporte, en pantalla. Se guarda en un archivo solo si se pide ([D97](minor-decisions.md#d97)).
+- **Entra:** lo del paso 2, con los tiempos de la grabación y, si las hay, las repeticiones. **Sale:** el reporte, en pantalla. Se guarda en un archivo solo si se pide ([D97](minor-decisions.md#d97)), y entonces se muestra su nombre y con qué respuestas se comparó.
 - **Criterios de aceptación:**
   - muestra la métrica del asistente y la de la regla simple, lado a lado (CA7), con los candidatos descartados en la primera fila;
   - usa conteos antes que porcentajes («28 de 30») y separa requisitos de metas propias;
   - dice qué condiciones y mínimos se cumplen y cuáles no, sin esconder los que fallan;
-  - ordena los errores del más grave al menos grave, como en el [plan](evaluation-plan.md#2-qué-error-es-peor), con la cita y el motivo, para elegir los 3 que se explican (CA7);
+  - ordena los errores del más grave al menos grave, como en el [plan](evaluation-plan.md#2-qué-error-es-peor), con la cita y el motivo, para elegir los 3 que se explican (CA7). El motivo es lo que creyó el sistema, y el reporte lo dice así: «no está en la nota» puede ser justo su error;
   - incluye los aciertos por criterio;
   - incluye las notas correctas por completo y, por criterio, cuántos errores son inventados, omitidos, mal leídos o de una nota no procesada;
   - en la medición oficial, dice el margen de los conteos de aciertos y de descartes. Con las notas de desarrollo no, porque el sistema ya las conocía ([D132](minor-decisions.md#d132)). Nunca el de criterios ni citas;
+  - en la medición oficial, dice sobre cuántas notas es cada cifra, porque la corrida lee 60 y solo 30 tienen respuesta. Los resultados, los criterios, los errores, CA1, CA4 y CA5 son de las 30. CA2, CA3, CA6, el
+    tiempo, los tokens y lo que no aceptó la verificación son de todas las de la corrida. Una nota sin respuesta no cuenta como error ni como acierto, pero si no se procesó, se nombra. Si la corrida no leyó todas las notas del archivo, también lo dice;
+  - en la medición oficial, dice que la primera es a ciegas, salvo en NOTA-025 y NOTA-028;
   - informa el tiempo por nota, sin promedio: la primera respuesta, con el modelo recién cargado, tarda varias veces más y lo movería. Si el servicio es pagado, el costo por nota (RF11). El tiempo y los tokens suman todos los intentos;
   - cuenta, sin juzgarlos, los criterios que quedaron «no verificado». Sale de lo guardado, así que no ve un rechazo que no cambió el criterio: la fecha de una diabetes tipo 1, o un embarazo que no aplica;
   - lleva la fecha de la corrida, no la de hoy, para que medir dos veces dé el mismo texto. No reemplaza a uno anterior;
-  - dice qué corridas midió, con qué modelo y versión;
+  - dice qué corridas midió, con qué modelo y versión. Si el código que mide es de otra versión, lo advierte, porque las cifras podrían venir del cambio. No se detiene: impediría repetir la medición más adelante;
   - las notas propias se informan aparte, nunca sumadas a las oficiales. Sus mínimos no son los de un grupo de 30: solo se exige que nadie quede descartado por error;
   - no contiene el texto de las notas ni datos personales. Si una cita está alterada o trae un posible dato personal, dice la nota y el criterio, y no copia la cita.
 - **Cómo termina el comando:** con 0 si se midió, aunque falle una condición, porque es un resultado y no un error del programa; con 1 si algo impidió medir o guardar el reporte; con 2 si los argumentos no son válidos o

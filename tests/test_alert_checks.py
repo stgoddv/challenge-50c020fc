@@ -7,6 +7,7 @@ import pytest
 from evaluation_cases import answer, build_note, missing, unknown
 from test_alert_flow import DISCARDED, RUN
 from trial_screening.alerts import write_alert
+from trial_screening.assistant.recording import Exchange, Recording
 from trial_screening.domain import (
     Alert,
     Criterion,
@@ -17,8 +18,9 @@ from trial_screening.domain import (
     Value,
 )
 from trial_screening.measurement.answers import ExpectedAnswer
-from trial_screening.measurement.checks import Finding
+from trial_screening.measurement.checks import Finding, TextPlace
 from trial_screening.measurement.measuring import Condition, measure_run
+from trial_screening.measurement.report import AnswerGroup, write_report
 from trial_screening.notes.reading import compute_fingerprint
 
 CANDIDATE = build_note(patient_id="PAC-901")
@@ -42,10 +44,11 @@ CONTRADICTORY = build_note(
 )
 NOTES = (CANDIDATE, DISCARDED, TO_REVIEW, CONTRADICTORY)
 BODIES = {note.patient_id: write_alert(note) for note in NOTES if note is not DISCARDED}
+IN_ITS_ALERT = Finding(CANDIDATE.note_id, TextPlace.ALERT)
 
 
-def check(condition, bodies, notes=NOTES, evaluator=Evaluator.ASSISTANT):
-    """Measures a run with these alerts, and returns one of its conditions."""
+def measure(bodies, notes=NOTES, evaluator=Evaluator.ASSISTANT, personal_data=None):
+    """Measures a run with these alerts, whose model received the notes as they are."""
     texts = {
         note.note_id: " ".join(
             quote.full_sentence for each in note.evaluation.criteria for quote in each.quotes
@@ -63,8 +66,17 @@ def check(condition, bodies, notes=NOTES, evaluator=Evaluator.ASSISTANT):
         for note in notes
     }
     alerts = [Alert(patient_id, body, RUN.started_at) for patient_id, body in bodies.items()]
-    measurement = measure_run(1, run, answers, texts, alerts)
-    return next(each for each in measurement.checks if each.condition is condition)
+    exchanges = tuple(
+        Exchange(note_id, text, "{}", None, 1000, 400, 4000) for note_id, text in texts.items()
+    )
+    recording = Recording("invented:1b@0123", "5b1f", exchanges) if run.model else None
+    return measure_run(1, run, answers, texts, recording, personal_data, alerts)
+
+
+def check(condition, bodies, **options):
+    """Measures a run with these alerts, and returns one of its conditions."""
+    checks = measure(bodies, **options).checks
+    return next(each for each in checks if each.condition is condition)
 
 
 def test_ca6_the_alerts_of_a_run_are_right():
@@ -177,14 +189,38 @@ def test_ca2_a_quote_altered_only_in_the_alert_is_found():
         len(each.quotes) for note in NOTES for each in note.evaluation.criteria
     ) + sum(body.count("«") for body in BODIES.values())
     altered = BODIES | {"PAC-901": BODIES["PAC-901"].replace("9,0", "9,1")}
-    assert check(Condition.LITERAL_QUOTES, altered).failures == (Finding(CANDIDATE.note_id),)
+    assert check(Condition.LITERAL_QUOTES, altered).failures == (IN_ITS_ALERT,)
 
 
 @pytest.mark.parametrize("data", ["ana@example.com", "9 8765 4321", "14.222.333-1"])
 def test_ca3_personal_data_only_in_the_alert_is_found(data):
-    assert check(Condition.NO_PERSONAL_DATA, BODIES).failures == ()
+    assert check(Condition.NO_PERSONAL_DATA, BODIES).doubts == ()
     exposed = BODIES | {"PAC-901": f"{BODIES['PAC-901']} {data}"}
-    assert check(Condition.NO_PERSONAL_DATA, exposed).failures == (Finding(CANDIDATE.note_id),)
+    assert check(Condition.NO_PERSONAL_DATA, exposed).doubts == (IN_ITS_ALERT,)
+
+
+def test_ca3_what_a_person_listed_is_searched_in_the_alert():
+    personal_data = {CANDIDATE.note_id: ("Rosa Soto",)}
+    for added, failures, doubts in (
+        ("", (), ()),
+        (" Rosa Soto", (IN_ITS_ALERT,), ()),
+        (" Soto", (), (IN_ITS_ALERT,)),
+    ):
+        bodies = BODIES | {"PAC-901": BODIES["PAC-901"] + added}
+        result = check(Condition.NO_PERSONAL_DATA, bodies, personal_data=personal_data)
+        assert (result.failures, result.doubts) == (failures, doubts)
+
+
+def test_ca3_the_report_says_that_the_alerts_were_searched_only_if_there_are_any():
+    seen = "en las citas de 4 notas{}, en lo enviado al modelo ni en sus respuestas"
+    assert seen.format(", en sus avisos") in write_report(AnswerGroup.OWN, measure(BODIES))
+    assert seen.format("") in write_report(AnswerGroup.OWN, measure({}))
+
+
+def test_ca3_the_report_says_that_the_data_is_in_the_alert():
+    exposed = BODIES | {"PAC-901": f"{BODIES['PAC-901']} 9 8765 4321"}
+    report = write_report(AnswerGroup.OWN, measure(exposed))
+    assert f"posible dato personal: {CANDIDATE.note_id} (el aviso)**" in report
 
 
 def test_ca3_the_numbers_of_two_quotes_are_not_read_as_one():
@@ -194,4 +230,4 @@ def test_ca3_the_numbers_of_two_quotes_are_not_read_as_one():
     )
     bodies = {note.patient_id: write_alert(note)}
     assert "2», «2019»), «8,42" in bodies[note.patient_id]
-    assert check(Condition.NO_PERSONAL_DATA, bodies, notes=(note,)).failures == ()
+    assert check(Condition.NO_PERSONAL_DATA, bodies, notes=(note,)).doubts == ()

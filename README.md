@@ -3,8 +3,9 @@
 Lee una nota clínica ficticia, evalúa los criterios del estudio EST-01 con la frase exacta que los respalda y avisa al médico cuando el paciente podría ser candidato. La decisión siempre
 es del médico.
 
-> En construcción: las notas se evalúan y se miden de principio a fin, con un modelo de lenguaje local o con una regla simple de palabras clave, que sirve de comparación. De las corridas
-> con el modelo salen los avisos al médico. Falta ajustar el modelo. La medición con las respuestas oficiales se hace al final, con todo congelado, y todavía no hay resultados.
+> Los seis pasos de la primera versión están programados: las notas se evalúan, se avisa al médico y se mide, con un modelo de lenguaje local o con una regla simple de palabras clave, que sirve de comparación. El modelo se
+> corrió con las notas sin respuesta oficial y no hubo que ajustarlo ([qué dio, y qué no demuestra](docs/roadmap.md#ajustar-el-modelo)). Falta la medición con las respuestas oficiales: se hace al final, con todo
+> congelado, y todavía no hay resultados.
 
 ## Documentación
 
@@ -74,6 +75,8 @@ Compara la corrida con las respuestas esperadas y muestra un reporte en Markdown
 
 - ver qué corridas hay, con `measure` sin indicar ninguna;
 - mostrar al lado una corrida de la regla simple, con `--compare-with 2`;
+- ver en cuántas notas cambia el resultado al volver a preguntarle al modelo, con `--repeat 3 4`;
+- buscar los datos personales que listó una persona, con `--personal-data ARCHIVO`, en las citas, en los avisos y en lo enviado al modelo. Cada línea es un código de nota, una coma y un dato;
 - guardar el reporte en un archivo nuevo, con `--report ARCHIVO`. La carpeta debe existir.
 
 Por ahora compara solo con respuestas nuestras: las de las 30 notas sin respuesta oficial y las de los casos propios. Con esas notas se construyó el sistema, así que sirven para encontrar errores y no para decir cuánto acierta. Las

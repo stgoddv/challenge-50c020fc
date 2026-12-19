@@ -32,11 +32,12 @@ class Exchange:
     duration_ms: int
 
     def __post_init__(self) -> None:
-        """Rejects an exchange with no single outcome, or an answer to a text that is not there."""
+        """Rejects an exchange with no single outcome, or a note that was only partly withdrawn."""
         if (self.answer is None) != (self.failure is not None):
             raise ValueError("an exchange has an answer or the reason why there is none")
-        if self.sent_text is None and self.answer is not None:
-            raise ValueError("a withdrawn text cannot keep its answer")
+        is_withdrawn = self.failure is UnprocessedReason.POSSIBLE_PERSONAL_DATA
+        if (self.sent_text is None) != is_withdrawn:
+            raise ValueError("a withdrawn note, and only that one, has no text")
 
 
 @dataclass(frozen=True)
@@ -46,6 +47,11 @@ class Recording:
     model: str
     fingerprint: str
     exchanges: tuple[Exchange, ...]
+
+    def __post_init__(self) -> None:
+        """Rejects two outcomes for the same note."""
+        if len({each.note_id for each in self.exchanges}) != len(self.exchanges):
+            raise ValueError("a recording has one exchange for each note")
 
 
 class RecordingProblem(StrEnum):
@@ -100,13 +106,18 @@ def save_recording(path: Path, recording: Recording) -> None:
         raise RecordingError(RecordingProblem.NOT_WRITTEN) from None
 
 
-def load_recording(path: Path, fingerprint: str) -> Recording:
-    """Reads a recording that was made with these instructions, or raises RecordingError."""
+def read_recording(path: Path) -> Recording:
+    """Reads a recording made with any instructions, or raises RecordingError."""
     try:
-        recording = _read_recording(json.loads(path.read_bytes()))
+        return _build_recording(json.loads(path.read_bytes()))
     except (OSError, ValueError, TypeError, KeyError):
         # The original error repeats the path or what the file has.
         raise RecordingError(RecordingProblem.UNREADABLE) from None
+
+
+def load_recording(path: Path, fingerprint: str) -> Recording:
+    """Reads a recording to evaluate with it: it has to be made with these instructions."""
+    recording = read_recording(path)
     if recording.fingerprint != fingerprint:
         raise RecordingError(RecordingProblem.OUTDATED)
     return recording
@@ -122,13 +133,13 @@ def find_exchange(recording: Recording, note_id: str, text: AuthorizedText) -> E
     raise RecordingError(RecordingProblem.INCOMPLETE)
 
 
-def _read_recording(content: dict) -> Recording:
+def _build_recording(content: dict) -> Recording:
     """Puts a recording together, or raises an error if a part is missing or not known."""
-    exchanges = tuple(_read_exchange(each) for each in content["exchanges"])
+    exchanges = tuple(_build_exchange(each) for each in content["exchanges"])
     return Recording(**{**content, "exchanges": exchanges})
 
 
-def _read_exchange(content: dict) -> Exchange:
+def _build_exchange(content: dict) -> Exchange:
     """Puts an exchange together, or raises an error if a field is missing or not known."""
     failure = None if content["failure"] is None else UnprocessedReason(content["failure"])
     return Exchange(**{**content, "failure": failure})

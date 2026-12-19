@@ -234,7 +234,8 @@ def _hide_error_details() -> Iterator[None]:
     """Replaces any failure by one with a fixed code."""
     try:
         yield
-    except (sqlite3.Error, OSError, ValueError):
+    except (sqlite3.Error, OSError, ValueError, IndexError):
+        # A database of an earlier version may not have a column, and that is an IndexError.
         # The original error may repeat the path or a saved value.
         raise StorageError from None
 

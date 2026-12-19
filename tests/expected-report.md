@@ -17,6 +17,7 @@ La regla simple busca palabras clave en la nota, sin un modelo de lenguaje. Es l
 | --- | --- | --- | --- |
 | Candidatos descartados por error | 0 (requisito) | **1 de 3, fuera del límite** | **1 de 3, fuera del límite** |
 | **Resultados correctos** | 27 o más (meta propia) | **4 de 10, fuera del límite** | **5 de 10, fuera del límite** |
+| Correctas por completo, con los 7 criterios | — | 3 de 10 | 4 de 10 |
 | «Revisar» descartados por error | 0 (meta propia) | **1 de 2, fuera del límite** | **1 de 2, fuera del límite** |
 | Candidatos detectados | 9 o más (meta propia) | **1 de 3, fuera del límite** | **1 de 3, fuera del límite** |
 | Marcados «posible candidato» que sí lo eran | — | 1 de 2 | 1 de 2 |
@@ -61,15 +62,18 @@ Corrida 8, regla simple:
 
 Si casi todas las notas tienen el mismo valor, acertar es fácil: por eso se muestra cuántas tienen cada uno. En una exclusión, «cumple» quiere decir que el paciente queda excluido.
 
+Inventado: se esperaba «sin información» y dio otro valor. Omitido: al revés. Mal leído: la nota trae el dato y dio otro.
+
 | Criterio | Corrida 7, regla simple | Corrida 8, regla simple | Se esperaba «cumple» | Se esperaba «no cumple» | Se esperaba «sin información» | Se esperaba «no aplica» |
 | --- | --- | --- | --- | --- | --- | --- |
-| Edad | 9 de 10 | 10 de 10 | 8 | 2 | 0 | 0 |
-| Diagnóstico | 8 de 10 | 9 de 10 | 10 | 0 | 0 | 0 |
-| HbA1c | 8 de 10 | 9 de 10 | 9 | 0 | 1 | 0 |
-| Embarazo (exclusión) | 9 de 10 | 10 de 10 | 0 | 10 | 0 | 0 |
-| Función renal (exclusión) | 8 de 10 | 9 de 10 | 1 | 9 | 0 | 0 |
-| Uso de insulina (exclusión) | 6 de 10 | 7 de 10 | 2 | 7 | 1 | 0 |
-| Participación en otro estudio (exclusión) | 9 de 10 | 10 de 10 | 0 | 10 | 0 | 0 |
+| Edad | 9 de 10: 1 no procesado | 10 de 10 | 8 | 2 | 0 | 0 |
+| Diagnóstico | 8 de 10: 1 omitido, 1 no procesado | 9 de 10: 1 omitido | 10 | 0 | 0 | 0 |
+| HbA1c | 8 de 10: 1 omitido, 1 no procesado | 9 de 10: 1 omitido | 9 | 0 | 1 | 0 |
+| Embarazo (exclusión) | 9 de 10: 1 no procesado | 10 de 10 | 0 | 10 | 0 | 0 |
+| Función renal (exclusión) | 8 de 10: 1 mal leído, 1 no procesado | 9 de 10: 1 mal leído | 1 | 9 | 0 | 0 |
+| Uso de insulina (exclusión) | 6 de 10: 1 inventado, 1 omitido, 1 mal leído, 1 no procesado | 7 de 10: 1 inventado, 1 omitido, 1 mal leído | 2 | 7 | 1 | 0 |
+| Participación en otro estudio (exclusión) | 9 de 10: 1 no procesado | 10 de 10 | 0 | 10 | 0 | 0 |
+| **Total de errores** | 1 inventado, 3 omitidos, 2 mal leídos, 7 no procesados | 1 inventado, 3 omitidos, 2 mal leídos |  |  |  |  |
 
 ## Errores de la corrida 7, del más grave al menos grave
 

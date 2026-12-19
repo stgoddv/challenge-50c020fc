@@ -11,7 +11,7 @@ Primero el recorrido completo con la regla simple, después el modelo, y la medi
 | 4 | [Mejoras opcionales](#4-mejoras-opcionales) | No hay fin: se toman por relevancia |
 | 5 | [Camino a producción](#5-camino-a-producción) | Solo se describe |
 
-**Estado:** etapa 0 terminada, y programadas las reglas que evalúan y deciden, y los pasos 1 a 3 y 6 del MVP. Del paso 4 falta que el reporte informe el tiempo y busque datos personales en la grabación. Del paso 5 falta el ajuste: la verificación se programó antes que el modelo, para que nunca se aceptara una respuesta sin comprobarla.
+**Estado:** etapa 0 terminada, y programadas las reglas que evalúan y deciden, y los seis pasos del MVP. Falta la medición oficial. La verificación se programó antes que el modelo, para que nunca se aceptara una respuesta sin comprobarla, y [no hubo que ajustar](#ajustar-el-modelo).
 
 ## 0. Base
 
@@ -60,6 +60,25 @@ Al cerrar el paso 5 se corren las 30 notas sin etiqueta y los casos de ajuste. L
 - Una **ronda** es mirar los errores, corregir y correr todo otra vez. Son dos ([D108](design/minor-decisions.md#d108)).
 - Si tras las dos no llega a 27 de 30, se agrega Haiku con `claude -p` ([D10](decisions.md#d10)).
 - Si queda un descarte falso, la forma de escribir que lo causa pasa a «revisar», que es lo que pide R5.
+
+**Qué dio.** El 2026-12-19, con las primeras instrucciones y sin cambiar nada. No se usó ninguna de las dos rondas, y Haiku no hizo falta.
+
+| | 30 notas sin etiqueta | 14 casos de ajuste |
+|---|---|---|
+| Resultados correctos, asistente | 30 | 14 |
+| Resultados correctos, regla simple | 30 | 12 |
+| Pacientes descartados por error, asistente | 0 | 0 |
+| Citas literales, asistente | 214 de 214 | 96 de 96 |
+| Notas no procesadas, asistente | 0 | 0 |
+| Correctas por completo, asistente | 30 | 14 |
+| Correctas por completo, regla simple | 30 | 12 |
+| Tiempo por nota, mediana y máximo | 5,7 y 6,3 s | 6,0 y 16,0 s |
+
+**Qué no demuestra.** No dice cuánto acierta el asistente con notas nuevas:
+
+- con esas 30 notas se construyó el sistema, y están escritas de forma tan pareja que la regla simple también las acierta todas;
+- 6 de los 14 casos ya se habían corrido con las mismas instrucciones ([prueba](research/model-access-tests.md#con-las-instrucciones-definitivas)). No se cambió nada por lo que dieron, pero no eran nuevos;
+- los dos casos que separan al asistente de la regla son una insulina suspendida y la de un familiar. Que no los descarte es lo que se buscaba, y son solo dos.
 
 ### Si algo falla
 

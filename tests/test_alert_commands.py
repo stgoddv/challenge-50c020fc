@@ -276,12 +276,14 @@ def test_ca6_a_run_is_measured_with_its_alerts(run, measure):
     ("old", "new", "condition", "state"),
     [
         pytest.param("La ", "y " * 30 + "La ", "CA6", "**No se cumple: CASO-001**", id="too long"),
-        pytest.param("8,4", "8,5", "CA2", "**No se cumple: CASO-001**", id="an altered quote"),
+        pytest.param(
+            "8,4", "8,5", "CA2", "**No se cumple: CASO-001 (el aviso)**", id="an altered quote"
+        ),
         pytest.param(
             "La decisión",
             "Llamar al 9 8765 4321",
             "CA3",
-            "**Por mirar a mano, posible dato personal: CASO-001**",
+            "**Por mirar a mano, posible dato personal: CASO-001 (el aviso)**",
             id="a phone",
         ),
     ],

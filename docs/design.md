@@ -2,7 +2,7 @@
 
 Cómo funciona el asistente, en pocas páginas. Cada sección enlaza al documento con el detalle.
 
-**Estado:** diseño aprobado. Está programado el recorrido completo, con el asistente y con la regla simple: leer, ocultar, obtener los datos, evaluar, decidir, guardar, medir, avisar y consultar. Falta ajustar el modelo.
+**Estado:** diseño aprobado. Está programado el recorrido completo, con el asistente y con la regla simple: leer, ocultar, obtener los datos, evaluar, decidir, guardar, medir, avisar y consultar. El modelo no necesitó ajustes con las notas de desarrollo ([detalle](roadmap.md#ajustar-el-modelo)). Falta la medición oficial.
 
 ## La idea
 
@@ -88,10 +88,12 @@ Un ejemplo, con una nota inventada: «Paciente mujer de 58 años, Sra. Rosa Soto
 |---|---|
 | Ocultar | El nombre se reemplaza: «Paciente mujer de 58 años, Sra. [NOMBRE]…» |
 | Revisar | Otras reglas buscan un correo, un número largo o un nombre repetido. Si aparece algo, la nota no se envía |
-| Extraer | El modelo entrega: edad «58 años»; tipo 2, «marzo de 2020»; HbA1c «8,4 %»; insulina, confuso, porque la nota no dice que la use ni que no; y marca como ausentes los demás |
-| Verificar | El código lee la edad, la diabetes y la HbA1c por su cuenta, y coincide con el modelo. La insulina queda en duda, con su frase |
-| Evaluar y decidir | Edad, diagnóstico y HbA1c cumplen. Embarazo no aplica, por la edad. Insulina queda sin información por dudosa; función renal y otro estudio, porque no están. Resultado: **revisar** |
+| Extraer | El modelo entrega: edad «58 años»; tipo 2, «marzo de 2020»; HbA1c «8,4 %»; insulina, que no la usa, con la frase «Suspendió insulina en marzo»; y marca como ausentes los demás |
+| Verificar | El código lee la edad, la diabetes y la HbA1c por su cuenta, y coincide con el modelo. En la insulina lee una mención sin un «no»: no coinciden, y queda sin verificar |
+| Evaluar y decidir | Edad, diagnóstico y HbA1c cumplen. Embarazo no aplica, por la edad. Insulina queda sin información, porque no se pudo verificar; función renal y otro estudio, porque no están. Resultado: **revisar** |
 | Avisar | El médico lee qué se cumple y qué falta preguntar |
+
+Lo de la insulina no es inventado: así respondió el modelo en un caso de ajuste con esa frase. El código no sabe que la suspendió, pero tampoco acepta la respuesta, y lo confirma una persona. La regla simple lee un uso, y descarta.
 
 La regla simple recorre el mismo camino y reemplaza solo la extracción y la verificación, para que la comparación sea justa ([D17](decisions.md#d17)).
 

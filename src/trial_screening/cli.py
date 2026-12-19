@@ -9,14 +9,16 @@ from typing import NoReturn
 
 from trial_screening.alerts import AlertError, generate_alerts, record_response
 from trial_screening.assistant.ollama import ModelError, ask_ollama, describe_model
-from trial_screening.assistant.recording import RecordingError
+from trial_screening.assistant.recording import Recording, RecordingError, read_recording
 from trial_screening.domain import DoctorResponse, Evaluator, Run
 from trial_screening.measurement.answers import Answers, read_csv_answers, read_own_answers
 from trial_screening.measurement.measuring import (
     MeasurementError,
     measure_run,
     require_comparable,
+    require_repetitions,
 )
+from trial_screening.measurement.personal_data import read_personal_data
 from trial_screening.measurement.report import AnswerGroup, save_report, write_report
 from trial_screening.notes.reading import (
     NoteBatch,
@@ -175,6 +177,20 @@ def _define_measure(measure: argparse.ArgumentParser) -> None:
         help="una corrida de la regla simple, para mostrarla al lado",
     )
     measure.add_argument(
+        "--repeat",
+        type=int,
+        nargs="+",
+        default=[],
+        metavar="N",
+        help="otras corridas del asistente, para ver en cuántas notas cambia el resultado",
+    )
+    measure.add_argument(
+        "--personal-data",
+        type=Path,
+        metavar="ARCHIVO",
+        help="los datos personales que listó una persona, uno por línea: NOTA-###,dato",
+    )
+    measure.add_argument(
         "--report",
         type=Path,
         metavar="ARCHIVO",
@@ -233,18 +249,26 @@ def _measure(options: argparse.Namespace) -> int:
     if options.run is None:
         return _report_run_problem("run_required", saved_runs, INVALID_ARGUMENTS)
     chosen_ids = [each for each in (options.run, options.compare_with) if each is not None]
-    if not {saved.run_id for saved in saved_runs}.issuperset(chosen_ids):
+    if not {saved.run_id for saved in saved_runs}.issuperset([*chosen_ids, *options.repeat]):
         return _report_run_problem("run_not_found", saved_runs, FAILED)
 
     runs = [load_run(DATABASE, run_id) for run_id in chosen_ids]
     for other in runs[1:]:
         require_comparable(runs[0], other)
+    recordings = [_read_recording(run) for run in runs]
+    repetitions = {run_id: load_run(DATABASE, run_id) for run_id in options.repeat}
+    if repetitions:
+        others = [(run, _read_recording(run)) for run in repetitions.values()]
+        require_repetitions((runs[0], recordings[0]), others)
     group, answers, texts = _read_expected(runs[0])
+    personal_data = options.personal_data and read_personal_data(options.personal_data, texts)
     measurements = [
-        measure_run(run_id, run, answers, texts, load_alerts(DATABASE, run_id))
-        for run_id, run in zip(chosen_ids, runs, strict=True)
+        measure_run(
+            run_id, run, answers, texts, recording, personal_data, load_alerts(DATABASE, run_id)
+        )
+        for run_id, run, recording in zip(chosen_ids, runs, recordings, strict=True)
     ]
-    report = write_report(group, *measurements)
+    report = write_report(group, *measurements, repetitions=repetitions)
 
     if options.report is None:
         print(report, end="")
@@ -253,6 +277,11 @@ def _measure(options: argparse.Namespace) -> int:
         # The whole path would show the user name of the computer.
         print(options.report.name)
     return 0
+
+
+def _read_recording(run: Run) -> Recording | None:
+    """Returns what a run sent to the model and what it answered, if it used one."""
+    return read_recording(Path(run.recording_file)) if run.recording_file else None
 
 
 def _read_expected(run: Run) -> tuple[AnswerGroup, Answers, Mapping[str, str]]:

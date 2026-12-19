@@ -630,6 +630,7 @@ def test_d69_a_file_that_is_not_a_database_does_not_show_its_content(database):
         pytest.param("DELETE FROM criterion_evaluations WHERE id = 7", id="six criteria"),
         pytest.param("DELETE FROM quotes WHERE id = 1", id="answer without its quote"),
         pytest.param("DROP TABLE quotes", id="missing table"),
+        pytest.param("ALTER TABLE runs RENAME COLUMN model TO other", id="missing column"),
     ],
 )
 def test_d69_a_damaged_run_is_an_error_and_not_a_result(database, damage):

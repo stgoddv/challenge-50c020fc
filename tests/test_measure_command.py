@@ -130,7 +130,8 @@ def test_the_keyword_rule_is_right_in_the_30_unlabeled_notes(run, unlabeled_run)
     assert (code, error) == (0, "")
     assert report.startswith("# Medición: 30 notas sin etiqueta oficial\n")
     assert find_row(report, "| **Resultados correctos**").endswith("| **30 de 30** |")
-    assert report.count("| 30 de 30 |") == 7
+    # The seven criteria, and the notes with nothing wrong.
+    assert report.count("| 30 de 30 |") == 8
     assert find_row(report, "| CA2.").endswith("| Se cumple, en 184 citas |")
     assert find_row(report, "| CA3.").startswith("| CA3. Ningún dato personal a la vista | Pendi")
     assert report.endswith("No hay errores.\n")
@@ -141,7 +142,7 @@ def test_the_keyword_rule_discards_two_of_our_own_cases_by_error(run):
     _, report, _ = run("measure", "--run", "1")
     assert report.startswith("# Medición: 14 casos propios\n")
     assert find_row(report, "| **Resultados correctos**").endswith("| **12 de 14** |")
-    assert find_row(report, "| Uso de insulina (exclusión) | 12 de 14 |")
+    assert find_row(report, "| Uso de insulina (exclusión) | 12 de 14: 2 inventados |")
     assert report.count("| 14 de 14 |") == 6
     titles = [line.split(":")[0] for line in report.splitlines() if line.startswith("### ")]
     assert titles == ["### 1. CASO-004", "### 2. CASO-011"]

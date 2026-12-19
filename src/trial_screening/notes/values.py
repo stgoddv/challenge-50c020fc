@@ -25,10 +25,12 @@ MONTH_NUMBERS = {
     "diciembre": 12,
 }
 
+# Editors turn the dash of a range into a longer one.
+_DASH = r"\-\u2013"
 # Three digits after the sign are thousands, not decimals: "250.000" is not read.
-NUMBER = re.compile(r"(?<!\w)(?<!\d[.,])(?<!\w-)\d+(?:[.,]\d{1,2})?(?![.,-]?\d)")
+NUMBER = re.compile(rf"(?<!\w)(?<!\d[.,])(?<!\w[{_DASH}])\d+(?:[.,]\d{{1,2}})?(?![.,{_DASH}]?\d)")
 # A year next to a dash or a bar belongs to a range, a code or a date in another form.
-_YEAR = r"(?<!\w)(?<!\w[-/])(?<!\d[.,])(?:19|20)\d{2}(?!\w)(?![-/]\w)(?![.,]\d)"
+_YEAR = rf"(?<!\w)(?<!\w[{_DASH}/])(?<!\d[.,])(?:19|20)\d{{2}}(?!\w)(?![{_DASH}/]\w)(?![.,]\d)"
 DATE = re.compile(
     rf"(?:(?<!\w)(?P<month>{'|'.join(MONTH_NUMBERS)})\s+(?:del?\s+)?)?(?P<year>{_YEAR})",
     re.IGNORECASE,

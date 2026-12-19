@@ -21,6 +21,9 @@ OFFICIAL_NOTES = Path("data/official/notas_clinicas.csv")
 OFFICIAL_LABELS = Path("data/official/etiquetas.csv")
 DATABASE = Path("output/results.db")
 
+# What a shell expects from a command stopped with Ctrl+C.
+INTERRUPTED = 130
+
 EVALUATOR_NAMES = {Evaluator.KEYWORD_RULE: "la regla simple"}
 
 
@@ -42,6 +45,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
     except Exception:
         # The message is dropped because it may repeat a note.
         return _report_failure("internal_error")
+    except KeyboardInterrupt:
+        return _report_failure("interrupted", INTERRUPTED)
     return 0
 
 
@@ -110,12 +115,11 @@ def _show_count(count: PrivacyCount) -> None:
     print(f"Notas leídas: {count.read}")
     print(f"Filas apartadas: {count.set_apart}")
     print(f"Notas con algún dato oculto: {count.with_hidden_data}")
-    print(f"Notas con contacto, correo, teléfono o RUT: {count.with_contact_data}")
     print(f"Notas bloqueadas por la revisión: {count.blocked}")
     print("No se evaluó ni se envió nada.")
 
 
-def _report_failure(code: str) -> int:
+def _report_failure(code: str, exit_code: int = 1) -> int:
     """Shows the code of a failure, without its details, and returns the exit code."""
     print(f"Error: {code}", file=sys.stderr)
-    return 1
+    return exit_code

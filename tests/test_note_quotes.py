@@ -64,6 +64,19 @@ def test_r3_literal_quotes_are_accepted():
     assert keep_literal_quotes(CANDIDATE, NOTE) == CANDIDATE
 
 
+@pytest.mark.parametrize(
+    "quote",
+    [
+        pytest.param(Quote("[NOMBRE] HbA1c 8,4", None), id="in the fragment"),
+        pytest.param(Quote("HbA1c 8,4", "[NOMBRE] HbA1c 8,4 %."), id="in the sentence"),
+    ],
+)
+def test_r3_a_marker_is_rejected_even_if_the_note_already_had_it(quote):
+    facts = with_hba1c_quotes(quote)
+    note = NOTE.replace("HbA1c", "[NOMBRE] HbA1c")
+    assert keep_literal_quotes(facts, note) == replace(facts, hba1c=UNVERIFIED)
+
+
 def test_d55_a_literal_fragment_is_accepted_without_its_sentence():
     facts = with_hba1c_quotes(replace(LITERAL, full_sentence=None))
     assert keep_literal_quotes(facts, NOTE) == facts

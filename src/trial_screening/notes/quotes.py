@@ -36,8 +36,7 @@ def quote_span(text: str, start: int, end: int) -> Quote:
     """Copies a fragment, and its sentence unless it has a marker."""
     sentence_start, sentence_end = find_sentence(text, start)
     sentence = text[sentence_start:sentence_end]
-    has_marker = any(marker in sentence for marker in Marker)
-    return Quote(text[start:end], None if has_marker else sentence)
+    return Quote(text[start:end], None if _has_marker(sentence) else sentence)
 
 
 def keep_literal_quotes(facts: NoteFacts, original: str) -> NoteFacts:
@@ -55,10 +54,15 @@ def keep_literal_quotes(facts: NoteFacts, original: str) -> NoteFacts:
 
 
 def _is_literal(quote: Quote, original: str) -> bool:
-    """Tells whether the fragment and its sentence are in the note exactly as they are."""
-    return quote.fragment in original and (
-        quote.full_sentence is None or quote.full_sentence in original
-    )
+    """Tells whether the fragment and its sentence are in the note as they are, with no marker."""
+    texts = (quote.fragment, quote.full_sentence or quote.fragment)
+    # The note itself may come with something that looks like a marker.
+    return all(text in original and not _has_marker(text) for text in texts)
+
+
+def _has_marker(text: str) -> bool:
+    """Tells whether a text shows that something was hidden."""
+    return any(marker in text for marker in Marker)
 
 
 def _collect_quotes(answer: Readings | NoReading) -> Iterator[Quote]:

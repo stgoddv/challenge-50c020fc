@@ -72,7 +72,6 @@ def test_counting_shows_only_counts_and_saves_nothing(project, capsys):
         "Notas leídas: 2\n"
         "Filas apartadas: 1\n"
         "Notas con algún dato oculto: 2\n"
-        "Notas con contacto, correo, teléfono o RUT: 0\n"
         "Notas bloqueadas por la revisión: 1\n"
         "No se evaluó ni se envió nada.\n"
     )
@@ -131,6 +130,16 @@ def test_d69_an_unexpected_error_shows_only_a_code(project, capsys, monkeypatch)
     assert main(EVALUATE_UNLABELED) == 1
     output = capsys.readouterr()
     assert (output.out, output.err) == ("", "Error: internal_error\n")
+
+
+def test_an_interrupted_command_shows_only_a_code(project, capsys, monkeypatch):
+    def interrupt(*_):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("trial_screening.cli.run_screening", interrupt)
+    assert main(EVALUATE_UNLABELED) == 130
+    output = capsys.readouterr()
+    assert (output.out, output.err) == ("", "Error: interrupted\n")
 
 
 def test_d69_a_name_in_a_note_does_not_appear_in_any_output(project, capsys, monkeypatch):

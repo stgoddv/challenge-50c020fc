@@ -356,11 +356,11 @@ def test_d68_the_version_changes_with_any_file_of_the_package(tmp_path):
 
 def test_the_count_of_the_unlabeled_notes():
     assert count_personal_data(read_unlabeled()) == PrivacyCount(
-        read=30, set_apart=0, with_hidden_data=5, with_contact_data=5, blocked=0
+        read=30, set_apart=0, with_hidden_data=5, blocked=0
     )
 
 
-def test_the_count_tells_a_name_from_contact_data_and_sees_what_is_blocked():
+def test_the_count_tells_what_was_hidden_from_what_is_blocked():
     notes = batch_of(
         "Usa insulina.",
         f"La paciente {PERSONAL_DATA} usa insulina.",
@@ -369,7 +369,7 @@ def test_the_count_tells_a_name_from_contact_data_and_sees_what_is_blocked():
     ).notes
     set_apart = UnprocessedNote(5, None, UnprocessedReason.MALFORMED_ROW)
     assert count_personal_data(NoteBatch(notes, (set_apart,))) == PrivacyCount(
-        read=4, set_apart=1, with_hidden_data=2, with_contact_data=1, blocked=1
+        read=4, set_apart=1, with_hidden_data=2, blocked=1
     )
 
 

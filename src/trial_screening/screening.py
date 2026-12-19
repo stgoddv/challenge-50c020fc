@@ -34,8 +34,6 @@ type FactFinder = Callable[[AuthorizedText, Sex], NoteFacts]
 
 FACT_FINDERS: Mapping[Evaluator, FactFinder] = {Evaluator.KEYWORD_RULE: keyword_rule.find_facts}
 
-CONTACT_MARKERS = (Marker.CONTACT, Marker.EMAIL, Marker.PHONE, Marker.RUT)
-
 
 @dataclass(frozen=True)
 class PrivacyCount:
@@ -44,7 +42,6 @@ class PrivacyCount:
     read: int
     set_apart: int
     with_hidden_data: int
-    with_contact_data: int
     blocked: int
 
 
@@ -74,9 +71,6 @@ def count_personal_data(batch: NoteBatch) -> PrivacyCount:
         read=len(batch.notes),
         set_apart=len(batch.unprocessed),
         with_hidden_data=sum(any(marker in each.text for marker in Marker) for each in redacted),
-        with_contact_data=sum(
-            any(marker in each.text for marker in CONTACT_MARKERS) for each in redacted
-        ),
         blocked=sum(bool(find_personal_data(each.text, each.hidden_names)) for each in redacted),
     )
 

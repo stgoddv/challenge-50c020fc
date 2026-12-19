@@ -183,7 +183,7 @@ evidentes:
 ### Quién cuida que los datos sean correctos
 
 **Lo impide la base:** una corrida guardada a medias, porque va en una sola transacción ([D122](minor-decisions.md#d122)); dos evaluaciones de la misma nota o del mismo paciente en una corrida; un criterio repetido en
-una evaluación; dos avisos para la misma evaluación; una fila no procesada repetida; valores fuera de los permitidos; un `sin_info` sin motivo; un `no_aplica` que no sea de embarazo; una cita vacía. Las relaciones entre
+una evaluación; una fila no procesada repetida; valores fuera de los permitidos; un `sin_info` sin motivo; un `no_aplica` que no sea de embarazo; una cita vacía. Desde el paso 6, también dos avisos para la misma evaluación. Las relaciones entre
 tablas se activan en cada conexión, porque SQLite no las comprueba sola.
 
 **Lo cuida el código:**

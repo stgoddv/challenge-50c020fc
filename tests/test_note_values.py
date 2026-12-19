@@ -48,10 +48,15 @@ def test_d5_a_date_is_every_day_that_the_text_allows(text, expected):
 
 @pytest.mark.parametrize(
     "text",
-    ["2019-2023", "03/2026", "12-03-2026", "ABC-2019", "mayo de 23", "marzo"],
+    ["2019-2023", "03/2026", "12-03-2026", "ABC-2019", "mayo de 23", "marzo", "2025-26", "2025–26"],
 )
 def test_d5_a_date_in_another_form_is_not_read(text):
     assert list(find_dates(text)) == []
+
+
+@pytest.mark.parametrize("text", ["8,4-8,6", "8,4–8,6"])
+def test_the_ends_of_a_range_are_not_read(text):
+    assert list(find_numbers(text)) == []
 
 
 def test_every_number_comes_with_its_position():

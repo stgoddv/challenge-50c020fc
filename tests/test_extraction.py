@@ -43,6 +43,7 @@ def test_an_answer_is_read_with_the_words_of_the_model():
         pytest.param(json.dumps(ANSWER)[:200], id="cut"),
         pytest.param("", id="empty"),
         pytest.param("[]", id="a list"),
+        pytest.param("[" * 100_000, id="too nested"),
         pytest.param(json.dumps({"age": ANSWER["age"]}), id="facts missing"),
         pytest.param(json.dumps(ANSWER | {"weight": NOT_FOUND}), id="one more fact"),
         pytest.param(

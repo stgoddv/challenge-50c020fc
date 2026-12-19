@@ -62,7 +62,7 @@ def read_answer(answer: str) -> Extraction:
     try:
         facts = json.loads(answer)
         return Extraction(**{name: _read_fact(name, fact) for name, fact in facts.items()})
-    except (ValueError, TypeError, AttributeError, KeyError):
+    except (ValueError, TypeError, AttributeError, KeyError, RecursionError):
         # The original error may repeat the answer.
         raise InvalidAnswerError from None
 

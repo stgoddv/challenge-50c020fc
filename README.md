@@ -3,8 +3,8 @@
 Lee una nota clínica ficticia, evalúa los criterios del estudio EST-01 con la frase exacta que los respalda y avisa al médico cuando el paciente podría ser candidato. La decisión siempre
 es del médico.
 
-> En construcción: las notas se evalúan y se miden de principio a fin, con un modelo de lenguaje local o con una regla simple de palabras clave, que sirve de comparación. Falta ajustar el modelo, y faltan los avisos
-> al médico y las consultas. La medición con las respuestas oficiales se hace al final, con todo congelado, y todavía no hay resultados.
+> En construcción: las notas se evalúan y se miden de principio a fin, con un modelo de lenguaje local o con una regla simple de palabras clave, que sirve de comparación. De las corridas
+> con el modelo salen los avisos al médico. Falta ajustar el modelo. La medición con las respuestas oficiales se hace al final, con todo congelado, y todavía no hay resultados.
 
 ## Documentación
 
@@ -44,6 +44,25 @@ uv run trial-screening evaluate --notes unlabeled --evaluator assistant --record
 ```
 
 Una grabación sirve mientras no cambien las instrucciones del modelo ni las notas. Git las ignora hasta revisar que no traigan datos personales, y todavía no hay ninguna publicada.
+
+## Cómo avisar al médico y consultar
+
+De una corrida del asistente, aquí la 2, se generan los avisos, uno por cada posible candidato y por cada paciente al que le falta un dato. No se envían: quedan guardados, y cada médico lee los suyos.
+
+```bash
+uv run trial-screening generate-alerts --run 2
+uv run trial-screening list-alerts --run 2 --doctor MED-06
+```
+
+```text
+PAC-340. Estado: generado, 2026-12-19 17:07 UTC
+PAC-340 podría calificar para el estudio EST-01. Falta en la nota: uso de insulina. Se cumple: «47 años», diagnóstico («Diabetes mellitus tipo 2», «marzo de 2023»), «HbA1c 7,7 %». Exclusiones que no se dan: «Test de
+embarazo negativo», «VFG estimada 82 mL/min», «No participa en otros estudios clínicos». La decisión es suya.
+```
+
+- `respond-alert --run 2 --patient PAC-340 --response accepted` registra qué hizo el médico: `seen` (lo vio), `accepted` (aceptó evaluar) o `dismissed` (descartó).
+- `show-patient --run 2 --patient PAC-340` muestra los 7 criterios, cada uno con su frase de la nota.
+- `list-missing --run 2` muestra qué datos faltan, de quién y a qué médico pedirlos.
 
 ## Cómo medir una corrida
 

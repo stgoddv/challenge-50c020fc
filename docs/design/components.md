@@ -180,4 +180,4 @@ Una corrida con el modelo tiene dos partes: preguntar y grabar, y después evalu
 
 ## Por dónde entra el usuario
 
-Solo comandos ([D14](../decisions.md#d14)). No tienen reglas, y los flujos devuelven datos y no texto impreso, para que una API pueda usarlos después sin cambiarlos.
+Solo comandos ([D14](../decisions.md#d14)). No tienen reglas. Los flujos no imprimen: devuelven datos o, en las vistas y el reporte, el texto ya armado, para que una API pueda usarlos después sin cambiarlos.

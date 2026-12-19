@@ -31,7 +31,7 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 | [D12](#d12) | Todo se guarda en SQLite | Vigente |
 | [D13](#d13) | Cada corrida guarda su propio resultado y no pisa las anteriores | Vigente |
 | [D14](#d14) | Se construyen comandos, sin API por ahora | Vigente |
-| [D15](#d15) | Los avisos se arman con una plantilla en código | Por probar |
+| [D15](#d15) | Los avisos se arman con una plantilla en código | Vigente |
 | [D16](#d16) | Métrica principal detrás de condiciones obligatorias, a ciegas y con todo congelado | Vigente |
 | [D17](#d17) | La regla simple hace el mismo recorrido que el asistente | Vigente |
 
@@ -213,8 +213,8 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 <a id="d15"></a>
 ### D15. Los avisos se arman con una plantilla en código
 
-- **Decisión.** Una plantilla arma el aviso con lo ya verificado. Si pasa de 60 palabras, se saca la cita más larga y se repite hasta que quepa. **Por probar** cuántas
-  veces hace falta.
+- **Decisión.** Una plantilla arma el aviso con lo ya verificado. Si pasa de 60 palabras, salen las citas más largas hasta que quepa ([D72](design/minor-decisions.md#d72)).
+- **Qué mostró la prueba.** Sin citas, la combinación más larga tiene 56 palabras, así que siempre cabe. En las 30 notas sin etiqueta no salió ninguna cita de los 16 avisos; en los casos propios de ajuste, en 3 de 10.
 - **Por qué.** 60 palabras es un requisito, y una plantilla se puede comprobar con todas las combinaciones. Como solo usa frases ya verificadas, no hay que volver a
   revisar citas ni datos personales.
 - **Alternativas.** Que lo redacte un modelo: suena más natural, pero obliga a verificar de nuevo cada cita y cada dato personal, y puede pasarse de largo.

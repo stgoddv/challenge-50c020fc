@@ -199,6 +199,38 @@ def test_r7_the_alert_says_what_is_met_and_what_is_missing(changes, expected):
     assert write_alert(build_note(*changes)) == ALERT.format(expected)
 
 
+def test_r7_a_quote_without_a_word_of_its_criterion_goes_after_its_name():
+    note = build_note(
+        answer(Criterion.AGE, Value.MET, "58"),
+        answer(Criterion.HBA1C, Value.MET, "8,4 %"),
+        answer(Criterion.PREGNANCY, Value.NOT_MET, "Test negativo"),
+        answer(Criterion.RENAL, Value.NOT_MET, "72 mL/min"),
+        answer(Criterion.OTHER_STUDY, Value.NOT_MET, "No participa"),
+    )
+    assert write_alert(note) == ALERT.format(
+        f"Se cumple: edad («58»), {DIAGNOSIS}, HbA1c («8,4 %»). "
+        "Exclusiones que no se dan: embarazo («Test negativo»), función renal («72 mL/min»), "
+        f"{INSULIN}, participación en otro estudio («No participa»)."
+    )
+
+
+@pytest.mark.parametrize(
+    ("criterion", "value", "fragment"),
+    [
+        (Criterion.AGE, Value.MET, "58 AÑOS"),
+        (Criterion.HBA1C, Value.MET, "hemoglobina glicosilada 8.7 %"),
+        (Criterion.PREGNANCY, Value.NOT_MET, "No cursa embarazo"),
+        (Criterion.RENAL, Value.NOT_MET, "velocidad de filtracion glomerular 76 mL/min"),
+        (Criterion.RENAL, Value.NOT_MET, "Sin insuficiencia renal grave"),
+        (Criterion.OTHER_STUDY, Value.NOT_MET, "Hoy no participa en estudios clínicos"),
+    ],
+)
+def test_a_quote_that_names_its_criterion_goes_alone(criterion, value, fragment):
+    alert = write_alert(build_note(answer(criterion, value, fragment)))
+    assert f"«{fragment}»" in alert
+    assert f"(«{fragment}»)" not in alert
+
+
 def test_d72_a_contradiction_never_shows_only_one_of_its_phrases():
     long_phrase = "HbA1c 11,2 % en el control de marzo, antes de ajustar el tratamiento habitual"
     note = build_note(unknown(Criterion.HBA1C, DOUBTFUL, long_phrase, "HbA1c 8,9 %"))

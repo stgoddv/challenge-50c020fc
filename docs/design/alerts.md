@@ -76,8 +76,8 @@ que hace ([D70](minor-decisions.md#d70)).
   - dice qué criterios se cumplen y cuáles faltan, con el motivo de cada faltante (R7). No dice que un dato falta si la nota lo trae pero es dudoso o no se pudo
     verificar: en ese caso pide confirmarlo;
   - toda cita que aparece es literal y no está cortada por la mitad de una palabra o un dato (R3, HU1);
-  - si un criterio tiene dos citas, como el tipo y la fecha del diagnóstico, usa las dos y antepone su nombre: una fecha sola no dice de qué es. También lo antepone si la insulina se respalda con una lista de medicamentos
-    que no la menciona (R7);
+  - si un criterio tiene dos citas, como el tipo y la fecha del diagnóstico, usa las dos y antepone su nombre: una fecha sola no dice de qué es. También lo antepone si la cita no trae una palabra del criterio, como «8,4 %» o una lista de
+    medicamentos que no menciona la insulina (R7);
   - un criterio que excluye no tiene lugar en el aviso. Si llega uno, es un error de programación y no se muestra como bueno;
   - no contiene datos personales (R6, CA6);
   - usa lenguaje normal: no aparecen valores internos ([D74](minor-decisions.md#d74));

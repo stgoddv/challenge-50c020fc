@@ -25,7 +25,13 @@ from trial_screening.notes.reading import (
     read_official_notes,
     read_own_notes,
 )
-from trial_screening.queries import QueryError, show_alerts, show_missing_data, show_patient
+from trial_screening.queries import (
+    UNPROCESSED_WARNING,
+    QueryError,
+    show_alerts,
+    show_missing_data,
+    show_patient,
+)
 from trial_screening.screening import (
     PrivacyCount,
     count_personal_data,
@@ -286,8 +292,7 @@ def _generate_alerts(options: argparse.Namespace, run: Run) -> int:
 def _list_alerts(options: argparse.Namespace, run: Run) -> int:
     """Shows the alerts of a doctor. It does not mark them as seen."""
     alerts = load_alerts(DATABASE, options.run)
-    print(show_alerts(options.run, run, options.doctor, alerts), end="")
-    return 0
+    return _show_view(run, partial(show_alerts, options.run, run, options.doctor, alerts))
 
 
 def _respond_alert(options: argparse.Namespace, run: Run) -> int:
@@ -300,17 +305,17 @@ def _respond_alert(options: argparse.Namespace, run: Run) -> int:
 
 def _show_patient(options: argparse.Namespace, run: Run) -> int:
     """Shows the detail of a patient."""
+    return _show_view(run, partial(show_patient, options.run, run, options.patient))
+
+
+def _show_view(run: Run, write_view: Callable[[], str]) -> int:
+    """Shows a view of a doctor or a patient. They may be missing for a note not processed."""
     try:
-        print(show_patient(options.run, run, options.patient), end="")
+        print(write_view(), end="")
     except QueryError as error:
         exit_code = _report_failure(str(error))
         if run.unprocessed:
-            # Their patient is not saved, so it could be this one.
-            print(
-                "La corrida tiene notas sin procesar, y una podría ser de este paciente. "
-                "Se ven con «list-missing».",
-                file=sys.stderr,
-            )
+            print(UNPROCESSED_WARNING, file=sys.stderr)
         return exit_code
     return 0
 

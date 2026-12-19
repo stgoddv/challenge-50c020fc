@@ -34,8 +34,14 @@ TO_REVIEW = build_note(
     patient_id="PAC-902",
     outcome=Outcome.REVIEW,
 )
-NOTES = (CANDIDATE, DISCARDED, TO_REVIEW)
-BODIES = {note.patient_id: write_alert(note) for note in (CANDIDATE, TO_REVIEW)}
+CONTRADICTORY = build_note(
+    unknown(Criterion.HBA1C, UnknownReason.UNVERIFIED),
+    unknown(Criterion.INSULIN, UnknownReason.DOUBTFUL, "insulina NPH 10 UI", "No usa insulina"),
+    patient_id="PAC-904",
+    outcome=Outcome.REVIEW,
+)
+NOTES = (CANDIDATE, DISCARDED, TO_REVIEW, CONTRADICTORY)
+BODIES = {note.patient_id: write_alert(note) for note in NOTES if note is not DISCARDED}
 
 
 def check(condition, bodies, notes=NOTES, evaluator=Evaluator.ASSISTANT):
@@ -63,7 +69,7 @@ def check(condition, bodies, notes=NOTES, evaluator=Evaluator.ASSISTANT):
 
 def test_ca6_the_alerts_of_a_run_are_right():
     result = check(Condition.ALERTS, BODIES)
-    assert (result.cases, result.failures) == (3, ())
+    assert (result.cases, result.failures) == (4, ())
 
 
 def test_ca6_the_keyword_rule_has_no_alerts_to_check():
@@ -94,7 +100,7 @@ def find_fault(patient_id, old, new):
     [
         pytest.param("PAC-901", "PAC-901", "PAC-902", id="the code of another patient"),
         pytest.param("PAC-901", "PAC-901", "La paciente", id="no code"),
-        pytest.param("PAC-901", "La decisión", "La decisión" + " y" * 10, id="too long"),
+        pytest.param("PAC-901", "La decisión", "y " * 20 + "La decisión", id="too long"),
         pytest.param("PAC-901", "«HbA1c 9,0 %»", "", id="it does not say what is met"),
         pytest.param("PAC-901", "embarazo (no aplica: hombre), ", "", id="nor what is absent"),
         pytest.param("PAC-902", "HbA1c", "", id="it does not name what is missing"),
@@ -103,6 +109,34 @@ def find_fault(patient_id, old, new):
         pytest.param("PAC-902", "uso de insulina", "", id="a quote does not name a doubt"),
         pytest.param(
             "PAC-902", "Falta en la nota: ", "Se cumple: ", id="what is missing shown as met"
+        ),
+        pytest.param(
+            "PAC-902", "Confirmar, es dudoso", "Falta en la nota", id="a doubt shown as missing"
+        ),
+        pytest.param(
+            "PAC-904",
+            "Confirmar, no se pudo verificar",
+            "Falta en la nota",
+            id="an unverified fact shown as missing",
+        ),
+        pytest.param("PAC-904", ", «No usa insulina»)", ")", id="half of a contradiction"),
+        pytest.param("PAC-904", "«No usa insulina»", "«HbA1c 9»", id="the quote of another"),
+        pytest.param("PAC-901", "que no se dan", "que se dan", id="exclusions said to occur"),
+        pytest.param(
+            "PAC-901", " Exclusiones que no se dan:", "", id="exclusions shown as inclusions"
+        ),
+        pytest.param("PAC-902", "nota: ", "nota: edad, ", id="what is met also shown as missing"),
+        pytest.param(
+            "PAC-902",
+            "Se cumple: ",
+            "Se cumple: uso de insulina, ",
+            id="what is doubtful also shown as met",
+        ),
+        pytest.param(
+            "PAC-901", "podría calificar para", "es candidato confirmado a", id="a decision"
+        ),
+        pytest.param(
+            "PAC-901", "La decisión es suya.", "Derivar.", id="it does not say who decides"
         ),
     ],
 )
@@ -114,8 +148,8 @@ def test_ca6_and_r7_a_wrong_alert_is_found(patient_id, old, new):
 def test_ca6_the_limit_is_60_words():
     body = BODIES["PAC-901"]
     spare = 60 - len(body.split())
-    assert find_fault("PAC-901", "La decisión", "La" + " muy" * spare + " decisión") == ()
-    assert find_fault("PAC-901", "La decisión", "La" + " muy" * (spare + 1) + " decisión")
+    assert find_fault("PAC-901", "La decisión", "y " * spare + "La decisión") == ()
+    assert find_fault("PAC-901", "La decisión", "y " * (spare + 1) + "La decisión")
 
 
 def test_r7_a_name_is_enough_if_the_quote_did_not_fit():

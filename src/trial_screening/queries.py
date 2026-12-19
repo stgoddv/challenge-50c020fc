@@ -8,6 +8,7 @@ from trial_screening.domain import (
     Alert,
     Criterion,
     CriterionEvaluation,
+    Evaluator,
     NoteEvaluation,
     Outcome,
     Run,
@@ -67,6 +68,10 @@ NEXT_STEPS = {
 }
 # A possible candidate, whose name is longer, has nothing missing.
 OUTCOME_WIDTH = len(OUTCOME_NAMES[Outcome.NOT_CANDIDATE])
+UNPROCESSED_WARNING = (
+    "La corrida tiene notas sin procesar, y no se sabe de qué paciente ni de qué médico son. "
+    "Se ven con «list-missing»."
+)
 
 
 class QueryProblem(StrEnum):
@@ -91,8 +96,8 @@ def show_alerts(run_id: int, run: Run, doctor_id: str, alerts: Sequence[Alert]) 
         raise QueryError(QueryProblem.DOCTOR_NOT_FOUND)
     patient_ids = {note.patient_id for note in notes}
     own_alerts = [alert for alert in alerts if alert.patient_id in patient_ids]
-    if not alerts:
-        title = "La corrida no tiene ningún aviso. Se generan con «generate-alerts»."
+    if not alerts and _needs_alerts(run):
+        title = "Los avisos de la corrida no se han generado. Se crean con «generate-alerts»."
     elif not own_alerts:
         title = f"{doctor_id} no tiene avisos."
     else:
@@ -102,6 +107,7 @@ def show_alerts(run_id: int, run: Run, doctor_id: str, alerts: Sequence[Alert]) 
         title,
         *map(_write_alert, own_alerts),
         _write_discarded(notes),
+        *([UNPROCESSED_WARNING] if run.unprocessed else []),
     )
 
 
@@ -162,6 +168,13 @@ def _write_list(title: str, rows: list[str]) -> str:
 
 
 # The alerts of a doctor
+
+
+def _needs_alerts(run: Run) -> bool:
+    """Tells whether generating the alerts of a run would give any."""
+    return run.evaluator is Evaluator.ASSISTANT and any(
+        note.evaluation.outcome is not Outcome.NOT_CANDIDATE for note in run.evaluations
+    )
 
 
 def _write_alert(alert: Alert) -> str:

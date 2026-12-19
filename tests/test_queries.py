@@ -1,5 +1,6 @@
 """Checks the text of the three views. All the patients are invented."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -104,10 +105,40 @@ def test_a_doctor_without_alerts_is_told_so():
     )
 
 
+SUGGESTION = "Los avisos de la corrida no se han generado. Se crean con «generate-alerts»."
+
+
+def build_assistant_run(*notes):
+    """The same run, made with the assistant."""
+    return replace(
+        build_run(*notes), evaluator=Evaluator.ASSISTANT, model="m:1b@01", recording_file="a.json"
+    )
+
+
 def test_a_run_whose_alerts_were_not_generated_is_told_apart():
-    text = show_alerts(7, build_run(build_note()), "MED-03", [])
-    assert "La corrida no tiene ningún aviso. Se generan con «generate-alerts».\n" in text
+    text = show_alerts(7, build_assistant_run(build_note()), "MED-03", [])
+    assert f"\n{SUGGESTION}\n" in text
     assert "MED-03 no tiene avisos" not in text
+
+
+@pytest.mark.parametrize(
+    "run",
+    [build_run(build_note()), build_assistant_run(discard("PAC-902"))],
+    ids=["keyword rule", "everyone discarded"],
+)
+def test_generating_is_not_suggested_where_it_would_do_nothing(run):
+    text = show_alerts(7, run, "MED-03", [])
+    assert "generate-alerts" not in text
+    assert "MED-03 no tiene avisos.\n" in text
+
+
+def test_hu1_a_doctor_is_told_that_some_note_was_not_processed():
+    unprocessed = (UnprocessedNote(8, None, UnprocessedReason.MALFORMED_ROW),)
+    run = build_run(build_note(), unprocessed=unprocessed)
+    assert show_alerts(7, run, "MED-03", [alert("PAC-901")]).endswith(
+        "\n\nLa corrida tiene notas sin procesar, y no se sabe de qué paciente ni de qué médico "
+        "son. Se ven con «list-missing».\n"
+    )
 
 
 def test_d86_without_discarded_patients_the_count_is_zero():

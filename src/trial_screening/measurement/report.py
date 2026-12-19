@@ -49,7 +49,8 @@ CONDITION_NAMES = {
     Condition.INSULIN_USE: "CA5. Con uso de insulina, queda «no candidato»",
     Condition.ALERTS: (
         "CA6. Cada posible candidato y cada «revisar» tiene un aviso de 60 palabras o menos, "
-        "que dice qué se cumple y qué falta, y nadie más tiene uno"
+        "que dice qué se cumple y qué falta, y nadie más tiene uno. "
+        "Sus datos personales se miran en CA3"
     ),
 }
 

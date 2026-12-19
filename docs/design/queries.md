@@ -28,7 +28,7 @@ distinguen quién pregunta. Es un límite: login y roles son [camino a producci�
   - ningún error repite lo que se escribió ([D69](minor-decisions.md#d69));
   - mostrar no cambia nada de lo guardado.
 - **Si falla:** si la corrida, el médico o el paciente no están, o un código está mal escrito, lo dice con un código (`run_not_found`, `doctor_not_found`, `patient_not_found`) y no muestra nada más. Si la corrida tiene notas sin
-  procesar, avisa que una podría ser del paciente que falta: de ellas no se guarda de quién son.
+  procesar, lo avisa: de ellas no se guarda el paciente ni el médico, y una podría ser del que falta.
 - **Qué no hacen:** no evalúan y no cambian resultados.
 
 ## Vista 1. Mis avisos
@@ -41,7 +41,8 @@ distinguen quién pregunta. Es un límite: login y roles son [camino a producci�
   - mostrarlo no lo marca como visto: eso lo registra el médico ([D85](minor-decisions.md#d85));
   - dice cuántos pacientes suyos quedaron como «no candidato», y sus códigos, para que pueda abrir el detalle si algo le extraña. No es un aviso
     ([D86](minor-decisions.md#d86));
-  - si no tiene avisos, lo dice. Si todavía no se generan los de la corrida, también.
+  - si no tiene avisos, lo dice. Si todavía no se generan los de la corrida, también;
+  - si la corrida tiene notas sin procesar, lo dice, porque alguna podría ser de un paciente suyo;
 - **Qué no hace:** no registra la respuesta ni envía nada.
 - **Origen:** HU1, R7, S5.
 

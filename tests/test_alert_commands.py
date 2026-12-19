@@ -30,7 +30,7 @@ NOTES = (
     ("PAC-801", "MED-01", CANDIDATE_TEXT),
     ("PAC-802", "MED-01", INSULIN_TEXT),
     ("PAC-803", "MED-02", TO_REVIEW_TEXT),
-    ("PAC-804", "MED-02", BLOCKED_TEXT),
+    ("PAC-804", "MED-03", BLOCKED_TEXT),
 )
 DATE = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d UTC")
 VIEWS = (
@@ -94,7 +94,9 @@ def test_hu1_from_the_run_to_the_answer_of_the_doctor(run, evaluated):
         "PAC-801. Estado: generado, DATE\n"
         "PAC-801 podría calificar para el estudio EST-01. Se cumple: «58 años», "
     )
-    assert text.endswith("Sin aviso, porque quedaron como «no candidato»: 1 (PAC-802)\n")
+    assert text.endswith(
+        f"Sin aviso, porque quedaron como «no candidato»: 1 (PAC-802)\n\n{UNPROCESSED_WARNING}"
+    )
     # Reading them does not mark them as seen.
     assert run(*mine)[1] == text
 
@@ -120,14 +122,21 @@ def test_hu2_and_hu3_the_detail_and_the_missing_data(run, evaluated):
     )
 
 
-def test_a_patient_that_is_not_there_could_be_of_an_unprocessed_note(run, evaluated):
-    code, shown, error = run("show-patient", "--run", "1", "--patient", "PAC-804")
-    assert (code, shown) == (1, "")
-    assert error == (
-        "Error: patient_not_found\n"
-        "La corrida tiene notas sin procesar, y una podría ser de este paciente. "
-        "Se ven con «list-missing».\n"
-    )
+UNPROCESSED_WARNING = (
+    "La corrida tiene notas sin procesar, y no se sabe de qué paciente ni de qué médico son. "
+    "Se ven con «list-missing».\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("arguments", "code"),
+    [
+        (("show-patient", "--patient", "PAC-804"), "patient_not_found"),
+        (("list-alerts", "--doctor", "MED-03"), "doctor_not_found"),
+    ],
+)
+def test_who_is_not_there_could_be_of_an_unprocessed_note(run, evaluated, arguments, code):
+    assert run(*arguments, "--run", "1") == (1, "", f"Error: {code}\n{UNPROCESSED_WARNING}")
 
 
 def test_a_patient_that_is_not_there_when_every_note_was_processed(run, tmp_path):
@@ -144,7 +153,7 @@ def test_a_patient_that_is_not_there_when_every_note_was_processed(run, tmp_path
         pytest.param(("generate-alerts", "--run", "2"), "not_an_assistant_run", id="d82 rule"),
         pytest.param(
             ("list-alerts", "--run", "1", "--doctor", PERSONAL_DATA),
-            "doctor_not_found",
+            f"doctor_not_found\n{UNPROCESSED_WARNING.strip()}",
             id="d69 doctor",
         ),
         pytest.param(
@@ -266,7 +275,7 @@ def test_ca6_a_run_is_measured_with_its_alerts(run, measure):
 @pytest.mark.parametrize(
     ("old", "new", "condition", "state"),
     [
-        pytest.param("La ", "La " * 30, "CA6", "**No se cumple: CASO-001**", id="too long"),
+        pytest.param("La ", "y " * 30 + "La ", "CA6", "**No se cumple: CASO-001**", id="too long"),
         pytest.param("8,4", "8,5", "CA2", "**No se cumple: CASO-001**", id="an altered quote"),
         pytest.param(
             "La decisión",

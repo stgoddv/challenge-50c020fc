@@ -47,7 +47,7 @@ Una grabación sirve mientras no cambien las instrucciones del modelo ni las not
 
 ## Cómo avisar al médico y consultar
 
-De una corrida del asistente, aquí la 2, se generan los avisos, uno por cada posible candidato y por cada paciente al que le falta un dato. No se envían: quedan guardados, y cada médico lee los suyos.
+De una corrida del asistente, aquí la 2, se generan los avisos, uno por cada posible candidato y por cada paciente por revisar. No se envían: quedan guardados, y cada médico lee los suyos.
 
 ```bash
 uv run trial-screening generate-alerts --run 2

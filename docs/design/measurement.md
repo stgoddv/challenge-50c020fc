@@ -82,7 +82,7 @@ En todas las notas de la corrida, contra el archivo del que salieron ([D91](mino
 |---|---|
 | Citas (CA2) | Toda cita está tal cual en **su** nota, también las que van dentro de los avisos. Que todo `cumple` y `no_cumple` lleve cita (R2) no se mide: una evaluación no se puede crear ni leer sin ella |
 | Datos personales (CA3) | Ninguno en la salida ni en lo enviado al modelo |
-| Avisos (R7, CA6), solo en corridas del asistente | Hay exactamente uno por cada posible candidato y cada «revisar», y ninguno para el resto. Cada uno tiene 60 palabras o menos, contadas por espacios, dice qué se cumple y nombra todo lo que falta. Si la corrida se mide antes de generarlos, no se cumple, y en la regla simple queda «sin casos» |
+| Avisos (R7, CA6), solo en corridas del asistente | Hay exactamente uno por cada posible candidato y cada «revisar», y ninguno para el resto. Cada uno tiene 60 palabras o menos, contadas por espacios, dice que podría calificar y que la decisión es del médico, y pone cada criterio bajo su título y en ningún otro, con todas sus citas o solo con su nombre. Sus datos personales se miran en CA3, porque los patrones pueden dar una falsa alarma. Si la corrida se mide antes de generarlos, no se cumple, y en la regla simple queda «sin casos» |
 
 **Medición comprueba con código propio.** Si buscara datos personales con la misma función que los filtró al guardar, pasaría siempre.
 

@@ -19,7 +19,9 @@ from trial_screening.domain import (
     UnknownReason,
     Value,
 )
+from trial_screening.privacy.text import fold
 from trial_screening.storage import load_alerts, save_alerts, save_response
+from trial_screening.study.names import MENTION_NAMES
 from trial_screening.study.wording import CRITERION_NAMES, EXCLUSIONS, MISSING_PART_NAMES
 
 MAXIMUM_WORDS = 60
@@ -38,6 +40,12 @@ HEADINGS = tuple(dict.fromkeys((*PENDING_HEADINGS.values(), MET_INCLUSIONS, ABSE
 SHORT_NOT_APPLICABLE_REASONS = {
     NotApplicableReason.MALE: "hombre",
     NotApplicableReason.OVER_AGE_LIMIT: "edad",
+}
+# The words that tell which criterion a quote answers. For two of them, its name does not.
+TELLING_WORDS = {
+    **MENTION_NAMES,
+    Criterion.AGE: ("años",),
+    Criterion.OTHER_STUDY: ("estudio",),
 }
 
 
@@ -144,9 +152,8 @@ def _explains_itself(evaluation: CriterionEvaluation) -> bool:
     if len(evaluation.quotes) > 1:
         # The second one is usually a date, which alone could belong to anything.
         return False
-    # A list of medications answers about insulin without naming it.
-    is_insulin = evaluation.criterion is Criterion.INSULIN
-    return not is_insulin or "insulina" in evaluation.quotes[0].fragment.lower()
+    quote = fold(evaluation.quotes[0].fragment)
+    return any(fold(word) in quote for word in TELLING_WORDS[evaluation.criterion])
 
 
 def _name_inside_sentence(evaluation: CriterionEvaluation) -> str:

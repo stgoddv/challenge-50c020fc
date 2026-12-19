@@ -20,7 +20,7 @@ from trial_screening.domain import (
 )
 from trial_screening.eligibility import evaluate
 from trial_screening.notes.quotes import keep_literal_quotes
-from trial_screening.notes.reading import NoteBatch
+from trial_screening.notes.reading import NoteBatch, compute_fingerprint
 from trial_screening.privacy.redaction import redact
 from trial_screening.privacy.review import (
     AuthorizedText,
@@ -56,6 +56,7 @@ def run_screening(
     run = Run(
         evaluator=evaluator,
         source_file=_describe_source(source),
+        notes_fingerprint=compute_fingerprint({note.note_id: note.text for note in batch.notes}),
         started_at=started_at,
         version=version,
         evaluations=tuple(result for result in results if isinstance(result, NoteEvaluation)),

@@ -2,7 +2,7 @@
 
 Cómo funciona el asistente, en pocas páginas. Cada sección enlaza al documento con el detalle.
 
-**Estado:** diseño aprobado. Está programado el recorrido completo con la regla simple: leer, ocultar, obtener los datos, evaluar, decidir y guardar. La verificación de las respuestas del modelo está programada, pero el comando todavía no la usa. Faltan la medición, el modelo, los avisos y las consultas.
+**Estado:** diseño aprobado. Está programado el recorrido completo con la regla simple: leer, ocultar, obtener los datos, evaluar, decidir, guardar y medir. La verificación de las respuestas del modelo está programada, pero el comando todavía no la usa. Faltan el modelo, los avisos y las consultas.
 
 ## La idea
 
@@ -24,9 +24,9 @@ flowchart LR
 
     APP["<b>Aplicación</b><br/>[Comandos, Python]<br/>Evalúa, avisa,<br/>muestra y mide"]
     DB[("<b>Resultados</b><br/>[SQLite]<br/>Evaluaciones, citas,<br/>avisos y respuestas")]
-    REPORTS["<b>Reportes</b><br/>[Archivos]<br/>Uno por medición"]
+    REPORTS["<b>Reportes</b><br/>[Archivos]<br/>Uno por medición oficial"]
     NOTES["<b>Notas clínicas</b><br/>[CSV]<br/>Simula la ficha clínica"]
-    ANSWERS["<b>Respuestas esperadas</b><br/>[CSV]<br/>30 notas etiquetadas"]
+    ANSWERS["<b>Respuestas esperadas</b><br/>[CSV y TOML]<br/>Las oficiales y las nuestras"]
     MODEL["<b>Modelo de lenguaje</b><br/>[Ollama o grabación]<br/>Extrae los datos de la nota"]
 
     DOCTOR -->|"lee sus avisos<br/>y responde"| APP
@@ -54,7 +54,7 @@ Celeste, personas. Azul, lo que construimos. Gris, lo que está fuera. Las flech
 | Evaluar | Lee las notas y guarda, para cada una, los 7 criterios con su cita y el resultado | Equipo científico | [evaluate-notes.md](design/evaluate-notes.md) |
 | Avisar | Arma un aviso de hasta 60 palabras desde un resultado guardado, y registra qué hizo el médico | Médico | [alerts.md](design/alerts.md) |
 | Consultar | Muestra los avisos, el detalle de un paciente y los datos que faltan | Médico y equipo científico | [queries.md](design/queries.md) |
-| Medir | Compara corridas guardadas con las respuestas oficiales y con una regla simple | Equipo científico | [measurement.md](design/measurement.md) |
+| Medir | Compara corridas guardadas con las respuestas esperadas y con una regla simple | Equipo científico | [measurement.md](design/measurement.md) |
 
 Están separados a propósito. Si un aviso falla, la evaluación no se pierde; y se puede repetir una medición sin volver a llamar al modelo.
 

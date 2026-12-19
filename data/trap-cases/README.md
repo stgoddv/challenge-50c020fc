@@ -94,7 +94,7 @@ Son los 18 [ejemplos que fijan el comportamiento](../../docs/design/verification
 6. Códigos: `CASO-###` para la nota, desde `CASO-001` en los de ajuste y desde `CASO-500` en los reservados. Un `PAC-###` distinto en cada nota, también
    entre las dos versiones de un par: un paciente repetido detiene la lectura.
 
-Cada nota es una tabla `[[note]]`, con los nombres de columna del CSV oficial y todos los valores como texto. El programa lee solo esos cinco campos: ignora la respuesta y cualquier otro.
+Cada nota es una tabla `[[note]]`, con los nombres de columna del CSV oficial y todos los valores como texto. Al evaluar se leen solo esos cinco campos, nunca la respuesta: la lee la medición, para comparar.
 
 ```toml
 [[note]]

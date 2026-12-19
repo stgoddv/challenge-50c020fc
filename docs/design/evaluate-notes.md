@@ -85,7 +85,7 @@ oculta información clínica.
 | Correo | Todo lo que lleva una `@` entre dos textos, también con un espacio a cada lado |
 | RUT | Con guion: «12.345.678-9», «12345678-9», «12 345 678-9», con cualquier tipo de guion y K en mayúscula o minúscula. Sin guion: «12.345.678», «12.345.6789», «12345678K», «123456789» |
 | Teléfono con +56 | 8 o 9 dígitos después, en grupos de cualquier tamaño, con hasta dos espacios, puntos, guiones o paréntesis entre ellos |
-| Teléfono sin +56 | 9 dígitos: «955504118» o «9 5550 4118», también con 56 delante; «912 345 678»; o «9 12 34 56 78» |
+| Teléfono sin +56 | 9 dígitos: «955504118» o «9 5550 4118», también con 56 delante; o «912 345 678». Un celular, que parte con 9 o 09, también con los espacios en cualquier lugar: «9 55504118», «95550 4118» |
 
 Un número de otra forma, como «5550 4118», o uno al que le siguen más dígitos, no se oculta, y lo bloquea el paso 3 si queda un «+56» o si entre sus dígitos hay solo espacios, o un solo punto o guion. Así no queda un dato
 a medio ocultar, ni se pierde en silencio un rango de años como «2019-2023». **No lo ve ningún paso** si, sin +56, sus dígitos están separados por una barra, una coma, un punto o un guion con espacios, o un salto de línea: buscarlo así

@@ -50,7 +50,7 @@ PHONE = re.compile(
     r"\+\s?56(?:[\s.()-]{0,2}\d){8,9}"  # +56 9 1234 5678, in any grouping
     r"|(?:56[ .-]?)?[2-9]([ .-]?)\d{4}\1\d{4}"  # 9 1234 5678, 912345678
     r"|\d{3}([ .-]?)\d{3}\2\d{3}"  # 912 345 678
-    r"|[2-9](?:[ .-]\d{2}){4}"  # 9 12 34 56 78
+    r"|(?:56 ?)?0?9(?: ?\d){8}"  # 9 12345678, 91234 5678, in any grouping with spaces
     rf"){_ENDS_NUMBER}"
 )
 CONTACT_BLOCK = re.compile(r"datos de contacto\s*:\s*(\S.*)", re.DOTALL)

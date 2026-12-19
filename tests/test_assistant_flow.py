@@ -143,6 +143,17 @@ def test_other_instructions_stop_the_run(record, evaluate, monkeypatch):
     assert str(raised.value) == "outdated_recording"
 
 
+def test_a_recorded_answer_without_the_right_form_is_not_an_error_of_ours(record, evaluate):
+    batch = batch_of(CANDIDATE_TEXT)
+    path = record(batch, InventedModel())
+    content = json.loads(path.read_text(encoding="utf-8"))
+    content["exchanges"][0]["answer"] = "{"
+    path.write_text(json.dumps(content), encoding="utf-8")
+    assert evaluate(batch, path).unprocessed == (
+        UnprocessedNote(1, "NOTA-101", UnprocessedReason.INVALID_MODEL_ANSWER),
+    )
+
+
 def test_if_the_database_fails_the_recording_can_still_be_used(record, evaluate, tmp_path):
     batch = batch_of(CANDIDATE_TEXT)
     path = record(batch, InventedModel())

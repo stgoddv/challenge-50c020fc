@@ -32,11 +32,12 @@ class Exchange:
     duration_ms: int
 
     def __post_init__(self) -> None:
-        """Rejects an exchange with no single outcome, or an answer to a text that is not there."""
+        """Rejects an exchange with no single outcome, or a note that was only partly withdrawn."""
         if (self.answer is None) != (self.failure is not None):
             raise ValueError("an exchange has an answer or the reason why there is none")
-        if self.sent_text is None and self.answer is not None:
-            raise ValueError("a withdrawn text cannot keep its answer")
+        is_withdrawn = self.failure is UnprocessedReason.POSSIBLE_PERSONAL_DATA
+        if (self.sent_text is None) != is_withdrawn:
+            raise ValueError("a withdrawn note, and only that one, has no text")
 
 
 @dataclass(frozen=True)
@@ -46,6 +47,11 @@ class Recording:
     model: str
     fingerprint: str
     exchanges: tuple[Exchange, ...]
+
+    def __post_init__(self) -> None:
+        """Rejects two outcomes for the same note."""
+        if len({each.note_id for each in self.exchanges}) != len(self.exchanges):
+            raise ValueError("a recording has one exchange for each note")
 
 
 class RecordingProblem(StrEnum):

@@ -176,6 +176,8 @@ Una corrida con el modelo tiene dos partes: preguntar y grabar, y después evalu
   medición.
 - **Qué trae:** el modelo, la huella de lo que se le pide y, por nota, el texto enviado, la respuesta tal como llegó o el motivo de la falla, y los tokens y el tiempo de todos los intentos ([D25](minor-decisions.md#d25)).
 - **Qué no trae:** las instrucciones, que están en git; las notas bloqueadas, que no se envían; ni los intentos que fallaron antes de una respuesta.
+- **Retirar una nota,** si en lo enviado aparece un dato personal: una persona deja en ella `"sent_text": null`, `"answer": null` y `"failure": "possible_personal_data"`. Los tres van juntos: si queda alguno sin cambiar, el archivo no se
+  puede usar (`unreadable_recording`). Con el texto todavía ahí, se publicaría el dato.
 - **Cuándo no sirve:** si cambiaron las instrucciones, el formato, los parámetros o el texto de la nota, o si falta una. Sí sirve para evaluar solo una parte de sus notas.
 
 ## Por dónde entra el usuario

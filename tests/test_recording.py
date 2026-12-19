@@ -232,11 +232,30 @@ def test_the_exchange_of_the_broken_files_is_valid(path):
         pytest.param(describe_exchange(answer=None), id="no answer and no reason"),
         pytest.param(describe_exchange(failure="no_model_answer"), id="an answer and a failure"),
         pytest.param(describe_exchange(sent_text=None), id="an answer to a withdrawn text"),
+        pytest.param(
+            describe_exchange(answer=None, failure="possible_personal_data"),
+            id="a withdrawn answer that left its text",
+        ),
+        pytest.param(
+            describe_exchange(answer=None, failure="no_model_answer", sent_text=None),
+            id="a text withdrawn with another reason",
+        ),
     ],
 )
 def test_d69_a_broken_recording_is_an_error_that_does_not_repeat_it(path, content):
     path.parent.mkdir()
     path.write_text(content, encoding="utf-8")
+    with pytest.raises(RecordingError) as raised:
+        load_recording(path, FINGERPRINT)
+    assert_hides_the_detail(raised.value, "unreadable_recording")
+
+
+def test_a_recording_with_a_repeated_note_is_not_read(path):
+    """Taking the first one could hide a good answer behind a failure."""
+    path.parent.mkdir()
+    content = json.loads(describe_exchange())
+    content["exchanges"] *= 2
+    path.write_text(json.dumps(content), encoding="utf-8")
     with pytest.raises(RecordingError) as raised:
         load_recording(path, FINGERPRINT)
     assert_hides_the_detail(raised.value, "unreadable_recording")

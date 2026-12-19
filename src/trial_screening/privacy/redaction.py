@@ -8,9 +8,11 @@ from trial_screening.privacy.text import Marker, RedactedText, fold
 from trial_screening.privacy.vocabulary import (
     BEFORE_A_NAME,
     COMMON_NAMES,
+    DOCTOR_ABBREVIATIONS,
     MONTHS,
     NEVER_HIDDEN,
     PARTICLES,
+    PHONE_LABELS,
     RELATIVES_THAT_ARE_SURNAMES,
     TITLES,
 )
@@ -28,6 +30,8 @@ def _one_of(words: Iterable[str]) -> str:
     """Returns a pattern that matches any of the words, whole."""
     return rf"(?:{'|'.join(sorted(words))})\b"
 
+
+_SPACE = r"[^\S\r\n]"  # not a line break
 
 # Formats, on the original text
 
@@ -53,13 +57,28 @@ PHONE = re.compile(
     r"|(?:56 ?)?0?9(?: ?\d){8}"  # 9 12345678, 91234 5678, in any grouping with spaces
     rf"){_ENDS_NUMBER}"
 )
+# Searched in the folded text. The label allows formats that alone could be a clinical number, and
+# more digits after it: they are the age or a date, which must stay visible.
+LABELED_PHONE = re.compile(
+    rf"(?<!\w){_one_of(PHONE_LABELS)}[\s.:]+"
+    r"(?!(?:19|20)\d{2}[ .-])"  # "fono 2019-2023" is speech therapy: the review blocks it
+    r"("
+    r"(?:\+?\s?56[ .-]{0,2})?"
+    r"(?:\(0?[2-9]\d?\)[ .-]{0,3}|0?[2-9]\d?[ .-]{1,3})?"  # area code or the 9: (45), 45-, 9
+    r"(?:\d{3,4}[ .-]\d{4}|\d{3}[ -]\d{3}|0?\d{6,9})"  # 8765 4321, 234 5678, 212 345, 212345
+    r")(?![\d/])(?![-.]\d)"
+    # Another phone follows. With the first one hidden, the review would not see six digits alone.
+    rf"(?!{_SPACE}+\d{{3}}[ .-]?\d{{3}})"
+)
 CONTACT_BLOCK = re.compile(r"datos de contacto\s*:\s*(\S.*)", re.DOTALL)
 
 # Names
 
 _LETTER = r"[^\W\d_]"
 WORD = re.compile(rf"(?<!\w){_LETTER}+(?!\w)")
-CAPITALIZED_WORD = re.compile(rf"(?<!\w)[A-ZÀ-ÖØ-Þ](?:['’-]?{_LETTER})+(?!\w)")
+_DOCTOR = _one_of(DOCTOR_ABBREVIATIONS)
+# "DR-QUILODRAN" is a title and a name, not a compound name.
+CAPITALIZED_WORD = re.compile(rf"(?<!\w)(?!(?i:{_DOCTOR})-)[A-ZÀ-ÖØ-Þ](?:['’-]?{_LETTER})+(?!\w)")
 _PARTICLES = rf"(?:{_one_of(PARTICLES)}\s+)*"
 BETWEEN_NAMES = re.compile(rf"\s+{_PARTICLES}", re.IGNORECASE)
 # "Nieto Soto, Rosa"
@@ -67,7 +86,14 @@ BEFORE_FIRST_NAME = re.compile(r",\s+")
 
 _GAP = r"(?:\s*:\s*|\s+)"
 # Searched in the folded text
-TITLE = re.compile(rf"(?<!\w)(?:{_one_of(TITLES)}(?:\.\s*|\s+)|nombre\s*:\s*){_PARTICLES}")
+_OTHER_TITLE = _one_of(TITLES - DOCTOR_ABBREVIATIONS)
+TITLE = re.compile(rf"(?<!\w)(?:{_OTHER_TITLE}(?:\.\s*|\s+)|nombre\s*:\s*){_PARTICLES}")
+# "Dr. Quilodrán", "Dr, Quilodrán", "Dra - Quilodrán", "Dr. J.P. Quilodrán". Only in the same line:
+# the next one can be an instruction, as in "Indicaciones de la Dra.\nSuspender insulina".
+DOCTOR = re.compile(
+    rf"(?<!\w){_DOCTOR}\.?{_SPACE}*(?:(?:,|{_DASH}){_SPACE}*)?"
+    rf"(?P<initials>(?:[a-z]\.{_SPACE}*){{1,2}})?{_PARTICLES}"
+)
 INTRODUCTION = re.compile(rf"(?<!\w){_one_of(BEFORE_A_NAME)}{_GAP}{_PARTICLES}")
 # Searched in the original text: only in lowercase is it surely the relative, and not a surname
 RELATIVE_IN_LOWERCASE = re.compile(
@@ -87,6 +113,7 @@ def redact(text: str) -> RedactedText:
     hidden_words = _collect_name_words(text, folded, names, contact)
     spans = [
         *_find_formats(text),
+        *_find_labeled_phones(folded),
         *contact,
         *names,
         *_find_repeated_names(text, folded, hidden_words),
@@ -103,20 +130,33 @@ def _find_formats(text: str) -> Iterator[Span]:
             yield Span(*match.span(), marker)
 
 
+def _find_labeled_phones(folded: str) -> Iterator[Span]:
+    """Finds the number after "fono", "teléfono" or "celular". The label stays visible."""
+    for match in LABELED_PHONE.finditer(folded):
+        yield Span(*match.span(1), Marker.PHONE)
+
+
 def _find_capitalized_names(text: str, folded: str) -> Iterator[Span]:
     """Finds capitalized words that go together, or one after a title, a relative or "paciente"."""
     label_ends = {
         match.end()
         for label, searched in (
             (TITLE, folded),
+            (DOCTOR, folded),
             (INTRODUCTION, folded),
             (RELATIVE_IN_LOWERCASE, text),
         )
         for match in label.finditer(searched)
     }
+    initials_starts = {
+        match.end(): match.start("initials")
+        for match in DOCTOR.finditer(folded)
+        if match["initials"]
+    }
     for group in _group_capitalized_words(text, folded):
-        if len(group) > 1 or group[0].start() in label_ends:
-            yield Span(group[0].start(), group[-1].end(), Marker.NAME)
+        start = group[0].start()
+        if len(group) > 1 or start in label_ends:
+            yield Span(initials_starts.get(start, start), group[-1].end(), Marker.NAME)
 
 
 def _group_capitalized_words(text: str, folded: str) -> list[list[re.Match]]:

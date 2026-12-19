@@ -68,7 +68,7 @@ escribe cada médico o sistema.
 |---|---|---|
 | Formato | Correo, teléfono, y RUT sin validar el dígito, en los [formatos cubiertos](#formatos-cubiertos) | No confundir con fechas ni con números clínicos |
 | Bloque de contacto | Todo lo que sigue a «Datos de contacto:» | Se oculta entero ([D44](minor-decisions.md#d44)) |
-| Contexto | Lo que sigue a un título (Sr., Sra., Srta., don, doña, Dr., Dra., o su forma completa), a «Nombre:», a un parentesco («su hija») o a «paciente» | El parentesco queda visible. Se oculta si va con mayúscula; en minúsculas, solo si está en la lista ([D43](minor-decisions.md#d43)) |
+| Contexto | Lo que sigue a un título (Sr., Sra., Srta., don, doña, Dr., Dra., o su forma completa), a «Nombre:», a un parentesco («su hija») o a «paciente». Tras «Dr.», «Dra.», «Drs.» o «Dres.» puede haber además una coma o un guion («DR, QUILODRAN»), y hasta dos iniciales con punto, que se ocultan junto con el apellido («Dra. J.P. Quilodrán») | Con «Sra.» no se acepta un signo: «SRA - Tiroides normal» es «sin ruidos agregados». Tras «Dr.», «Dra.», «Drs.» o «Dres.», la línea siguiente no se toma como nombre: puede ser una indicación («Indicaciones de la Dra.» y, debajo, «Suspender insulina»). El parentesco queda visible. Se oculta si va con mayúscula; en minúsculas, solo si está en la lista ([D43](minor-decisions.md#d43)) |
 | Parejas con mayúscula | Dos o más palabras seguidas con mayúscula, sobre el original, y la forma «Nieto Soto, Rosa» | No si son términos clínicos, parentescos, negaciones ni verbos. Es la capa que más aporta sola ([evidencia](../research/note-redaction.md)) |
 | Lista de nombres y apellidos | Un nombre de pila o un apellido común suelto, también en minúsculas | No trae los que también son palabras comunes ([D47](minor-decisions.md#d47)) |
 | Repetición | Un nombre ya hallado, en otra parte del texto | Si también es un mes o un parentesco, solo con mayúscula |
@@ -78,7 +78,7 @@ distintos. La redundancia solo sirve si no fallan por la misma causa. Por eso un
 oculta información clínica.
 
 <a id="formatos-cubiertos"></a>
-**Formatos cubiertos** ([D45](minor-decisions.md#d45)). El separador es un espacio, un punto o un guion, el mismo en todo el número.
+**Formatos cubiertos** ([D45](minor-decisions.md#d45)). El separador es un espacio, un punto o un guion, el mismo en todo el número salvo donde se indica.
 
 | Dato | Formatos |
 |---|---|
@@ -86,17 +86,19 @@ oculta información clínica.
 | RUT | Con guion: «12.345.678-9», «12345678-9», «12 345 678-9», con cualquier tipo de guion y K en mayúscula o minúscula. Sin guion: «12.345.678», «12.345.6789», «12345678K», «123456789» |
 | Teléfono con +56 | 8 o 9 dígitos después, en grupos de cualquier tamaño, con hasta dos espacios, puntos, guiones o paréntesis entre ellos |
 | Teléfono sin +56 | 9 dígitos: «955504118» o «9 5550 4118», también con 56 delante; o «912 345 678». Un celular, que parte con 9 o 09, también con los espacios en cualquier lugar: «9 55504118», «95550 4118» |
+| Teléfono justo después de «fono», «teléfono», «tel», «cel» o «celular» | Además, de 6 a 8 dígitos, juntos o en dos grupos, con o sin el código de área o el 9 delante, que puede ir entre paréntesis y con otro separador: «212345», «(45) 212345», «32-2345678», «87654321», «9-87654321». La palabra queda visible, y también lo que sigue al número: «fono 212345 54 años» queda «fono [TELEFONO] 54 años». Si lo que sigue es otro número de 6 dígitos o más («fonos: 212345 212346»), no se oculta, y lo bloquea el paso 3 |
 
-Un número de otra forma, como «5550 4118», o uno al que le siguen más dígitos, no se oculta, y lo bloquea el paso 3 si queda un «+56» o si entre sus dígitos hay solo espacios, o un solo punto o guion. Así no queda un dato
+Sin una de esas palabras delante, un número de otra forma, como «5550 4118», o uno al que le siguen más dígitos, no se oculta, y lo bloquea el paso 3 si queda un «+56» o si entre sus dígitos hay solo espacios, o un solo punto o guion. Así no queda un dato
 a medio ocultar, ni se pierde en silencio un rango de años como «2019-2023». **No lo ve ningún paso** si, sin +56, sus dígitos están separados por una barra, una coma, un punto o un guion con espacios, o un salto de línea: buscarlo así
-uniría números clínicos distintos, como «en 2019» y «1000 mg» en la línea siguiente.
+uniría números clínicos distintos, como «en 2019» y «1000 mg» en la línea siguiente. Tampoco ve un teléfono de 6 dígitos sin su etiqueta («212345»), ni el segundo de dos separados por un signo o una palabra («fono 212345, 212346»): se escribe igual que un conteo de laboratorio. Por lo mismo, «cel 250000» se oculta aunque sean células:
+ningún criterio usa ese dato.
 
 - **Criterios de aceptación:**
   - 0 notas con un dato personal visible entre lo cubierto, en los casos propios y en los reservados (R6, CA3, U4). Qué está cubierto, en
     [D45](minor-decisions.md#d45);
   - informa, sin meta, los nombres difíciles que se escapan: poco comunes, sueltos y sin etiqueta; en minúsculas, todo lo que no está en la lista, lleve o no un título delante. Pueden ser
     nombres muy comunes, si también son una palabra: «sra. rosa rojas» queda igual, y «don sergio rojas», «don [NOMBRE] rojas». No se tapa toda palabra que sigue a un título porque puede no ser un nombre: «la señora abandonó la insulina» quedaría «la señora
-    [NOMBRE] la insulina», que se lee como que la usa, y puede descartar a un candidato (R5). Tampoco se ven palabras comunes sueltas y sin etiqueta («vino con Rosa»); iniciales («Juan P. Quilodrán»); lo que sigue a una partícula extranjera («Dra. Carolina von Appen» deja «von Appen»); «arroba» escrito con letras;
+    [NOMBRE] la insulina», que se lee como que la usa, y puede descartar a un candidato (R5). Tampoco se ven palabras comunes sueltas y sin etiqueta («vino con Rosa»); iniciales que no siguen a «Dr.» («Juan P. Quilodrán»), o que van ante un nombre en minúsculas («dr. j. soto» deja «j.»); un apellido poco común tras una inicial sin punto, tras más de dos («Dr. J Quilodrán», «Dr. J.P.M. Quilodrán») o tras dos puntos («Doctor: Quilodrán»), o en la línea que sigue a «Dr.» («Dra.» y, debajo, «Quilodrán»); lo que sigue a una partícula extranjera («Dra. Carolina von Appen» deja «von Appen»); «arroba» escrito con letras;
   - oculta el nombre de cualquier persona: paciente, familiar o médico ([D42](minor-decisions.md#d42));
   - nunca oculta parentescos, negaciones ni verbos, aunque estén pegados al nombre: «Madre Rosa Soto usa insulina» queda «Madre [NOMBRE] usa insulina». Dos
     excepciones: los que también son apellido («Nieto», «Primo», «Sobrino») se ocultan como cualquier apellido, y el bloque de contacto se oculta entero;
@@ -123,7 +125,8 @@ Si chocan, manda la primera.
   enviar ([D8](../decisions.md#d8)).
 - **Entra:** texto con marcas y los nombres ocultados. **Sale:** texto autorizado, o bloqueo con motivo.
 - **Criterios de aceptación:**
-  - si recibe una nota sin ocultar, bloquea todo correo, teléfono y RUT en los formatos cubiertos;
+  - si recibe una nota sin ocultar, bloquea todo correo, teléfono y RUT en los formatos cubiertos, salvo el teléfono de 6 dígitos: lo reconoce solo el paso 2, por su etiqueta, y aquí no se distingue de un conteo
+    como «plaquetas 250000»;
   - bloquea 0 notas normales bien ocultadas;
   - usa reglas distintas a las del paso 2: cualquier `@`; un «+56»; 7 dígitos o más que no sean una fecha, seguidos, con espacios o con un solo punto o guion entre dos de ellos, para no unir
     «en 2019. 1000 mg»; un nombre ya ocultado que se repite; y «Datos de contacto:» seguido de algo que no sea una marca;

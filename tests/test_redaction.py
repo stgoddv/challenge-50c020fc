@@ -47,6 +47,78 @@ def test_r6_a_phone_is_hidden_in_every_declared_format(phone):
     check(f"Llamar al {phone}. Usa insulina.", "Llamar al [TELEFONO]. Usa insulina.")
 
 
+@pytest.mark.parametrize("label", ["fono ", "Fonos: ", "TELÉFONO ", "Tel.: ", "cel. ", "Celular:"])
+@pytest.mark.parametrize(
+    "phone",
+    [
+        "212345",
+        "(45) 212345",
+        "45-212345",
+        "063-212345",
+        "45 212 345",
+        "2345678",
+        "(32) 234 5678",
+        "32 2345678",
+        "032-2345678",
+        "87654321",
+        "8765 4321",
+        "9-87654321",
+        "(9) 8765 4321",
+        "0223456789",
+        "+56 45 212345",
+        "987654321",
+    ],
+)
+def test_r6_a_phone_after_its_label_is_hidden_in_more_formats(label, phone):
+    check(f"Dejó {label}{phone}. Usa insulina.", f"Dejó {label}[TELEFONO]. Usa insulina.")
+
+
+@pytest.mark.parametrize("phone", ["9 8765 4321", "212345", "45 212345", "212 345", "2345678"])
+@pytest.mark.parametrize(
+    "clinical_text",
+    [
+        "54 años",
+        "10-03-2026",
+        "10.03.2026",
+        "10/03/2026 control",
+        "2019 diagnosticada",
+        "8,4 % de HbA1c",
+        "7.9 de HbA1c",
+        "72 mL/min de VFG",
+        "1000 mg de metformina",
+    ],
+)
+def test_r3_what_follows_a_phone_with_its_label_stays_visible(phone, clinical_text):
+    check(
+        f"Paciente con fono {phone} {clinical_text}.",
+        f"Paciente con fono [TELEFONO] {clinical_text}.",
+    )
+
+
+def test_r3_two_years_after_the_word_fono_are_not_hidden_as_a_phone():
+    text = "Derivada a fono 2019-2023."
+    assert redact(text).text == text
+
+
+@pytest.mark.parametrize(
+    "phones",
+    [
+        "212345 212346",
+        "212345  212346",
+        "212 345 212 346",
+        "212345 212.346",
+        "9 8765 4321 212345",
+        "987654321 212-346",
+        "212345-6789",
+    ],
+)
+def test_r6_a_labeled_phone_next_to_another_number_is_blocked_instead_of_hidden_in_part(phones):
+    redacted = redact(f"Fonos: {phones}. Sin insulina.")
+    assert redacted.text == f"Fonos: {phones}. Sin insulina."
+    with pytest.raises(PossiblePersonalDataError):
+        AuthorizedText(redacted)
+
+
 @pytest.mark.parametrize(
     "rut",
     [
@@ -116,6 +188,53 @@ def test_a_name_after_a_title_is_hidden_if_capitalized_or_listed(label, name):
 
 
 @pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("DR, QUILODRAN", "DR, [NOMBRE]"),
+        ("DR- QUILODRAN", "DR- [NOMBRE]"),
+        ("DR-QUILODRAN", "DR-[NOMBRE]"),
+        ("Dr. – Quilodrán", "Dr. – [NOMBRE]"),
+        ("Dra.,\u00a0Quilodrán", "Dra.,\u00a0[NOMBRE]"),
+        ("Dra, de la Fuente", "Dra, de la [NOMBRE]"),
+        ("Drs. Quilodrán", "Drs. [NOMBRE]"),
+        ("Dres, Quilodrán", "Dres, [NOMBRE]"),
+    ],
+)
+def test_r6_a_name_after_a_doctor_title_and_a_sign_is_hidden(text, expected):
+    check(f"Evaluada por {text}, usa insulina.", f"Evaluada por {expected}, usa insulina.")
+
+
+@pytest.mark.parametrize(
+    "name", ["G. Quilodrán", "J.P. Quilodrán", "J. P. QUILODRAN", "Ñ. de la Fuente"]
+)
+@pytest.mark.parametrize("title", ["Dr. ", "DRA ", "Dra, "])
+def test_r6_the_initials_after_a_doctor_title_are_hidden_with_the_surname(title, name):
+    check(
+        f"Evaluada por {title}{name}, usa insulina.", f"Evaluada por {title}[NOMBRE], usa insulina."
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "MP + SRA - Tiroides normal.",
+        "Evaluada por dra, sin cambios.",
+        "Evaluada por DR, PACIENTE NO USA INSULINA.",
+        "Evaluada por DRA. A. NO USA INSULINA.",
+        "H. PYLORI negativo, E. Chagas negativo.",
+        "La señora, Tranquila. La doctora: Tranquila.",
+        "Indicaciones de la Dra\n- Suspender insulina.",
+        "Indicaciones de la Dra -\r\nSuspender insulina.",
+        "Indicaciones de la Dra. M.\nSuspender insulina.",
+        "Indicaciones Dr:\nSuspender insulina.",
+        "Evaluada por dra: Discontinuó insulina hace un año.",
+    ],
+)
+def test_r3_a_sign_or_an_initial_hides_nothing_without_a_doctor_and_a_name(text):
+    check(text, text)
+
+
+@pytest.mark.parametrize(
     "text",
     [
         "Su doctora descartó insuficiencia renal grave.",
@@ -160,6 +279,34 @@ def test_d43_every_denial_and_verb_stays_visible_after_a_name_or_its_label(intro
     capitalized = word.upper()
     expected = introduction.replace("Rosa Soto", "[NOMBRE]")
     check(f"{introduction} {capitalized} INSULINA.", f"{expected} {capitalized} INSULINA.")
+
+
+LINE_BREAKS = ["\n", "\r\n", "\n\n  "]
+
+
+@pytest.mark.parametrize("line_break", LINE_BREAKS)
+@pytest.mark.parametrize("title", ["Dra.", "Dr", "DRS.", "dres"])
+def test_r5_a_doctor_title_does_not_hide_what_the_next_line_says(title, line_break):
+    text = f"Indicaciones, {title}{line_break}Suspender insulina."
+    check(text, text)
+
+
+@pytest.mark.parametrize("line_break", LINE_BREAKS)
+@pytest.mark.parametrize(
+    "label",
+    ["Sra.", "el señor", "don", "Doctora", "Nombre:", "Su madre", "Su hija:", "su nieto"]
+    + ["Paciente", "PACIENTE:"],
+)
+def test_r6_a_name_in_the_line_after_any_other_label_is_hidden(label, line_break):
+    check(
+        f"Control, {label}{line_break}Quilodrán. Edad 54.",
+        f"Control, {label}{line_break}[NOMBRE]. Edad 54.",
+    )
+
+
+def test_r6_a_name_split_by_a_line_break_is_hidden():
+    check("Control de Eulogia\nQuilodrán.", "Control de [NOMBRE].")
+    check("Control de Eulogia de\nla Fuente.", "Control de [NOMBRE].")
 
 
 def test_the_particles_of_a_hidden_name_stay_visible_in_the_rest_of_the_note():
@@ -230,7 +377,11 @@ def test_d47_a_listed_name_is_hidden_alone_with_any_capitals_or_accents(name):
     check(f"Hoy {name} refiere dolor.", "Hoy [NOMBRE] refiere dolor.")
 
 
-@pytest.mark.parametrize("name", ["Muñoz", "gonzalez", "PÉREZ", "carolina muñoz", "jose gonzalez"])
+@pytest.mark.parametrize(
+    "name",
+    ["Muñoz", "gonzalez", "PÉREZ", "carolina muñoz", "jose gonzalez"]
+    + ["tapia", "Henríquez", "NAVARRO", "marta quezada"],
+)
 def test_d47_a_common_surname_is_hidden_alone_or_after_a_listed_name(name):
     hidden = " ".join("[NOMBRE]" for _ in name.split())
     check(f"Se atiende a {name}, usa insulina.", f"Se atiende a {hidden}, usa insulina.")
@@ -274,6 +425,9 @@ def test_d47_a_surname_that_is_also_a_month_does_not_hide_the_dates():
         "Diagnosticada en 2019. 1000 mg de metformina.",
         "Control del 12-05-2023 y del 25/11/2026.",
         "Glicemia 98 2023.",
+        "Derivada a fono 2026. Fono 2 veces por semana, TEL mixto.",
+        "Cel normales. CEL 120.000, cel 120000/mm3.",
+        "Fono 10-03-2026, fono 5-11-2026.",
         "Insulina Lantus 10 UI. Insulina Glargina 20 UI.",
         "ANA positivo, con dolores y luz intensa.",
         "Su nieto usa insulina.",
@@ -295,6 +449,7 @@ def test_r3_a_text_without_personal_data_stays_identical(text):
 def test_d47_the_name_list_has_no_word_that_must_stay_visible():
     ordinary_words = {"rosa", "luz", "flor", "paz", "ana", "eva", "cesar", "marco", "segundo"}
     ordinary_words |= {"rojas", "flores", "fuentes", "reyes", "campos", "castillo", "cortes"}
+    ordinary_words |= {"romero", "bustos", "alvarado", "medina", "moya"}
     assert len(COMMON_NAMES) > 200
     assert COMMON_NAMES.isdisjoint(NEVER_HIDDEN | MONTHS | ordinary_words)
 

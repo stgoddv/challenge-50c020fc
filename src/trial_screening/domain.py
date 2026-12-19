@@ -87,6 +87,8 @@ class UnprocessedReason(StrEnum):
 
     MALFORMED_ROW = "malformed_row"
     POSSIBLE_PERSONAL_DATA = "possible_personal_data"
+    NO_MODEL_ANSWER = "no_model_answer"
+    INVALID_MODEL_ANSWER = "invalid_model_answer"
     INTERNAL_ERROR = "internal_error"
 
 

@@ -80,7 +80,10 @@ CREATE TABLE IF NOT EXISTS unprocessed_notes (
     row_number INTEGER NOT NULL CHECK (row_number >= 1),
     note_id TEXT,
     reason TEXT NOT NULL CHECK (
-        reason IN ('malformed_row', 'possible_personal_data', 'internal_error')
+        reason IN (
+            'malformed_row', 'possible_personal_data', 'no_model_answer', 'invalid_model_answer',
+            'internal_error'
+        )
     ),
     UNIQUE (run_id, row_number),
     UNIQUE (run_id, note_id)

@@ -39,7 +39,9 @@ vuelve a extraer. Solo se reintenta dentro del paso 4, por una falla objetiva ([
   - el texto leído es idéntico al del archivo, con tildes, ñ y signos (R3). Si cambiara, las citas dejarían de ser literales;
   - las 60 notas oficiales se leen sin errores (RF1);
   - una fila con un código mal formado, un sexo fuera de la lista oficial (1, 2, 3, 93, 99), una cantidad de valores distinta a la de columnas o un texto vacío se aparta, y las demás siguen.
-    También si el texto trae las tildes como un signo separado de su letra: partiría un nombre en dos, y quedaría a medio ocultar;
+    También si el texto trae las tildes como un signo separado de su letra: partiría un nombre en dos, y quedaría a medio ocultar. Y si trae un carácter que no se ve (un espacio de ancho cero, un guion opcional, uno de
+    control) o que parece un espacio y no lo es: en medio de un teléfono o de un nombre evita que se oculte, y uno de control puede cambiar lo que el médico ve en la pantalla. Suelen llegar al pegar desde Word, un PDF o un
+    chat. Se aceptan la tabulación, el salto de línea y el espacio duro;
   - qué notas procesar se indica siempre: sin etiqueta, etiquetadas o todas ([D18](minor-decisions.md#d18)). Para
     separarlas se leen solo los códigos de nota de `etiquetas.csv`, nunca las respuestas. Una fila apartada sin código válido se informa siempre, porque no se sabe de qué grupo es;
   - recibe también un archivo de notas propias, con códigos `CASO-###`, que se procesa completo ([D19](minor-decisions.md#d19),

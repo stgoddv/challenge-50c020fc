@@ -38,15 +38,18 @@ vuelve a extraer. Solo se reintenta dentro del paso 4, por una falla objetiva ([
 - **Criterios de aceptación:**
   - el texto leído es idéntico al del archivo, con tildes, ñ y signos (R3). Si cambiara, las citas dejarían de ser literales;
   - las 60 notas oficiales se leen sin errores (RF1);
-  - una fila con un código mal formado, un sexo fuera de la lista oficial (1, 2, 3, 93, 99) o un texto vacío se aparta, y las demás siguen;
+  - una fila con un código mal formado, un sexo fuera de la lista oficial (1, 2, 3, 93, 99), una cantidad de valores distinta a la de columnas o un texto vacío se aparta, y las demás siguen.
+    También si el texto trae las tildes como un signo separado de su letra: partiría un nombre en dos, y quedaría a medio ocultar;
   - qué notas procesar se indica siempre: sin etiqueta, etiquetadas o todas ([D18](minor-decisions.md#d18)). Queda registrado en la corrida. Para
-    separarlas se leen solo los códigos de nota de `etiquetas.csv`, nunca las respuestas;
+    separarlas se leen solo los códigos de nota de `etiquetas.csv`, nunca las respuestas. Una fila apartada sin código válido se informa siempre, porque no se sabe de qué grupo es;
   - recibe también un archivo de notas propias, con códigos `CASO-###`, que se procesa completo ([D19](minor-decisions.md#d19),
-    [D20](minor-decisions.md#d20)). Va en TOML, y de él se lee la nota, nunca su respuesta ([D121](minor-decisions.md#d121));
+    [D20](minor-decisions.md#d20)). Va en TOML, con el [formato de los casos propios](../../data/trap-cases/README.md#cómo-escribir-las-notas), y de él se lee la nota, nunca su respuesta
+    ([D121](minor-decisions.md#d121));
   - si un paciente o un `nota_id` se repite en el archivo, la lectura se detiene con un error ([D21](minor-decisions.md#d21));
   - cada corrida procesa todo lo que se le pide, aunque ya se haya procesado en otra ([D13](../decisions.md#d13)).
 - **Si falla:** la fila queda «no procesada», con su número, el motivo y, si es válido, su `nota_id`, sin el texto. Si falla
-  el archivo completo, porque no existe, le falta una columna o trae un repetido, se detiene.
+  el archivo completo, porque no existe, le falta una columna, trae un repetido o tiene comillas sin cerrar, que harían que una nota se trague a las siguientes, se detiene. También si el
+  archivo de etiquetas falta, no trae códigos, trae una fila incompleta o nombra una nota que no existe: una nota etiquetada pasaría por «sin etiqueta».
 - **Qué no hace:** no juzga el contenido clínico, no corrige el texto y no valida cuántas palabras tiene.
 - **Origen:** R3, RF1. Apartar filas es mejora nuestra.
 
@@ -54,7 +57,8 @@ vuelve a extraer. Solo se reintenta dentro del paso 4, por una falla objetiva ([
 
 - **Propósito:** que ningún nombre, teléfono, correo o RUT siga adelante.
 - **Entra:** texto original. **Sale:** el mismo texto, con marcas como `[NOMBRE]` o `[TELEFONO]`, y los nombres que ocultó, solo
-  en memoria, palabra por palabra y sin partículas («de», «la»). Del bloque de contacto se toman como nombres las palabras con mayúscula inicial, menos las etiquetas (teléfono, correo, RUT).
+  en memoria, palabra por palabra y sin partículas («de», «la»). Del bloque de contacto se toman como nombres las palabras con mayúscula inicial, menos las etiquetas (teléfono, correo, RUT). No
+  se incluyen los que también son un mes o un parentesco ([D43](minor-decisions.md#d43), [D47](minor-decisions.md#d47)).
 
 **Cómo funciona.** Varias capas buscan por su cuenta y devuelven tramos; se unen todos y se reemplaza una sola vez sobre el original. Si una capa detecta
 algo, se oculta. Agregar un detector es sumar una capa. Se busca sobre una copia en minúsculas y sin tildes, del mismo largo, para no depender de cómo
@@ -62,22 +66,37 @@ escribe cada médico o sistema.
 
 | Capa | Qué encuentra | Cuidado |
 |---|---|---|
-| Formato | Correo, teléfono, y RUT sin validar el dígito | No confundir con fechas ni con números clínicos |
+| Formato | Correo, teléfono, y RUT sin validar el dígito, en los [formatos cubiertos](#formatos-cubiertos) | No confundir con fechas ni con números clínicos |
 | Bloque de contacto | Todo lo que sigue a «Datos de contacto:» | Se oculta entero ([D44](minor-decisions.md#d44)) |
-| Contexto | Lo que sigue a una etiqueta que anuncia un nombre: Sr., Sra., don, doña, Dr., Dra., «Nombre:» o un parentesco («su hija») | El parentesco queda visible ([D43](minor-decisions.md#d43)) |
-| Parejas con mayúscula | Dos o más palabras seguidas con mayúscula, sobre el original | No si son términos clínicos, parentescos, negaciones ni verbos. Es la capa que más aporta sola ([evidencia](../research/note-redaction.md)) |
-| Lista de nombres y apellidos | Un nombre suelto | Las palabras que también son comunes no están en la lista ([D47](minor-decisions.md#d47)) |
-| Repetición | Un nombre ya hallado, en otra parte del texto | — |
+| Contexto | Lo que sigue a un título (Sr., Sra., Srta., don, doña, Dr., Dra., o su forma completa), a «Nombre:», a un parentesco («su hija») o a «paciente» | El parentesco queda visible. Se oculta si va con mayúscula; en minúsculas, solo si está en la lista ([D43](minor-decisions.md#d43)) |
+| Parejas con mayúscula | Dos o más palabras seguidas con mayúscula, sobre el original, y la forma «Nieto Soto, Rosa» | No si son términos clínicos, parentescos, negaciones ni verbos. Es la capa que más aporta sola ([evidencia](../research/note-redaction.md)) |
+| Lista de nombres y apellidos | Un nombre de pila o un apellido común suelto, también en minúsculas | No trae los que también son palabras comunes ([D47](minor-decisions.md#d47)) |
+| Repetición | Un nombre ya hallado, en otra parte del texto | Si también es un mes o un parentesco, solo con mayúscula |
 
 Las capas son **complementarias**, porque cada una ve algo que las otras no, y donde fallar es grave también **redundantes**: dos cubren lo mismo por caminos
 distintos. La redundancia solo sirve si no fallan por la misma causa. Por eso una capa barata se queda aunque «dé igual» en las pruebas, y se quita solo si
 oculta información clínica.
 
+<a id="formatos-cubiertos"></a>
+**Formatos cubiertos** ([D45](minor-decisions.md#d45)). El separador es un espacio, un punto o un guion, el mismo en todo el número.
+
+| Dato | Formatos |
+|---|---|
+| Correo | Todo lo que lleva una `@` entre dos textos, también con un espacio a cada lado |
+| RUT | Con guion: «12.345.678-9», «12345678-9», «12 345 678-9», con cualquier tipo de guion y K en mayúscula o minúscula. Sin guion: «12.345.678», «12.345.6789», «12345678K», «123456789» |
+| Teléfono con +56 | 8 o 9 dígitos después, en grupos de cualquier tamaño, con hasta dos espacios, puntos, guiones o paréntesis entre ellos |
+| Teléfono sin +56 | 9 dígitos: «955504118» o «9 5550 4118», también con 56 delante; «912 345 678»; o «9 12 34 56 78» |
+
+Un número de otra forma, como «5550 4118», o uno al que le siguen más dígitos, no se oculta, y lo bloquea el paso 3 si queda un «+56» o si entre sus dígitos hay solo espacios, o un solo punto o guion. Así no queda un dato
+a medio ocultar, ni se pierde en silencio un rango de años como «2019-2023». **No lo ve ningún paso** si, sin +56, sus dígitos están separados por una barra, una coma, un punto o un guion con espacios, o un salto de línea: buscarlo así
+uniría números clínicos distintos, como «en 2019» y «1000 mg» en la línea siguiente.
+
 - **Criterios de aceptación:**
   - 0 notas con un dato personal visible entre lo cubierto, en los casos propios y en los reservados (R6, CA3, U4). Qué está cubierto, en
     [D45](minor-decisions.md#d45);
-  - informa, sin meta, los nombres difíciles que se escapan: poco comunes, sueltos y sin etiqueta; palabras comunes sueltas y sin etiqueta («vino con Rosa»); «arroba»
-    escrito con letras;
+  - informa, sin meta, los nombres difíciles que se escapan: poco comunes, sueltos y sin etiqueta; en minúsculas, todo lo que no está en la lista, lleve o no un título delante. Pueden ser
+    nombres muy comunes, si también son una palabra: «sra. rosa rojas» queda igual, y «don sergio rojas», «don [NOMBRE] rojas». No se tapa toda palabra que sigue a un título porque puede no ser un nombre: «la señora abandonó la insulina» quedaría «la señora
+    [NOMBRE] la insulina», que se lee como que la usa, y puede descartar a un candidato (R5). Tampoco se ven palabras comunes sueltas y sin etiqueta («vino con Rosa»); iniciales («Juan P. Quilodrán»); lo que sigue a una partícula extranjera («Dra. Carolina von Appen» deja «von Appen»); «arroba» escrito con letras;
   - oculta el nombre de cualquier persona: paciente, familiar o médico ([D42](minor-decisions.md#d42));
   - nunca oculta parentescos, negaciones ni verbos, aunque estén pegados al nombre: «Madre Rosa Soto usa insulina» queda «Madre [NOMBRE] usa insulina». Dos
     excepciones: los que también son apellido («Nieto», «Primo», «Sobrino») se ocultan como cualquier apellido, y el bloque de contacto se oculta entero;
@@ -106,11 +125,12 @@ Si chocan, manda la primera.
 - **Criterios de aceptación:**
   - si recibe una nota sin ocultar, bloquea todo correo, teléfono y RUT en los formatos cubiertos;
   - bloquea 0 notas normales bien ocultadas;
-  - usa reglas distintas a las del paso 2: cualquier `@`; 7 dígitos o más que no sean una fecha, seguidos o con un solo espacio, punto o guion entre dos de ellos, para no unir
-    «en 2019. 1000 mg»; un nombre ya ocultado que se repite, salvo un mes seguido de año; y «Datos de contacto:» seguido de algo que no sea una marca;
-  - el cliente del modelo no acepta un texto que no pasó por aquí.
+  - usa reglas distintas a las del paso 2: cualquier `@`; un «+56»; 7 dígitos o más que no sean una fecha, seguidos, con espacios o con un solo punto o guion entre dos de ellos, para no unir
+    «en 2019. 1000 mg»; un nombre ya ocultado que se repite; y «Datos de contacto:» seguido de algo que no sea una marca;
+  - el cliente del modelo no acepta un texto que no pasó por aquí. El texto autorizado es un tipo propio, y crearlo es revisarlo: no hay otra forma de obtener uno.
 - **Si falla:** la nota queda «no procesada» por «posible dato personal», sin copiar el texto.
-- **Qué no hace:** no oculta ni corrige. **No detecta un nombre suelto que el paso 2 no haya visto:** para nombres, no es una barrera independiente.
+- **Qué no hace:** no oculta ni corrige. **No detecta un nombre suelto que el paso 2 no haya visto:** para nombres, no es una barrera independiente. Tampoco uno que también es un mes o un
+  parentesco: son palabras que una nota bien ocultada puede traer.
 - **Cómo se mide:** aparte del paso 2, con los mismos casos sin ocultar y ya ocultados. Si no, el paso 2 taparía todo y no se sabría si este funciona.
 - **Origen:** R6, CA3. Los requisitos no piden una segunda barrera.
 

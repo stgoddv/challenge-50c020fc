@@ -129,7 +129,7 @@ Cada grupo usa solo los de abajo en la tabla, y los componentes de un mismo grup
 - la Regla simple no usa la verificación del Asistente;
 - solo Medición lee las respuestas esperadas. Evaluación lee solo los códigos de nota de ese archivo;
 - solo el cliente del modelo sale a la red;
-- la revisión previa al envío no usa los patrones del paso que oculta: comparten solo el formato de las marcas.
+- la revisión previa al envío no usa los patrones ni las listas del paso que oculta: comparten solo el formato de las marcas, el tipo del texto ocultado y la función que quita mayúsculas y tildes.
 
 ## Garantías que da la estructura
 

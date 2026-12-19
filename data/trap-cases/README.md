@@ -88,11 +88,30 @@ Son los 18 [ejemplos que fijan el comportamiento](../../docs/design/verification
 1. Todo inventado: personas, teléfonos, correos y RUT. Los RUT, con dígito verificador inválido.
 2. Español clínico chileno, entre 80 y 200 palabras, con la fecha del control escrita dentro del texto.
 3. Un archivo TOML por grupo, con la nota y su respuesta juntas ([D121](../../docs/design/minor-decisions.md#d121)). La respuesta es el resultado del paciente y el valor de los 7 criterios, y se escribe antes de
-   ejecutar el sistema.
+   ejecutar el sistema. El formato está abajo.
 4. Cada caso lleva: código, par si corresponde, qué comprueba y de dónde sale.
 5. Si la respuesta correcta es discutible, se anota la duda. Si cambia un resultado, pasa a los [supuestos](../../docs/assumptions.md).
 6. Códigos: `CASO-###` para la nota, desde `CASO-001` en los de ajuste y desde `CASO-500` en los reservados. Un `PAC-###` distinto en cada nota, también
    entre las dos versiones de un par: un paciente repetido detiene la lectura.
+
+Cada nota es una tabla `[[note]]`, con los nombres de columna del CSV oficial y todos los valores como texto. El programa lee solo esos cinco campos: ignora la respuesta y cualquier otro.
+
+```toml
+[[note]]
+nota_id = "CASO-001"
+paciente_id = "PAC-801"
+sexo_biologico_codigo = "2"
+medico_id = "MED-01"
+texto = "Control ambulatorio del 2 de diciembre de 2026. Paciente mujer de 58 años..."
+
+[note.expected]
+resultado = "candidato"
+edad = "cumple"
+# y los otros seis criterios
+```
+
+Las pruebas cortas de datos personales van en `personal-data.toml`, que lee una prueba y no el programa. Cada una es una tabla `[[case]]`: `id`; `text`; `must_hide`, los datos que no deben quedar a la vista, ni
+enteros ni en parte; `must_keep`, lo que debe seguir igual; `covered`, que es `false` si el dato se informa sin meta; y `checks` y `origin`, qué comprueba y de dónde sale.
 
 **Qué no hacer**
 

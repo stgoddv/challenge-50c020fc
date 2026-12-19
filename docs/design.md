@@ -116,7 +116,7 @@ Una base SQLite con 7 tablas: corridas, evaluaciones, criterios, citas, notas no
 | La grabación, con lo enviado al modelo y sus respuestas | No entra a git hasta buscar en ella, con reglas y con la lista que hace una persona ([D26](design/minor-decisions.md#d26)) |
 | El texto libre de un médico | No se pide ([D79](design/minor-decisions.md#d79)) |
 
-**Lo que queda fuera:** un nombre suelto y sin etiqueta puede no detectarse, si es poco común o también es una palabra («Rosa»); las direcciones y otros datos que los requisitos no nombran no se ocultan; y no hay control de
+**Lo que queda fuera:** un nombre puede no detectarse si es poco común o también es una palabra («Rosa»), cuando va suelto y sin etiqueta, o en minúsculas («sra. rosa rojas»); las direcciones y otros datos que los requisitos no nombran no se ocultan; y no hay control de
 acceso, así que quién pregunta se declara y se da por cierto.
 
 ## Qué pasa cuando algo falla
@@ -140,7 +140,7 @@ Los del método, que no se resuelven programando más. Lo que sí falta corregir
 |---|---|---|
 | Que la cita respalde el dato lo deciden dos lectores, y pueden equivocarse igual | Toda cita es literal (R3, CA2) | Se mide, y ante la duda, «revisar». Está escrito [qué queda abierto](design/verification.md#qué-queda-abierto) |
 | Una nota clara queda en «revisar» si usa una forma que el código no lee, como «DM2» o «hace 5 años» | No se descarta a nadie por eso | Es un resultado declarado. Se amplía solo si un caso lo pide ([posibles reglas](roadmap.md#posibles-reglas-si-aparecen-casos)) |
-| Un nombre suelto y sin etiqueta puede no detectarse, si es poco común o también es una palabra | Correos, teléfonos y RUT en los formatos cubiertos, y todo lo que sigue a «Datos de contacto:» | Se declaran los formatos cubiertos y se informa lo que escapa en las pruebas |
+| Un nombre puede no detectarse si es poco común o también es una palabra, cuando va suelto y sin etiqueta, o en minúsculas | Correos, teléfonos y RUT en los formatos cubiertos, y todo lo que sigue a «Datos de contacto:» | Se declaran los formatos cubiertos y se informa lo que escapa en las pruebas |
 | Solo se ocultan los cuatro tipos de dato que nombra R6 | Nombres de cualquier persona, teléfonos, correos y RUT | En las 30 notas sin etiqueta no aparecen otros ([S19](assumptions.md#s19)) |
 | Una marca de insulina sin la palabra «insulina», como «Lantus», puede dar un candidato falso si el modelo no la reconoce ([T4](process/technical-debt.md#t4)) | Un uso escrito con esa palabra excluye, con su frase (CA5), salvo que un «sin» o un «no» de otra cosa vaya antes en el mismo tramo | CA5 se mide en todas las notas que correspondan y en los casos propios |
 | Un descarte no lo revisa nadie, salvo que el médico abra el detalle | «Mis avisos» dice cuántos hubo, y sus códigos | En un uso real, una persona revisaría una muestra ([S17](assumptions.md#s17)) |

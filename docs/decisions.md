@@ -123,12 +123,12 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
   barato y explicable.
 - **Alternativas.** Un servicio de nube (AWS, Azure, Google): recibe la nota original, que es lo que R6 prohíbe. Un modelo local de nombres desde el
   inicio: unos 500 MB y dependencias, sin asegurar cero filtraciones. Ocultar todo lo que no sea vocabulario clínico: puede tapar datos necesarios.
-- **Costo.** Un nombre poco común, suelto y sin etiqueta puede no detectarse. Se declara y se informa cuántos se escapan.
+- **Costo.** Un nombre poco común, o que también es una palabra, puede no detectarse si va suelto y sin etiqueta, o en minúsculas ([D45](design/minor-decisions.md#d45)). Se declara y se informa cuántos se escapan.
 
 <a id="d8"></a>
 ### D8. Una segunda revisión, con otras reglas, autoriza cada envío
 
-- **Decisión.** Antes de enviar, un paso distinto busca con reglas más gruesas: cualquier `@`, siete dígitos o más que no sean una fecha, aunque los separe un espacio, un punto o un guion, un nombre ya ocultado
+- **Decisión.** Antes de enviar, un paso distinto busca con reglas más gruesas: cualquier `@`, un «+56», siete dígitos o más que no sean una fecha, aunque los separen espacios, un punto o un guion, un nombre ya ocultado
   que reaparece, una etiqueta de contacto sin marca. Si encuentra algo, la nota no se envía. El cliente del modelo solo acepta texto que pasó por ahí.
 - **Por qué.** Ningún método de ocultar llega a cero. Una segunda barrera solo sirve si no falla por la misma causa que la primera, y por eso usa reglas
   distintas. Que el cliente rechace cualquier otro texto evita que alguien la salte por error.

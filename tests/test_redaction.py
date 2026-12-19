@@ -79,6 +79,7 @@ def test_r6_a_phone_after_its_label_is_hidden_in_more_formats(label, phone):
     [
         "54 años",
         "10-03-2026",
+        "10.03.2026",
         "10/03/2026 control",
         "2019 diagnosticada",
         "8,4 % de HbA1c",
@@ -105,6 +106,7 @@ def test_r3_two_years_after_the_word_fono_are_not_hidden_as_a_phone():
         "212345 212346",
         "212345  212346",
         "212 345 212 346",
+        "212345 212.346",
         "9 8765 4321 212345",
         "987654321 212-346",
         "212345-6789",
@@ -279,26 +281,27 @@ def test_d43_every_denial_and_verb_stays_visible_after_a_name_or_its_label(intro
     check(f"{introduction} {capitalized} INSULINA.", f"{expected} {capitalized} INSULINA.")
 
 
-@pytest.mark.parametrize("line_break", ["\n", "\r\n", "\n\n  "])
+LINE_BREAKS = ["\n", "\r\n", "\n\n  "]
+
+
+@pytest.mark.parametrize("line_break", LINE_BREAKS)
+@pytest.mark.parametrize("title", ["Dra.", "Dr", "DRS.", "dres"])
+def test_r5_a_doctor_title_does_not_hide_what_the_next_line_says(title, line_break):
+    text = f"Indicaciones, {title}{line_break}Suspender insulina."
+    check(text, text)
+
+
+@pytest.mark.parametrize("line_break", LINE_BREAKS)
 @pytest.mark.parametrize(
     "label",
-    [
-        "Dra.",
-        "Dr",
-        "Sra.",
-        "el señor",
-        "don",
-        "Doctora",
-        "Nombre:",
-        "su hija",
-        "Su hija:",
-        "su nieto",
-    ]
-    + ["Paciente", "PACIENTE:", "la señora de la"],
+    ["Sra.", "el señor", "don", "Doctora", "Nombre:", "Su madre", "Su hija:", "su nieto"]
+    + ["Paciente", "PACIENTE:"],
 )
-def test_r5_a_label_does_not_hide_what_the_next_line_says(label, line_break):
-    text = f"Indicaciones, {label}{line_break}Suspender insulina."
-    check(text, text)
+def test_r6_a_name_in_the_line_after_any_other_label_is_hidden(label, line_break):
+    check(
+        f"Control, {label}{line_break}Quilodrán. Edad 54.",
+        f"Control, {label}{line_break}[NOMBRE]. Edad 54.",
+    )
 
 
 def test_r6_a_name_split_by_a_line_break_is_hidden():

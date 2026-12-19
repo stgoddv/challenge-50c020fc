@@ -68,7 +68,7 @@ LABELED_PHONE = re.compile(
     r"(?:\d{3,4}[ .-]\d{4}|\d{3}[ -]\d{3}|0?\d{6,9})"  # 8765 4321, 234 5678, 212 345, 212345
     r")(?![\d/])(?![-.]\d)"
     # Another phone follows. With the first one hidden, the review would not see six digits alone.
-    rf"(?!{_SPACE}+\d{{3}}[ -]?\d{{3}})"
+    rf"(?!{_SPACE}+\d{{3}}[ .-]?\d{{3}})"
 )
 CONTACT_BLOCK = re.compile(r"datos de contacto\s*:\s*(\S.*)", re.DOTALL)
 
@@ -79,20 +79,17 @@ WORD = re.compile(rf"(?<!\w){_LETTER}+(?!\w)")
 _DOCTOR = _one_of(DOCTOR_ABBREVIATIONS)
 # "DR-QUILODRAN" is a title and a name, not a compound name.
 CAPITALIZED_WORD = re.compile(rf"(?<!\w)(?!(?i:{_DOCTOR})-)[A-ZÀ-ÖØ-Þ](?:['’-]?{_LETTER})+(?!\w)")
-# Also across lines: a long line can be cut in the middle of a name.
-BETWEEN_NAMES = re.compile(rf"(?:\s+{_one_of(PARTICLES)})*\s+", re.IGNORECASE)
+_PARTICLES = rf"(?:{_one_of(PARTICLES)}\s+)*"
+BETWEEN_NAMES = re.compile(rf"\s+{_PARTICLES}", re.IGNORECASE)
 # "Nieto Soto, Rosa"
 BEFORE_FIRST_NAME = re.compile(r",\s+")
 
-# A label and its name are in the same line. The next one can be an instruction, as in
-# "Indicaciones de la Dra.\nSuspender insulina".
-_PARTICLES = rf"(?:{_one_of(PARTICLES)}{_SPACE}+)*"
-_GAP = rf"(?:{_SPACE}*:{_SPACE}*|{_SPACE}+)"
+_GAP = r"(?:\s*:\s*|\s+)"
 # Searched in the folded text
-TITLE = re.compile(
-    rf"(?<!\w)(?:{_one_of(TITLES)}(?:\.{_SPACE}*|{_SPACE}+)|nombre{_SPACE}*:{_SPACE}*){_PARTICLES}"
-)
-# "Dr, Quilodrán", "Dra - Quilodrán", "Dr. J.P. Quilodrán"
+_OTHER_TITLE = _one_of(TITLES - DOCTOR_ABBREVIATIONS)
+TITLE = re.compile(rf"(?<!\w)(?:{_OTHER_TITLE}(?:\.\s*|\s+)|nombre\s*:\s*){_PARTICLES}")
+# "Dr. Quilodrán", "Dr, Quilodrán", "Dra - Quilodrán", "Dr. J.P. Quilodrán". Only in the same line:
+# the next one can be an instruction, as in "Indicaciones de la Dra.\nSuspender insulina".
 DOCTOR = re.compile(
     rf"(?<!\w){_DOCTOR}\.?{_SPACE}*(?:(?:,|{_DASH}){_SPACE}*)?"
     rf"(?P<initials>(?:[a-z]\.{_SPACE}*){{1,2}})?{_PARTICLES}"

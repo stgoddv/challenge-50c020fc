@@ -168,7 +168,7 @@ pide ([D24](minor-decisions.md#d24)). El comando elige uno con `--model` ([D140]
 
 - **Dentro de cada archivo:** cómo se llama, los parámetros, el nombre del modelo, cómo se leen los tokens y la traducción de sus errores.
 - **Igual para los dos:** las instrucciones, que el de Claude toma del local; el formato de la respuesta y su validación, los reintentos, la verificación y qué hacer si falla.
-- **Antes de preguntar** se comprueba que el modelo esté instalado o, con Claude, que haya una sesión de suscripción ([D143](minor-decisions.md#d143)). Así no queda una corrida con todas las notas sin procesar.
+- **Antes de preguntar** se comprueba que el modelo esté instalado o, con Claude, que haya una sesión de suscripción ([D143](minor-decisions.md#d143)). Si no, se detiene ahí. No comprueba todo: con Claude, si falta cupo o conexión, o si Claude Code es una versión antigua, todas las notas quedan «no procesadas» por `no_model_answer`.
 - **Qué se aísla en Claude** está en [D142](minor-decisions.md#d142). Qué no se puede, en los [límites](../design.md#límites-conocidos) y en las [pruebas de acceso](../research/model-access-tests.md#claude--p-dentro-del-sistema).
 
 ## La grabación

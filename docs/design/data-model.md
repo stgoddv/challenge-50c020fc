@@ -62,8 +62,8 @@ erDiagram
 
 ### Qué es una corrida
 
-Cada vez que se evalúa un grupo de notas, con el asistente o con la regla simple, se crea una corrida ([D13](../decisions.md#d13)). En la medición oficial son cuatro, todas sobre las mismas 60 notas: la oficial del
-asistente, dos más para ver si cambia el resultado, y la regla simple.
+Cada vez que se evalúa un grupo de notas, con el asistente o con la regla simple, se crea una corrida ([D13](../decisions.md#d13)). En la medición oficial son cinco, todas sobre las mismas 60 notas: la oficial del
+asistente, dos más para ver si cambia el resultado, una con Claude y la regla simple.
 
 ### De quién es el resultado
 

@@ -38,7 +38,7 @@ El asistente necesita las respuestas de un modelo de lenguaje, y `--model` dice 
 |---|---|---|---|
 | `recording`, por defecto | Nada más: repite respuestas ya grabadas | Segundos | No |
 | `ollama` | [Ollama](https://ollama.com) corriendo, con `gemma4:e4b` descargado. Se probó con una GPU de 6 GB y 32 GB de RAM | Unos 6 s por nota. La primera puede tardar minutos | No |
-| `claude` | [Claude Code](https://code.claude.com/docs/en/setup) 2.1.248 o superior (se probó con la 2.1.299), con la sesión de tu suscripción iniciada. No usa claves de API | Unos 5 s por nota | Sí: el texto de la nota, ya oculto, va a un servicio externo |
+| `claude` | [Claude Code](https://code.claude.com/docs/en/setup) 2.1.248 o superior (se probó con la 2.1.299), con la sesión de tu suscripción iniciada. No usa claves de API | Entre 4 y 10 s por nota | Sí: el texto de la nota, ya sin los datos personales que se detectan, va a un servicio externo |
 
 ```bash
 # Repetir la grabación publicada
@@ -53,14 +53,17 @@ claude auth login
 uv run trial-screening evaluate --notes unlabeled --model claude
 ```
 
+**`--model claude` es solo para notas ficticias, o sin datos de pacientes reales.** Un nombre poco común puede no detectarse ([límites](docs/design.md#límites-conocidos)), y entonces sale del equipo. Si todas las notas quedan en
+`no_model_answer`, lo más probable es que falte cupo o conexión, o que Claude Code sea una versión antigua.
+
 Todavía no hay grabaciones publicadas: por ahora, el primer comando lo dice y se detiene. Preguntarle a un modelo graba sus respuestas en `data/recorded/` y muestra el archivo; con él, la corrida se repite y da lo mismo:
 
 ```bash
 uv run trial-screening evaluate --notes unlabeled --recording data/recorded/ARCHIVO.json
 ```
 
-Una grabación sirve mientras no cambien las instrucciones del modelo ni las notas. El sistema se construyó y se probó con el modelo local; con Claude, su calidad no está medida. Qué se aísla y qué no al usar Claude está en los
-[límites](docs/design.md#límites-conocidos).
+Una grabación sirve mientras no cambien las instrucciones del modelo ni las notas. El modelo principal es el local ([por qué](docs/decisions.md#d10)). Con las notas de desarrollo, Claude dio los mismos
+resultados ([detalle](docs/roadmap.md#ajustar-el-modelo)).
 
 ## Cómo avisar al médico y consultar
 

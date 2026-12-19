@@ -89,7 +89,7 @@ Sin límite: ayudan a entender el resultado, no a aprobarlo. La lista quedó esc
 | Notas enviadas a «revisar», de 30; lo correcto son 6 ◆ | Ver si la cautela es excesiva, o si falta |
 | Notas con el mismo resultado en las 3 corridas, de 30 ◆ | Saber si el resultado cambia al repetir |
 | Citas que respaldan su criterio: las de las notas con error y las que descartan, leídas por una persona después de medir ◆ | Una frase puede ser literal y no tener relación |
-| Tiempo por nota, si el modelo es local: mediana y máximo, y el valor que cubre el 95 % de las notas (p95) desde 60 ◆. Costo por nota, si el servicio es pagado | R8 |
+| Tiempo por nota: mediana y máximo, y el valor que cubre el 95 % de las notas (p95) desde 60 ◆. Costo por nota, si el servicio es pagado | R8 |
 | Tokens por nota, en el detalle ◆ | Estimar el costo si un día se usa un servicio pagado |
 | Criterios que quedaron sin información porque la verificación no aceptó el dato, en el detalle ◆ | Cuánto interviene la verificación. El conteo no dice si hizo bien: puede haber evitado un error o perdido un acierto |
 
@@ -136,6 +136,10 @@ palabras clave. Cómo se concluye ◆:
 4. **Una corrida oficial del asistente,** sobre las 60 notas. Es la que se compara con la regla, y a la que se le exigen las condiciones y los límites. Después se hacen
    dos más, solo para ver si cambia el resultado: se informan al lado, no se promedian ni se elige la mejor. Son las mismas 30 notas, no 90 casos. Si la conclusión
    cambia según la corrida, se dice ◆.
+
+   **El asistente se mide con dos modelos, y el resultado principal es el del local** (`gemma4:e4b`). Es el que debe cumplir las condiciones y los límites, porque se puede repetir igual y no sale nada del equipo ([D10](decisions.md#d10)). Al lado se informan una corrida con Claude Haiku
+   y la regla simple, con las mismas notas, condiciones y métrica. Queda decidido antes de medir, y no cambia según cómo salgan: si Haiku acierta más, se dice, y el principal sigue siendo el local. Si Haiku incumple una condición, se dice junto a la opción que lo ofrece. Una diferencia de
+   pocas notas entre los dos tampoco demuestra cuál es mejor ◆.
 5. **Una nota que no se pudo procesar** cuenta como error y se informa aparte. No se repiten solo algunas notas ◆.
 6. **Las etiquetas oficiales no se corrigen.** Si una parece discutible, cuenta como error y se comenta ◆.
 7. **Se explican 3 errores** (CA7), empezando por los más graves de la sección 2. Si en las 30 notas hay menos de 3, se usan errores por criterio y

@@ -152,6 +152,8 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 
 - **Decisión.** El sistema se construye y se prueba con `gemma4:e4b` en Ollama ([D33](design/minor-decisions.md#d33)). Quien no pueda correrlo puede elegir Haiku 5.5, a través de la línea de comandos de Claude Code
   (`claude -p`) y con su propia suscripción ([D142](design/minor-decisions.md#d142)). Claude recibe las mismas instrucciones y el mismo formato: no se ajusta nada para él.
+- **Cuál es el resultado principal.** En la medición oficial, el del modelo local. Al lado se informan Haiku y la regla simple. Queda decidido antes de medir, y no cambia según cómo salgan: elegir después al que salió mejor sería elegir mirando las respuestas.
+  Es el local porque se puede repetir igual, y porque no sale nada del equipo ([plan](evaluation-plan.md#7-cómo-se-mide)).
 - **Qué cambió.** Antes, Haiku se agregaba solo si el local no llegaba a 27 de las 30 notas sin etiqueta. Llegó a 30 sin ningún ajuste ([qué dio](roadmap.md#ajustar-el-modelo)), así que no se agregó por calidad, sino
   para que se pueda probar el sistema con notas nuevas sin un equipo potente.
 - **Por qué.** Con el local nada sale del equipo, no cobra y, con temperatura 0, respondió lo mismo cada vez que se repitió. Ningún requisito exige un modelo, y funcionar sin servicios pagados es un
@@ -159,7 +161,7 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
   puntajes generales son casi iguales: es un punto de partida, no una elección por calidad.
 - **Alternativas.** Haiku como modelo principal: la nota ocultada sale hacia un proveedor, y Claude Code agrega contexto propio que no controlamos. Ajustar los dos a la vez:
   el doble de trabajo, y un cambio para uno puede empeorar al otro. Bedrock, o la API con una clave: cobra cada prueba, y es camino a producción.
-- **Costo.** Su calidad con notas que no se usaron para construir no está medida, y la de Claude no está medida con ninguna. Si se elige Claude, se envían notas a un
+- **Costo.** La calidad de los dos con notas que no se usaron para construir no está medida: con las conocidas [empatan](research/model-access-tests.md#claude--p-dentro-del-sistema). Si se elige Claude, se envían notas a un
   proveedor solo porque son ficticias y van sin datos personales: con notas reales iría un modelo propio, o un proveedor con retención y uso de datos acordados
   ([S18](assumptions.md#s18)).
 

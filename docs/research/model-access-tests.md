@@ -56,13 +56,28 @@ formato imposible.
 | Forma | Las siete respuestas cumplen el esquema |
 | Tiempo | 3,9 a 5,6 s por nota, de punta a punta. Sonnet, 5,5 s en su única llamada |
 | Tokens | 3.525 a 3.583 de entrada y 525 a 946 de salida, con el razonamiento incluido. `gemma` usa unos 1.150 de entrada para lo mismo, pero cuenta los tokens de otra forma: no se sabe cuánto es contexto de Claude Code |
-| Costo equivalente | Entre US$0,0006 y US$0,0011 por nota, según la herramienta. Con la suscripción no se cobra: gasta cupo |
+| Costo equivalente | Entre US$0,0006 y US$0,0011 por nota, según la herramienta. Con la suscripción gasta cupo, y no se cobra salvo que la cuenta tenga créditos de uso activados |
 | Repetición | La misma nota dos veces: respuesta idéntica, letra por letra, pero con 308 y 401 tokens de razonamiento. Son solo dos llamadas, y nada asegura que sea siempre así |
 | Aislamiento | Con una orden absurda en un `CLAUDE.md`, en la carpeta donde corre y en la de arriba, la respuesta no cambió. **Sin aislar, la misma orden sí la cambió:** la edad vino como «BANANA AZUL» |
 | Qué queda cargado | Ningún servidor, y una sola herramienta, la que entrega la respuesta. Sí aparecen dos plugins y 17 skills que vienen con Claude Code; apagar esas skills no cambió los tokens |
 | Clave de API en el entorno | Con una inventada, la llamada funcionó igual: no se usó |
 | Sesión | No quedó ninguna carpeta de sesión. Si Claude Code anota algo en su propia configuración no se revisó, porque ahí están los datos de la cuenta |
 | Formato imposible | Una vez informó que se acabaron los intentos, y entonces no dice qué modelo fue. La otra respondió solo con texto. Las dos cuentan como respuesta inválida ([D144](../design/minor-decisions.md#d144)) |
+
+**Con las notas de desarrollo.** El mismo día, con las mismas instrucciones y sin cambiar nada, se corrieron con Haiku las 30 notas sin etiqueta y los 14 casos de ajuste:
+
+| | 30 notas sin etiqueta | 14 casos de ajuste |
+|---|---|---|
+| Resultados correctos | 30 | 14 |
+| Pacientes descartados por error | 0 | 0 |
+| Citas literales | 211 de 211 | 94 de 94 |
+| Tiempo por nota, mediana y máximo | 5,5 y 9,5 s | 5,9 y 9,9 s |
+| Tokens por nota, mediana, de entrada y de salida | 3.736 y 1.012 | 3.768 y 1.103 |
+
+- **En qué leyó distinto del local:** la única diferencia que importa es «Suspendió insulina en marzo». Haiku respondió que es confuso (`unclear`), que es lo que piden las instrucciones; el local, que no la usa. Los dos terminan en «revisar»: con Haiku por
+  la respuesta del modelo, y con el local porque la verificación no la aceptó.
+- **No hizo falta probar Sonnet.**
+- **No dice cuánto acierta con notas nuevas,** por lo mismo que el [local](../roadmap.md#ajustar-el-modelo): con esas notas se construyó el sistema. Tampoco dice cuál de los dos es mejor: en lo que se puede contar, empatan.
 
 El comando quedó con estas opciones, además de `--model` y `--json-schema`:
 

@@ -61,7 +61,7 @@ Al cerrar el paso 5 se corren las 30 notas sin etiqueta y los casos de ajuste. L
 - Si tras las dos no llega a 27 de 30, se prueba Haiku como modelo principal ([D10](decisions.md#d10)).
 - Si queda un descarte falso, la forma de escribir que lo causa pasa a «revisar», que es lo que pide R5.
 
-**Qué dio.** El 2026-12-19, con las primeras instrucciones y sin cambiar nada. No se usó ninguna de las dos rondas, y Haiku no hizo falta para llegar a la meta: se agregó después, como una [opción](decisions.md#d10) para quien no puede correr el modelo local. Con Claude no se han corrido estas notas.
+**Qué dio.** El 2026-12-19, con las primeras instrucciones y sin cambiar nada. No se usó ninguna de las dos rondas, y Haiku no hizo falta para llegar a la meta: se agregó después, como una [opción](decisions.md#d10) para quien no puede correr el modelo local. Con él, sin cambiar nada, el resultado fue el mismo: 30 de 30 y 14 de 14, sin descartes por error ([detalle](research/model-access-tests.md#claude--p-dentro-del-sistema)). La tabla es del local.
 
 | | 30 notas sin etiqueta | 14 casos de ajuste |
 |---|---|---|
@@ -74,7 +74,7 @@ Al cerrar el paso 5 se corren las 30 notas sin etiqueta y los casos de ajuste. L
 | Correctas por completo, regla simple | 30 | 12 |
 | Tiempo por nota, mediana y máximo | 5,7 y 6,3 s | 6,0 y 16,0 s |
 
-**Qué no demuestra.** No dice cuánto acierta el asistente con notas nuevas:
+**Qué no demuestra.** No dice cuánto acierta el asistente con notas nuevas, con ninguno de los dos modelos:
 
 - con esas 30 notas se construyó el sistema, y están escritas de forma tan pareja que la regla simple también las acierta todas;
 - 6 de los 14 casos ya se habían corrido con las mismas instrucciones ([prueba](research/model-access-tests.md#con-las-instrucciones-definitivas)). No se cambió nada por lo que dieron, pero no eran nuevos;

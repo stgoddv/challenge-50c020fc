@@ -9,7 +9,7 @@ generar los avisos   → de la corrida 7
 medir la corrida 7   → compara y reporta
 ```
 
-Se miden corridas del asistente y de la regla simple. El costo no se informa, porque el modelo no cobra: si un día se usa un servicio pagado, los tokens están en la grabación.
+Se miden corridas del asistente y de la regla simple. El costo no se informa, porque ninguno de los dos modelos cobra por llamada: si un día se usa un servicio pagado, los tokens están en la grabación.
 
 - **Propósito:** saber con números cuánto acierta el asistente antes de usarlo, y cómo le va frente a una regla simple.
 - **Usuario:** equipo científico (HU5).
@@ -73,6 +73,7 @@ En las 30 etiquetadas o en las propias: resultado por paciente, valor de los 7 c
 - Una nota «no procesada» tiene su propia columna, y cuenta como resultado errado y 7 criterios errados.
 - El resultado se compara tal como se guardó. No se vuelve a calcular, porque eso taparía un error de la decisión.
 - La comparación con la regla simple informa qué notas acierta solo cada uno.
+- **Dos modelos van en dos reportes,** cada uno al lado de la misma corrida de la regla simple: las cifras salen del mismo código y las mismas notas, y se leen juntas. Ponerlos en uno solo no agrega una medida, y con 30 notas no se podría concluir cuál es mejor.
 - Con repeticiones, cuenta cuántas notas dieron el mismo resultado en todas. Una que no se procesó en alguna no cuenta como igual, aunque haya fallado siempre. De las demás muestra el resultado de cada corrida, para ver si cambia la conclusión. La métrica sale siempre de la corrida oficial. CA3 también: para buscar en la grabación de una repetición, se mide esa corrida aparte.
 
 ### B. Sin respuestas
@@ -186,8 +187,8 @@ R8 pide comparar con «una regla simple de palabras clave». Es **una opción de
    medición ([D102](minor-decisions.md#d102)).
 2. Se corren los casos reservados. Si uno falla, se informa; no se corrige antes de la oficial ([D93](minor-decisions.md#d93)).
 3. Se ocultan y revisan las 60 notas, sin enviar nada al modelo, y se miran solo conteos.
-4. Una corrida del asistente sobre las 60 notas, que es la oficial, y una de la regla simple. Después, dos más del asistente, solo para ver si cambia el resultado.
-5. Se generan los avisos de la corrida oficial.
+4. Una corrida del asistente con el modelo local sobre las 60 notas, que es la oficial, y una de la regla simple. Después, dos más con el local, solo para ver si cambia el resultado, y una con Claude Haiku, que se informa al lado ([por qué](../evaluation-plan.md#7-cómo-se-mide)).
+5. Se generan los avisos de la corrida oficial y de la de Haiku.
 6. Una persona lista los datos personales de las 10 notas.
 7. Se mide. Si la búsqueda en las grabaciones sale limpia, se publican junto con el reporte ([D26](minor-decisions.md#d26)).
 8. Se publica, salga como salga ([D101](minor-decisions.md#d101)).

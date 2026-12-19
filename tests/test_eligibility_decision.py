@@ -2,6 +2,7 @@
 
 from collections import Counter
 from dataclasses import replace
+from decimal import Decimal
 from itertools import product
 
 import pytest
@@ -13,7 +14,6 @@ from eligibility_cases import (
     candidate_with,
     case,
     days,
-    exactly,
     mention,
     once,
     outcome_by_r4,
@@ -97,7 +97,7 @@ def test_causes_are_what_discards_or_else_what_is_unknown():
 
 
 @pytest.mark.parametrize(
-    ("_", "changes", "outcome", "causes"),
+    ("changes", "outcome", "causes"),
     [
         case("R4 candidate", {}, Outcome.CANDIDATE, set()),
         case(
@@ -132,7 +132,7 @@ def test_causes_are_what_discards_or_else_what_is_unknown():
         ),
     ],
 )
-def test_outcome_and_causes(_, changes, outcome, causes):
+def test_outcome_and_causes(changes, outcome, causes):
     values = VALUES_OF_A_CANDIDATE | changes
     assert eligibility.decide(values) is outcome
     assert set(eligibility.find_causes(values)) == causes
@@ -202,7 +202,7 @@ def test_ca4_note_without_hba1c_is_reviewed():
     assert eligibility.find_causes(values_of(evaluation.criteria)) == (Criterion.HBA1C,)
 
 
-USES_INSULIN = once("usa insulina NPH", InsulinUse.USES)
+USES_INSULIN = once(InsulinUse.USES, "Usa insulina NPH")
 
 
 @pytest.mark.parametrize(
@@ -214,7 +214,7 @@ USES_INSULIN = once("usa insulina NPH", InsulinUse.USES)
 )
 def test_ca5_note_with_insulin_is_discarded_with_its_phrase(facts):
     evaluation = eligibility.evaluate(facts)
-    insulin = CriterionEvaluation(Criterion.INSULIN, Value.MET, (quote("usa insulina NPH"),))
+    insulin = CriterionEvaluation(Criterion.INSULIN, Value.MET, (quote("Usa insulina NPH"),))
     assert evaluation.outcome is Outcome.NOT_CANDIDATE
     assert insulin in evaluation.criteria
     assert eligibility.find_causes(values_of(evaluation.criteria)) == (Criterion.INSULIN,)
@@ -227,20 +227,18 @@ UNVERIFIED_DATE = NoReading(UnknownReason.UNVERIFIED)
 
 
 @pytest.mark.parametrize(
-    ("phrase", "diagnosis", "code"),
+    ("diagnosis", "code"),
     [
-        case("type 2, old", type_2(OLD_DATE), "E11"),
+        case("E11 type 2, old", type_2(OLD_DATE), "E11"),
         case("D60 type 2, too recent", type_2(RECENT_DATE), "E11"),
         case("D60 type 2, no date", type_2(NO_DATE), "E11"),
         case("D60 type 2, unverified date", type_2(UNVERIFIED_DATE), "E11"),
-        case("type 1", Diagnosis(DiabetesType.TYPE_1, OLD_DATE), None),
-        case("no type", Diagnosis(DiabetesType.UNSPECIFIED, OLD_DATE), None),
-        case("prediabetes", Diagnosis(DiabetesType.PREDIABETES, OLD_DATE), None),
-        case("gestational", Diagnosis(DiabetesType.GESTATIONAL, OLD_DATE), None),
+        case("E11 type 1", Diagnosis(DiabetesType.TYPE_1, OLD_DATE), None),
+        case("E11 no type", Diagnosis(DiabetesType.UNSPECIFIED, OLD_DATE), None),
     ],
 )
-def test_code_of_the_diagnosis(phrase, diagnosis, code):
-    facts = candidate_with(Criterion.DIAGNOSIS, once(phrase, diagnosis))
+def test_code_of_the_diagnosis(diagnosis, code):
+    facts = candidate_with(Criterion.DIAGNOSIS, once(diagnosis))
     assert eligibility.evaluate(facts).icd10_code == code
 
 
@@ -253,18 +251,21 @@ def test_no_code_without_a_verified_diagnosis(reason):
 
 
 @pytest.mark.parametrize(
-    ("_", "second", "code"),
+    ("second", "code"),
     [
-        case("type 2 twice, with different dates", type_2(RECENT_DATE), "E11"),
-        case("types 2 and 1", Diagnosis(DiabetesType.TYPE_1, OLD_DATE), None),
+        case("D60 type 2 twice, with different dates", type_2(RECENT_DATE), "E11"),
+        case("D60 types 2 and 1", Diagnosis(DiabetesType.TYPE_1, OLD_DATE), None),
     ],
 )
 @pytest.mark.parametrize("reported", [0, 1])
-def test_code_with_two_mentions_of_diabetes(_, second, code, reported):
-    diagnosis = Readings((mention("first", type_2(OLD_DATE)), mention("second", second)), reported)
+def test_code_with_two_mentions_of_diabetes(second, code, reported):
+    diagnosis = Readings(
+        (mention("Primera mención", type_2(OLD_DATE)), mention("Segunda mención", second)),
+        reported,
+    )
     assert eligibility.evaluate(candidate_with(Criterion.DIAGNOSIS, diagnosis)).icd10_code == code
 
 
 def test_d60_the_code_does_not_depend_on_the_other_criteria():
-    evaluation = eligibility.evaluate(candidate_with(Criterion.AGE, once("80", exactly("80"))))
+    evaluation = eligibility.evaluate(candidate_with(Criterion.AGE, once(Decimal("80"))))
     assert (evaluation.outcome, evaluation.icd10_code) == (Outcome.NOT_CANDIDATE, "E11")

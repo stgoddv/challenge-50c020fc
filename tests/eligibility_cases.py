@@ -1,7 +1,7 @@
 """Builds the patients of the eligibility tests and checks one criterion at a time.
 
 The base patient is a candidate to whom the seven criteria apply: each case changes only what it
-tests. The rules never read the phrases, so each case uses its own description as the quote.
+tests. The rules never read the phrases, so most cases share the same one as their quote.
 """
 
 from collections.abc import Mapping
@@ -22,7 +22,6 @@ from trial_screening.domain import (
     MissingPart,
     NoReading,
     NoteFacts,
-    NumberRange,
     Outcome,
     ParticipationStatus,
     PregnancyStatus,
@@ -77,43 +76,7 @@ def lacks(part: MissingPart) -> Answer:
 
 def case(description: str, *values: object):
     """A row of a table. Its description starts with the rule it comes from."""
-    return pytest.param(description, *values, id=description)
-
-
-# Numbers
-
-
-def exactly(number: str) -> NumberRange:
-    """A single number."""
-    return between(number, number)
-
-
-def between(lower: str, upper: str) -> NumberRange:
-    """Any number from one to the other, both included."""
-    return NumberRange(Decimal(lower), Decimal(upper))
-
-
-def over(number: str) -> NumberRange:
-    """Any larger number."""
-    return NumberRange(Decimal(number), None, lower_included=False)
-
-
-def at_least(number: str) -> NumberRange:
-    """This number or any larger one."""
-    return NumberRange(Decimal(number), None)
-
-
-def under(number: str) -> NumberRange:
-    """Any smaller number."""
-    return NumberRange(None, Decimal(number), upper_included=False)
-
-
-def at_most(number: str) -> NumberRange:
-    """This number or any smaller one."""
-    return NumberRange(None, Decimal(number))
-
-
-# Dates
+    return pytest.param(*values, id=description)
 
 
 def days(first: str, last: str) -> DateRange:
@@ -126,27 +89,17 @@ def on(day: str) -> DateRange:
     return days(day, day)
 
 
-def up_to(day: str) -> DateRange:
-    """This day or any earlier one."""
-    return DateRange(None, date.fromisoformat(day))
-
-
-def since(day: str) -> DateRange:
-    """This day or any later one."""
-    return DateRange(date.fromisoformat(day), None)
-
-
 def type_2(when: DateRange | NoReading) -> Diagnosis:
     """Type 2 diabetes with its diagnosis date."""
     return Diagnosis(DiabetesType.TYPE_2, when)
 
 
-def ended(when: DateRange | NoReading) -> StudyParticipation:
-    """A study that ended, with its end date or why the note does not give it."""
-    return StudyParticipation(ParticipationStatus.ENDED, when)
+def past(when: DateRange | NoReading) -> StudyParticipation:
+    """A study the patient took part in, with its date or why the note does not give it."""
+    return StudyParticipation(ParticipationStatus.PAST, when)
 
 
-# Mentions
+PHRASE = "Frase de la nota"
 
 
 def quote(phrase: str) -> Quote:
@@ -154,28 +107,32 @@ def quote(phrase: str) -> Quote:
     return Quote(phrase, f"{phrase}.")
 
 
-def mention[Content](phrase: str, content: Content, can_exclude: bool = True) -> Reading[Content]:
+def mention[Content](phrase: str, content: Content) -> Reading[Content]:
     """One mention of a criterion, with its own quote."""
-    return Reading(content, (quote(phrase),), can_exclude)
+    return Reading(content, (quote(phrase),))
 
 
-def once[Content](phrase: str, content: Content, can_exclude: bool = True) -> Readings[Content]:
+def once[Content](content: Content, phrase: str = PHRASE) -> Readings[Content]:
     """A criterion that the note mentions a single time."""
-    return Readings((mention(phrase, content, can_exclude),))
+    return Readings((mention(phrase, content),))
 
 
 NOT_MENTIONED = NoReading(UnknownReason.MISSING)
 
 CANDIDATE = NoteFacts(
     sex=Sex.FEMALE,
-    age=once("45 años", exactly("45")),
-    diagnosis=once("DM2 en marzo de 2020", type_2(days("2020-03-01", "2020-03-31"))),
-    hba1c=once("HbA1c 8,4 %", exactly("8.4")),
-    pregnancy=once("No está embarazada", PregnancyStatus.NOT_PREGNANT),
-    renal=once("VFG 72 mL/min", exactly("72")),
-    insulin=once("No usa insulina", InsulinUse.DOES_NOT_USE),
+    age=once(Decimal("45"), "Paciente mujer de 45 años"),
+    diagnosis=once(
+        type_2(days("2020-03-01", "2020-03-31")),
+        "Diabetes mellitus tipo 2 diagnosticada en marzo de 2020",
+    ),
+    hba1c=once(Decimal("8.4"), "HbA1c 8,4 %"),
+    pregnancy=once(PregnancyStatus.NOT_PREGNANT, "Test de embarazo negativo"),
+    renal=once(Decimal("72"), "VFG estimada 72 mL/min"),
+    insulin=once(InsulinUse.DOES_NOT_USE, "No usa insulina"),
     other_study=once(
-        "No participa en otros estudios", StudyParticipation(ParticipationStatus.NONE)
+        StudyParticipation(ParticipationStatus.NONE),
+        "No participa en otros estudios clínicos",
     ),
 )
 

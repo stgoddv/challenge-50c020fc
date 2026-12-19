@@ -47,12 +47,10 @@ class UnknownReason(StrEnum):
 class MissingPart(StrEnum):
     """What an incomplete criterion needs to get an answer."""
 
-    CURRENT_VALUE = "current_value"
-    EXACT_VALUE = "exact_value"
     EXACT_DATE = "exact_date"
     DIABETES_TYPE = "diabetes_type"
     DIAGNOSIS_DATE = "diagnosis_date"
-    STUDY_END_DATE = "study_end_date"
+    STUDY_DATE = "study_date"
 
 
 class NotApplicableReason(StrEnum):
@@ -81,39 +79,15 @@ class Quote:
 
 
 @dataclass(frozen=True)
-class NumberRange:
-    """Every number the text allows. "8.4" is a single point; "over 60" has no upper limit."""
-
-    lower: Decimal | None
-    upper: Decimal | None
-    lower_included: bool = True
-    upper_included: bool = True
-
-    def __post_init__(self) -> None:
-        """Rejects a range without limits or with no number inside."""
-        if self.lower is None and self.upper is None:
-            raise ValueError("a number range needs at least one limit")
-        if self.lower is None or self.upper is None:
-            return
-        is_single_point = self.lower == self.upper
-        if self.lower > self.upper or (
-            is_single_point and not (self.lower_included and self.upper_included)
-        ):
-            raise ValueError("a number range cannot be empty")
-
-
-@dataclass(frozen=True)
 class DateRange:
     """Every day the text allows, both ends included. "March 2020" goes from the 1st to the 31st."""
 
-    earliest: date | None
-    latest: date | None
+    earliest: date
+    latest: date
 
     def __post_init__(self) -> None:
-        """Rejects a range without limits or with the ends swapped."""
-        if self.earliest is None and self.latest is None:
-            raise ValueError("a date range needs at least one limit")
-        if self.earliest and self.latest and self.earliest > self.latest:
+        """Rejects a range with the ends swapped."""
+        if self.earliest > self.latest:
             raise ValueError("a date range cannot end before it starts")
 
 
@@ -136,8 +110,6 @@ class DiabetesType(StrEnum):
     TYPE_1 = "type_1"
     TYPE_2 = "type_2"
     UNSPECIFIED = "unspecified"
-    PREDIABETES = "prediabetes"
-    GESTATIONAL = "gestational"
 
 
 @dataclass(frozen=True)
@@ -149,78 +121,58 @@ class Diagnosis:
 
 
 class RenalStatement(StrEnum):
-    """What the note says about the kidneys in words instead of a filtration rate."""
+    """The words of the renal criterion, stated or denied, instead of a filtration rate."""
 
     SEVERE_FAILURE = "severe_failure"
     NO_SEVERE_FAILURE = "no_severe_failure"
-    NORMAL_FUNCTION = "normal_function"
-    DIALYSIS = "dialysis"
 
 
 class InsulinUse(StrEnum):
-    """The situation the note describes about insulin."""
+    """Whether the note says that the patient uses insulin."""
 
     USES = "uses"
     DOES_NOT_USE = "does_not_use"
-    STOPPED = "stopped"
-    PLANNED = "planned"
-    NOT_IN_MEDICATION_LIST = "not_in_medication_list"
 
 
 class PregnancyStatus(StrEnum):
-    """The situation the note describes about pregnancy."""
+    """Whether the note says that the patient is pregnant."""
 
     PREGNANT = "pregnant"
     NOT_PREGNANT = "not_pregnant"
-    PREVIOUS_ONLY = "previous_only"
 
 
 class ParticipationStatus(StrEnum):
-    """The situation the note describes about another clinical study."""
+    """Whether the note says that the patient takes part in another study, or that they did."""
 
     CURRENT = "current"
     NONE = "none"
-    ENDED = "ended"
-    INVITED = "invited"
+    PAST = "past"
 
 
 @dataclass(frozen=True)
 class StudyParticipation:
-    """Participation in another study. Only one that ended can have an end date."""
+    """Participation in another study. Only a past one has a date."""
 
     status: ParticipationStatus
-    end_date: DateRange | NoReading | None = None
+    date: DateRange | NoReading | None = None
 
     def __post_init__(self) -> None:
-        """Rejects an end date for a study that has not ended, and an ended one without it."""
-        if (self.end_date is not None) != (self.status is ParticipationStatus.ENDED):
-            raise ValueError(
-                "a study that ended, and only that one, says when or why it is unknown"
-            )
+        """Rejects a date for a participation that is not past, and a past one without it."""
+        if (self.date is not None) != (self.status is ParticipationStatus.PAST):
+            raise ValueError("a past participation, and only that one, says when or why not")
 
 
 @dataclass(frozen=True)
 class Reading[Content]:
-    """One mention of a criterion in the note, already verified.
-
-    can_exclude is False when the mention may belong to someone else or its date may belong to
-    another event: it can support the patient but never discard them.
-    """
+    """One mention of a criterion in the note, already verified."""
 
     content: Content
     quotes: tuple[Quote, ...]
-    can_exclude: bool
 
 
 @dataclass(frozen=True)
 class Readings[Content]:
-    """The mentions that count for one criterion.
-
-    Verification already left out what does not count: a plan next to a current use, a value that
-    the note marks as previous, and a mention that repeats another with less detail.
-
-    reported is the position of the mention the model gave.
-    """
+    """The mentions of one criterion that bring its fact. Reported is the one the model gave."""
 
     mentions: tuple[Reading[Content], ...]
     reported: int = 0
@@ -236,11 +188,11 @@ class NoteFacts:
     """What is known about a patient before applying the criteria."""
 
     sex: Sex
-    age: Readings[NumberRange] | NoReading
+    age: Readings[Decimal] | NoReading
     diagnosis: Readings[Diagnosis] | NoReading
-    hba1c: Readings[NumberRange] | NoReading
+    hba1c: Readings[Decimal] | NoReading
     pregnancy: Readings[PregnancyStatus] | NoReading
-    renal: Readings[NumberRange | RenalStatement] | NoReading
+    renal: Readings[Decimal | RenalStatement] | NoReading
     insulin: Readings[InsulinUse] | NoReading
     other_study: Readings[StudyParticipation] | NoReading
 

@@ -8,11 +8,10 @@ Ninguna cambia los resultados ya medidos. Tras cada una se repite la corrida con
 
 | Orden | Mejora | Por qué en ese lugar |
 |---|---|---|
-| 1 | Publicar las reglas de trabajo con agentes, en un `AGENTS.md` | Muestra cómo se trabajó, y no toca código |
-| 2 | API local sobre los mismos flujos | Muestra que la separación funciona |
-| 3 | Volver a revisar el aviso al guardarlo | Llama a una función que ya existe. Protege si alguien cambia la plantilla |
-| 4 | Lista cerrada de motivos al descartar un aviso | Permite aprender en qué se equivoca el sistema |
-| 5 | Comparar con otro modelo, como `qwen3.5:4b` | Dice si el resultado depende de ese modelo |
+| 1 | API local sobre los mismos flujos | Muestra que la separación funciona |
+| 2 | Volver a revisar el aviso al guardarlo | Llama a una función que ya existe. Protege si alguien cambia la plantilla |
+| 3 | Lista cerrada de motivos al descartar un aviso | Permite aprender en qué se equivoca el sistema |
+| 4 | Comparar con otro modelo, como `qwen3.5:4b` | Dice si el resultado depende de ese modelo |
 
 **Ya incluidos en el MVP, aunque son opcionales en los requisitos:** código CIE-10 `E11`, errores por criterio, probar con notas ambiguas, abreviadas o con negaciones, funcionar sin servicios pagados, y validar el sexo con los
 códigos oficiales.

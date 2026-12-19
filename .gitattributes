@@ -3,5 +3,6 @@
 # Quotes must match the notes exactly, so git never rewrites the official files.
 data/official/** -text
 
-# Keeps the notes and their labels out of diffs and searches, so nobody reads them by accident.
+# Keeps the notes and their labels out of `git diff`, `git log -p` and `git grep`, so nobody
+# reads them by accident.
 data/official/*.csv -diff

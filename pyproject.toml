@@ -14,7 +14,7 @@ requires = ["uv_build>=0.13.12,<0.14"]
 build-backend = "uv_build"
 
 [tool.uv]
-# Older versions of `uv audit` report success without checking anything.
+# Some older versions of `uv audit` report success even with vulnerable packages.
 required-version = ">=0.13.12"
 
 [tool.pytest.ini_options]

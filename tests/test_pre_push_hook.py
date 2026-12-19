@@ -1,5 +1,6 @@
 """Checks that the git hook rejects pushes to main and lets other branches through."""
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -11,7 +12,11 @@ REJECTION = "Direct pushes to main are not allowed"
 
 def run_git(folder: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
     """Runs git in a folder without raising when it fails."""
-    return subprocess.run(["git", *arguments], cwd=folder, capture_output=True, text=True)
+    # During a rebase git sets GIT_DIR, which would make these commands change the real repository.
+    environment = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+    return subprocess.run(
+        ["git", *arguments], cwd=folder, env=environment, capture_output=True, text=True
+    )
 
 
 @pytest.fixture
@@ -28,8 +33,8 @@ def repository(tmp_path: Path) -> Path:
         (local, ["config", "commit.gpgsign", "false"]),
         (local, ["commit", "--allow-empty", "--message=Start"]),
         (local, ["remote", "add", "origin", str(remote)]),
-        (local, ["push", "origin", "main"]),
         (local, ["switch", "--create", "feature"]),
+        (local, ["push", "origin", "main", "feature"]),
         (local, ["commit", "--allow-empty", "--message=Change"]),
         (local, ["config", "core.hooksPath", str(HOOKS_FOLDER)]),
     ]:

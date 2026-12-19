@@ -25,4 +25,4 @@ Para contribuir, activar una vez el hook que rechaza las subidas directas a `mai
 git config core.hooksPath .githooks
 ```
 
-Las mismas pruebas, el linter y la búsqueda de secretos y de dependencias con fallas conocidas corren en cada pull request.
+Las mismas pruebas, el linter, el formato y la búsqueda de secretos y de dependencias con fallas conocidas corren en cada pull request.

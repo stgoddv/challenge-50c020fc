@@ -5,8 +5,7 @@ CLAUDE.local.md
 AGENTS.md
 .claude/
 
-# Recorded model answers. Only the published ones are in git, after a person checks that they have
-# no personal data
+# Recorded model answers. Only the published ones are in git, after searching them for personal data
 data/recorded/*
 !data/recorded/.gitkeep
 !data/recorded/ollama.json

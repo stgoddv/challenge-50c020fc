@@ -1,9 +1,10 @@
 """Checks that a published recording can still be repeated, with every note that it has.
 
-It may have the notes reserved to measure. So it never looks at what the model answered, and a
-failure says only how many notes do not match, without any code or text.
+It has the notes with an official answer. So a failure says only how many notes do not match, or
+which report, without any code or text.
 """
 
+import re
 from pathlib import Path
 
 import pytest
@@ -33,11 +34,42 @@ def would_be_sent(exchange, texts):
 @pytest.mark.parametrize(("name", "client"), [("ollama", ollama), ("claude", claude)])
 def test_every_note_of_a_published_recording_can_be_repeated(name, client):
     path = PROJECT / cli.RECORDINGS / f"{name}.json"
-    if not path.exists():
-        pytest.skip("not published yet")
     exchanges = load_recording(path, {client.compute_fingerprint()}).exchanges
     notes, labels = PROJECT / cli.OFFICIAL_NOTES, PROJECT / cli.OFFICIAL_LABELS
     batch = read_official_notes(notes, labels, NoteSelection.ALL)
     texts = {note.note_id: note.text for note in batch.notes}
     not_repeatable = sum(not would_be_sent(exchange, texts) for exchange in exchanges)
     assert not_repeatable == 0
+
+
+@pytest.mark.parametrize(
+    ("name", "report"),
+    [
+        ("ollama", "3-segunda-medicion-modelo-local.md"),
+        ("claude", "4-segunda-medicion-claude-haiku.md"),
+    ],
+)
+def test_rnf5_the_published_figures_can_be_obtained_again(name, report, tmp_path, monkeypatch):
+    """Evaluates and measures again from the recording, and compares every table of results."""
+    monkeypatch.chdir(PROJECT)
+    monkeypatch.setattr(cli, "DATABASE", tmp_path / "results.db")
+    recording = (cli.RECORDINGS / f"{name}.json").as_posix()
+    repeated = tmp_path / "report.md"
+    for command in (
+        ("evaluate", "--notes", "all", "--recording", recording),
+        ("evaluate", "--notes", "all", "--evaluator", "keyword_rule"),
+        ("measure", "--official", "--run", "1", "--compare-with", "2", "--report", str(repeated)),
+    ):
+        assert cli.main(command) == 0
+    published = read_figures(PROJECT / "reports" / report)
+    assert published
+    is_equal = read_figures(repeated) == published
+    assert is_equal, f"the recording no longer gives the figures of reports/{report}"
+
+
+def read_figures(path):
+    """Returns the rows of a report that do not depend on the date, the run or a private list."""
+    rows = [line for line in path.read_text(encoding="utf-8").splitlines() if line[:1] == "|"]
+    # CA3 needs the list of personal data, which is not published.
+    kept = [row for row in rows if " UTC | " not in row and not row.startswith("| CA3.")]
+    return [re.sub(r"Corrida \d+", "", row) for row in kept]

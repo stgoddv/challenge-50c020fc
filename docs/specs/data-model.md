@@ -62,7 +62,7 @@ erDiagram
 
 ### Qué es una corrida
 
-Cada vez que se evalúa un grupo de notas, con el asistente o con la regla simple, se crea una corrida ([D13](../decisions.md#d13)). En la medición oficial son cinco, todas sobre las mismas 60 notas: la oficial del
+Cada vez que se evalúa un grupo de notas, con el asistente o con la regla simple, se crea una corrida ([D13](../decisions.md#d13)). En la segunda medición oficial fueron cinco, todas sobre las mismas 60 notas: la oficial del
 asistente, dos más para ver si cambia el resultado, una con Claude y la regla simple.
 
 ### De quién es el resultado
@@ -178,7 +178,7 @@ evidentes:
 | Estudio y criterios | Son parámetros fijos del código, incluida la fecha de referencia |
 | Etiquetas | Solo las lee la medición, desde su archivo |
 | Tokens y tiempo por nota | Están en la grabación, y medir la necesita igual para CA3. R8 pide el costo solo si el servicio es pagado |
-| Mediciones | Se vuelven a calcular cuando se piden. La oficial deja un archivo en `reports/` ([D97](minor-decisions.md#d97)) |
+| Mediciones | Se vuelven a calcular cuando se piden. Las oficiales dejan sus archivos en `reports/` ([D97](minor-decisions.md#d97)) |
 
 ### Quién cuida que los datos sean correctos
 

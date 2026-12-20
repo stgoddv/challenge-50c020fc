@@ -11,7 +11,7 @@ Primero el recorrido completo con la regla simple, después el modelo, y la medi
 | 4 | [Mejoras opcionales](../roadmap.md#4-mejoras-opcionales) | No hay fin: se toman por relevancia |
 | 5 | [Camino a producción](../roadmap.md#5-camino-a-producción) | Solo se describe |
 
-**Estado:** etapa 0 terminada, y programadas las reglas que evalúan y deciden, y los seis pasos del MVP. Falta la medición oficial. La verificación se programó antes que el modelo, para que nunca se aceptara una respuesta sin comprobarla, y [no hubo que ajustar](#ajustar-el-modelo).
+**Estado:** etapa 0 terminada, y programadas las reglas que evalúan y deciden, y los seis pasos del MVP. De la etapa 3 están hechas dos mediciones oficiales, con sus [reportes](../../reports/README.md) y grabaciones publicados: la segunda, por una [corrección](minor-decisions.md#d150). La verificación se programó antes que el modelo, para que nunca se aceptara una respuesta sin comprobarla, y [no hubo que ajustar](#ajustar-el-modelo).
 
 ## 0. Base
 

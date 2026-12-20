@@ -43,7 +43,7 @@ Se miden corridas del asistente y de la regla simple. El costo no se informa, po
   |---|---|
   | Un archivo de notas propias | La respuesta escrita junto a cada nota ([D121](minor-decisions.md#d121)) |
   | `notas_clinicas.csv` | Nuestras respuestas para las 30 notas sin etiqueta, en `data/expected/unlabeled-notes.csv` |
-  | `notas_clinicas.csv`, y se mide con `--official` | `etiquetas.csv`. Es solo para la [medición oficial](#la-medición-oficial) |
+  | `notas_clinicas.csv`, y se mide con `--official` | `etiquetas.csv`. Así se hizo la [medición oficial](#la-medición-oficial) |
 
 - **Criterios de aceptación:**
   - medir contra las respuestas oficiales exige una opción explícita. Con una corrida de notas propias, se detiene (`official_notes_required`);
@@ -186,12 +186,16 @@ R8 pide comparar con «una regla simple de palabras clave». Es **una opción de
 
 ## La medición oficial
 
-1. Se cumple la lista de [lo que debe estar hecho](evaluation-plan.md#qué-debe-estar-hecho-antes-de-la-primera-medición), que incluye habilitar las respuestas oficiales. Después se congelan el asistente, la regla simple y el código de
-   medición ([D102](minor-decisions.md#d102)).
-2. Se corren los casos reservados. Si uno falla, se informa; no se corrige antes de la oficial ([D93](minor-decisions.md#d93)).
+Se hizo dos veces, y las dos están publicadas en [reportes](../../reports/README.md), con sus cifras lado a lado y lo que no se puede concluir. Este es el orden que se siguió:
+
+1. Se cumplió la lista de [lo que debe estar hecho](evaluation-plan.md#qué-debe-estar-hecho-antes-de-la-primera-medición), que incluye habilitar las respuestas oficiales. Después se congelaron el asistente, la regla simple y el código de
+   medición ([D102](minor-decisions.md#d102)), con una etiqueta de git: `first-measurement`, y en la segunda, `second-measurement`.
+2. Se corrieron los casos reservados. Si uno falla, se informa y no se corrige antes de la oficial ([D93](minor-decisions.md#d93)). En la primera, uno no cumplió CA5.
 3. Se ocultan y revisan las 60 notas, sin enviar nada al modelo, y se miran solo conteos.
 4. Una corrida del asistente con el modelo local sobre las 60 notas, que es la oficial, y una de la regla simple. Los avisos se crean solos al evaluar con un modelo; si no se pudieron guardar, se crean con `generate-alerts` antes de medir. Después, dos más con el local, solo para ver si cambia el resultado.
-5. El modelo local lista los datos personales de las notas ([D149](minor-decisions.md#d149)), y se buscan en lo que se envió al modelo local.
-6. Solo si esa búsqueda sale limpia, una corrida con Claude Haiku, que se informa al lado ([por qué](evaluation-plan.md#7-cómo-se-mide)). Los dos modelos reciben el mismo texto: si algo quedó a la vista, se sabe antes de que salga del equipo.
-7. Se mide. Si la búsqueda en las grabaciones sale limpia, se publican junto con el reporte ([D26](minor-decisions.md#d26)).
-8. Se publica, salga como salga ([D101](minor-decisions.md#d101)).
+5. El modelo local listó los datos personales de las notas ([D149](minor-decisions.md#d149)), y se buscaron en lo que se envió al modelo local.
+6. Solo si esa búsqueda sale limpia, una corrida con Claude Haiku, que se informa al lado ([por qué](evaluation-plan.md#7-cómo-se-mide)). Se hizo en la segunda medición, no en la primera. Los dos modelos reciben el mismo texto: si algo quedó a la vista, se sabe antes de que salga del equipo.
+7. Se midió. La búsqueda en las dos grabaciones de la segunda salió limpia, y se publicaron ([D26](minor-decisions.md#d26)). Con ellas se repiten las cifras sin un modelo.
+8. Se publicó todo, también lo que falló ([D101](minor-decisions.md#d101)).
+
+**Qué cambió entre las dos.** Solo que el asistente reconoce «insulinoterapia» ([D150](minor-decisions.md#d150)). La segunda ya no es a ciegas.

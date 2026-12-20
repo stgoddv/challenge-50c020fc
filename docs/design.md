@@ -2,7 +2,7 @@
 
 Cómo funciona el asistente, en pocas páginas. Cada sección enlaza al documento con el detalle.
 
-**Estado:** diseño aprobado. Está programado el recorrido completo, con el asistente y con la regla simple: leer, ocultar, obtener los datos, evaluar, decidir, guardar, medir, avisar y consultar. El modelo no necesitó ajustes con las notas de desarrollo ([detalle](specs/build-plan.md#ajustar-el-modelo)). Falta la medición oficial.
+**Estado:** diseño aprobado. Está programado el recorrido completo, con el asistente y con la regla simple: leer, ocultar, obtener los datos, evaluar, decidir, guardar, medir, avisar y consultar. El modelo no necesitó ajustes con las notas de desarrollo ([detalle](specs/build-plan.md#ajustar-el-modelo)). Se midió dos veces con las 30 respuestas oficiales, y los resultados están en [reportes](../reports/README.md).
 
 ## La idea
 
@@ -24,7 +24,7 @@ flowchart LR
 
     APP["<b>Aplicación</b><br/>[Comandos, Python]<br/>Evalúa, avisa,<br/>muestra y mide"]
     DB[("<b>Resultados</b><br/>[SQLite]<br/>Evaluaciones, citas,<br/>avisos y respuestas")]
-    REPORTS["<b>Reportes</b><br/>[Archivos]<br/>Uno por medición oficial"]
+    REPORTS["<b>Reportes</b><br/>[Archivos]<br/>Los de las mediciones<br/>oficiales"]
     NOTES["<b>Notas clínicas</b><br/>[CSV]<br/>Simula la ficha clínica"]
     ANSWERS["<b>Respuestas esperadas</b><br/>[CSV y TOML]<br/>Las oficiales y las nuestras"]
     MODEL["<b>Modelo de lenguaje</b><br/>[Grabación, Ollama o Claude]<br/>Extrae los datos de la nota"]
@@ -132,7 +132,7 @@ acceso, así que quién pregunta se declara y se da por cierto.
 | El modelo entrega un dato que la nota no respalda | El criterio queda sin información, y el paciente, en «revisar», salvo que otro criterio lo descarte |
 | Un aviso no se puede generar o guardar | No queda ninguno nuevo ([D130](specs/minor-decisions.md#d130)). La corrida sí queda: el comando termina con 1, y los avisos se crean después con `generate-alerts` |
 | El modelo no está instalado o no corre, o Claude no tiene la sesión de una suscripción | El comando se detiene antes de preguntar, y dice qué falta |
-| No hay una grabación publicada, o no trae una nota pedida | El comando se detiene, y dice cómo preguntarle a un modelo ([D141](specs/minor-decisions.md#d141)) |
+| Falta la grabación, o no trae una nota pedida | El comando se detiene, y dice cómo preguntarle a un modelo ([D141](specs/minor-decisions.md#d141)) |
 | La corrida se corta, o la base falla, antes de guardarla | No queda nada de ella, y se corre otra vez ([D122](specs/minor-decisions.md#d122)). Si el modelo ya había respondido todo, se repite desde la grabación ([D125](specs/minor-decisions.md#d125)) |
 
 ## Límites conocidos

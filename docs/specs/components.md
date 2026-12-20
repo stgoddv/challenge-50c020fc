@@ -206,14 +206,14 @@ pide ([D24](minor-decisions.md#d24)). El comando elige uno con `--model` ([D140]
 
 Una corrida con el modelo tiene dos partes: preguntar y grabar, y después evaluar leyendo ese archivo. Repetirla es saltarse la primera ([D125](minor-decisions.md#d125)).
 
-- **Dónde:** un archivo JSON nuevo por corrida en `data/recorded/`, con su fecha y hora UTC como nombre. Nunca reemplaza otro. Git lo ignora. Una publicada tiene un nombre fijo, `ollama.json` o `claude.json` ([D141](minor-decisions.md#d141)), los únicos dos que git acepta: ese nombre se pone recién después de revisarla ([D26](minor-decisions.md#d26)). Las notas etiquetadas se graban recién en la primera
-  medición.
+- **Dónde:** un archivo JSON nuevo por corrida en `data/recorded/`, con su fecha y hora UTC como nombre. Nunca reemplaza otro. Git lo ignora. Las dos publicadas tienen un nombre fijo, `ollama.json` y `claude.json` ([D141](minor-decisions.md#d141)), los únicos que git acepta: ese nombre se pone recién después de buscar datos personales en ella ([D26](minor-decisions.md#d26)). Son las
+  de la segunda medición, con las 60 notas.
 - **Qué trae,** igual para los dos modelos: cuál respondió, la huella de lo que se le pide y, por nota, el texto enviado, la respuesta o el motivo de la falla, y los tokens y el tiempo de todos los intentos ([D25](minor-decisions.md#d25)).
 - **Qué no trae:** nada de la cuenta ni de la sesión de Claude; las instrucciones, que están en git; las notas bloqueadas, que no se envían; ni los intentos que fallaron antes de una respuesta.
 - **Retirar una nota,** si en lo enviado aparece un dato personal: en una copia con otro nombre, porque la corrida sigue con la original ([T20](known-limits.md#t20)), una persona deja en ella `"sent_text": null`, `"answer": null` y `"failure": "possible_personal_data"`. Los tres van juntos: si queda alguno sin cambiar, el archivo no se
   puede usar (`unreadable_recording`). Con el texto todavía ahí, se publicaría el dato.
 - **Cuándo no sirve:** si cambiaron las instrucciones, el formato, los parámetros o el texto de la nota, o si falta una. Sí sirve para evaluar solo una parte de sus notas. De las publicadas, una prueba revisa todas sus notas, porque un cambio al ocultar datos personales
-  impediría repetir la medición oficial. Si falla, dice solo cuántas no calzan: ni cuáles, ni su texto, ni lo que respondió el modelo.
+  impediría repetir la medición oficial. Si falla, dice solo cuántas no calzan: ni cuáles, ni su texto, ni lo que respondió el modelo. Otra prueba evalúa y mide con cada una, y exige las mismas cifras que su reporte publicado.
 
 ## Por dónde entra el usuario
 
@@ -230,13 +230,14 @@ Está en `webapp/`, fuera del programa ([D147](minor-decisions.md#d147)). Es una
 | Inicio | `home_page.py` | Elegir usuario. No hay contraseña ([D83](minor-decisions.md#d83)) | |
 | Operador | `operator_page.py` | Elegir de dónde salen las respuestas, evaluar y ver el avance | El comando `evaluate`. Para saber si hay un modelo, `describe_model` de cada cliente |
 | Médico | `doctor_page.py` | Leer los avisos, abrir a un paciente y decidir (HU1, HU2, R7) | Almacenamiento, y de Avisos, `mark_as_seen` y `record_response` |
-| Equipo científico | `team_page.py` | Ver a cualquier paciente, los datos que faltan y la medición (HU3, HU5) | Almacenamiento, y el comando `measure` |
+| Equipo científico | `team_page.py` | Ver a cualquier paciente y los datos que faltan, medir, y leer los resultados publicados (HU3, HU5) | Almacenamiento, el comando `measure` y los archivos de `reports/` |
 
 - **Evaluar y medir son los mismos comandos,** en otro proceso. La página muestra lo que escriben, así que no se congela, y cerrarla no corta la evaluación. Hay una sola a la vez, y todas las pestañas ven la misma.
 - **Lo demás se lee de la base** y se escribe con los textos de Estudio y de Consultas. Cómo se juntan está en `run_rows.py`, y una prueba compara cada texto con el del comando.
 - **Abrir a un paciente deja su aviso como visto,** si lo abre su médico ([D148](minor-decisions.md#d148)). En la página del equipo científico, no.
 - **Una decisión queda siempre en el paciente que está a la vista:** el botón lleva su código, así que un clic tardío sobre el anterior no hace nada. Y en el primer segundo no se registra ninguna, porque suele ser el segundo clic de uno doble.
 - **Palabras de la pantalla.** Una corrida se llama «evaluación», con el mismo número. Un aviso que nadie abrió dice «sin ver», donde los comandos dicen «generado»: a un médico esa palabra no le dice nada.
-- **Solo ofrece las 30 notas sin respuesta oficial.** Está en `NOTE_SELECTION`, en `commands.py`. Cuando termine la medición oficial puede pasar a todas. No mide contra las respuestas oficiales: muestra el reporte que haya en `reports/`.
+- **Evalúa las 60 notas, y mide contra las respuestas oficiales o las nuestras** ([D151](minor-decisions.md#d151)). Las oficiales las lee solo el comando `measure`: la página muestra su reporte, y ninguna las abre.
+- **Los resultados publicados** se ven sin haber evaluado nada. `reports/README.md` da el resumen, y sus enlaces, el orden y los nombres de los demás: un reporte que no esté ahí no aparece.
 - **No muestra una nota ni una grabación** ([D89](minor-decisions.md#d89)). Las citas van como texto simple, porque con formato podrían verse distintas de la nota (R3).
 - **Solo se abre desde el mismo equipo,** no envía estadísticas de uso, y trae su tipografía y su ícono: abrir una página no pide nada a otro equipo. Los colores, los bordes y la letra están en `webapp/.streamlit/config.toml`, y lo que eso no alcanza, en `webapp/style.css`. Ahí una tarjeta completa pasa a ser su botón, que sigue ahí para el teclado y el lector de pantalla.

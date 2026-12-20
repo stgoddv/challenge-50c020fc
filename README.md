@@ -3,9 +3,8 @@
 Lee una nota clínica ficticia, evalúa los criterios del estudio EST-01 con la frase exacta que los respalda y avisa al médico cuando el paciente podría ser candidato. La decisión siempre
 es del médico.
 
-> Los seis pasos de la primera versión están programados: las notas se evalúan, se avisa al médico y se mide, con un modelo de lenguaje local o con una regla simple de palabras clave, que sirve de comparación. El modelo se
-> corrió con las notas sin respuesta oficial y no hubo que ajustarlo ([qué dio, y qué no demuestra](docs/specs/build-plan.md#ajustar-el-modelo)). Falta la medición con las respuestas oficiales: se hace al final, con todo
-> congelado, y todavía no hay resultados.
+> Los seis pasos de la primera versión están programados: las notas se evalúan, se avisa al médico y se mide, con un modelo de lenguaje local o con una regla simple de palabras clave, que sirve de comparación. Se midió
+> dos veces con las 30 notas que tienen respuesta oficial. El asistente y la regla simple acertaron las 30 en las dos, sin descartar a ningún candidato ([resultados, y qué no se puede concluir](reports/README.md)).
 
 ## Documentación
 
@@ -14,7 +13,7 @@ es del médico.
 
 ## Cómo evaluar las notas
 
-Para ver el recorrido completo sin instalar nada, con Python 3.12 o superior: `python demo.py`. Necesita una grabación publicada, y todavía no hay.
+Para ver el recorrido completo sin instalar nada, con Python 3.12 o superior: `python demo.py`. [Esto es lo que muestra](reports/salida-demo.txt).
 
 Con [uv](https://docs.astral.sh/uv/), desde la carpeta del proyecto:
 
@@ -26,7 +25,7 @@ uv run trial-screening evaluate --notes unlabeled --evaluator keyword_rule
 Corrida 1, regla simple: 30 notas evaluadas y 0 no procesadas.
 ```
 
-Cada corrida se guarda en `output/results.db`, con los 7 criterios de cada nota, su cita y el resultado. Las 30 notas con respuesta oficial se reservan para medir, por eso el ejemplo usa las que no la tienen. También se
+Cada corrida se guarda en `output/results.db`, con los 7 criterios de cada nota, su cita y el resultado. Con `--notes all` se evalúan las 60 notas; el ejemplo usa las 30 sin respuesta oficial. También se
 puede:
 
 - evaluar un archivo propio, con `--own-notes data/trap-cases/adjustment-notes.toml` en lugar de `--notes`;
@@ -58,14 +57,14 @@ uv run trial-screening evaluate --notes unlabeled --model claude
 **`--model claude` es solo para notas ficticias, o sin datos de pacientes reales.** Un nombre poco común puede no detectarse ([límites](docs/specs/known-limits.md#límites-del-método)), y entonces sale del equipo. Si todas las notas quedan en
 `no_model_answer`, lo más probable es que falte cupo o conexión, o que Claude Code sea una versión antigua.
 
-Todavía no hay grabaciones publicadas: por ahora, el primer comando lo dice y se detiene. Preguntarle a un modelo graba sus respuestas en `data/recorded/` y muestra el archivo; con él, la corrida se repite y da lo mismo:
+Las grabaciones publicadas son las de la segunda medición: `data/recorded/ollama.json`, que se usa por defecto, y `data/recorded/claude.json`. Preguntarle a un modelo graba sus respuestas en `data/recorded/` y muestra el archivo; con él, la corrida se repite y da lo mismo:
 
 ```bash
 uv run trial-screening evaluate --notes unlabeled --recording data/recorded/ARCHIVO.json
 ```
 
-Una grabación sirve mientras no cambien las instrucciones del modelo ni las notas. El modelo principal es el local ([por qué](docs/decisions.md#d10)). Con las notas de desarrollo, Claude dio los mismos
-resultados ([detalle](docs/specs/build-plan.md#ajustar-el-modelo)).
+Una grabación sirve mientras no cambien las instrucciones del modelo ni las notas. El modelo principal es el local ([por qué](docs/decisions.md#d10)). Con las 30 notas oficiales, Claude dio los mismos
+resultados ([reportes](reports/README.md)).
 
 ## Cómo avisar al médico y consultar
 
@@ -109,7 +108,7 @@ Compara la corrida con las respuestas esperadas y muestra un reporte en Markdown
 - guardar el reporte en un archivo nuevo, con `--report ARCHIVO`. La carpeta debe existir.
 
 Sin otra opción, compara con respuestas nuestras: las de las 30 notas sin respuesta oficial y las de los casos propios. Con esas notas se construyó el sistema, así que sirven para encontrar errores y no para decir cuánto acierta. Con
-`--official` compara con las oficiales: es solo para la [medición oficial](docs/specs/measurement.md#la-medición-oficial), con todo congelado.
+`--official` compara con las oficiales, como en la [medición oficial](docs/specs/measurement.md#la-medición-oficial). Una medición nueva ya no es a ciegas.
 
 ## Cómo correr las pruebas
 

@@ -3,7 +3,7 @@
 Define cuándo el asistente es lo bastante bueno, y se escribe antes de medirlo. Parte de los [requisitos](requirements.md): lo que viene de
 ahí lleva su código (R8, CA1…). Lo que decidimos nosotros lleva **◆**.
 
-Escrito antes de la primera medición. Fecha: 19-12-2026. La evidencia detrás de la métrica y de
+Escrito antes de la primera medición. Fecha: 19-12-2026. Qué dieron las dos mediciones está en los [reportes](../../reports/README.md). La evidencia detrás de la métrica y de
 los márgenes está en la [investigación de métricas](../research/evaluation-metrics.md), y cómo lo ejecuta el sistema, en
 [medir el asistente](measurement.md).
 

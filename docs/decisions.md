@@ -161,7 +161,7 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
   puntajes generales son casi iguales: es un punto de partida, no una elección por calidad.
 - **Alternativas.** Haiku como modelo principal: la nota ocultada sale hacia un proveedor, y Claude Code agrega contexto propio que no controlamos. Ajustar los dos a la vez:
   el doble de trabajo, y un cambio para uno puede empeorar al otro. Bedrock, o la API con una clave: cobra cada prueba, y es camino a producción.
-- **Costo.** La calidad de los dos con notas que no se usaron para construir no está medida: con las conocidas [empatan](research/model-access-tests.md#claude--p-dentro-del-sistema). Si se elige Claude, se envían notas a un
+- **Costo.** En las 30 notas con respuesta oficial los dos modelos acertaron todas, así que no se sabe cuál es mejor ([resultados](../reports/README.md)). Si se elige Claude, se envían notas a un
   proveedor solo porque son ficticias y van sin datos personales: con notas reales iría un modelo propio, o un proveedor con retención y uso de datos acordados
   ([S18](assumptions.md#s18)).
 

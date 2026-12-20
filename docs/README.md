@@ -21,7 +21,7 @@ El detalle está en [`specs/`](specs/), y lo que se investigó antes de decidir,
 - **[Verificar una cita](specs/verification.md).** Cómo se comprueba que una frase respalda un dato: las reglas, con ejemplos, y qué queda abierto.
 - **[Avisar al médico](specs/alerts.md).** Cómo se arma el aviso y se registra la respuesta.
 - **[Consultar resultados](specs/queries.md).** Las tres vistas.
-- **[Medir el asistente](specs/measurement.md).** Cómo se compara con las respuestas esperadas y con la regla simple.
+- **[Medir el asistente](specs/measurement.md).** Cómo se compara con las respuestas esperadas y con la regla simple. Qué dio está en los [reportes](../reports/README.md).
 - **[Modelo de datos](specs/data-model.md).** Entidades, tablas y qué no se guarda.
 - **[Componentes](specs/components.md).** Las partes del código, sus dependencias y sus garantías.
 - **[Decisiones menores](specs/minor-decisions.md).** Los detalles de implementación, en tablas.

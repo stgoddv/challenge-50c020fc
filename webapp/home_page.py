@@ -22,7 +22,7 @@ USERS = (
     (
         "Equipo científico",
         ":material/science:",
-        "Revisa a cualquier paciente, pide los datos que faltan y mide los aciertos.",
+        "Revisa a cualquier paciente, ve qué datos faltan y lee las mediciones.",
         "team_page.py",
     ),
 )

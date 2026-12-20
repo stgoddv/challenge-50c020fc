@@ -84,8 +84,7 @@ def main() -> None:
     """Shows the choices and the evaluation that is running or ended last."""
     show_title(
         "Evaluar las notas",
-        "Son 30 notas ficticias, sin respuesta oficial. Los datos personales se ocultan siempre "
-        "antes de evaluar.",
+        "Son 60 notas ficticias. Los datos personales se ocultan siempre antes de evaluar.",
     )
     evaluation = _get_evaluation()
     if evaluation.is_running:

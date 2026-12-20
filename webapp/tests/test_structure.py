@@ -22,6 +22,7 @@ FORBIDDEN_NAMES = {
     "trial_screening.assistant.recording.load_recording",
     "trial_screening.screening",
     "trial_screening.privacy",
+    "trial_screening.measurement.answers",
 }
 
 
@@ -43,15 +44,17 @@ def test_d89_no_page_can_read_a_note(path):
 
 
 @pytest.mark.parametrize("path", MODULES, ids=lambda path: path.stem)
-def test_no_page_asks_for_the_official_answers(path):
+def test_no_page_reads_the_official_answers(path):
+    """Only the command of measuring does, in another process, and the page shows its report."""
     content = path.read_text(encoding="utf-8")
-    assert "--official" not in content
     assert "OFFICIAL_LABELS" not in content
+    assert "etiquetas" not in content
+    assert "--official" not in content or path.stem == "commands"
 
 
-def test_only_the_notes_without_an_official_answer_are_evaluated():
-    """It changes when the official measurement ends, and not before."""
-    assert commands.NOTE_SELECTION is NoteSelection.UNLABELED
+def test_rf1_every_note_is_evaluated():
+    """Until the official measurement ended, it was only the notes without an official answer."""
+    assert commands.NOTE_SELECTION is NoteSelection.ALL
 
 
 def test_only_this_computer_can_open_it_and_nothing_goes_out():

@@ -1,5 +1,7 @@
 """Walks through the pages as each user, without a browser. All the patients are invented."""
 
+import shutil
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -371,15 +373,64 @@ def test_a_measurement_that_fails_says_why(open_page):
     assert "No se pudo medir. El archivo de la grabación no está" in app.error[0].value
 
 
-def test_the_official_measurement_is_only_read_once_it_is_published(open_page, project):
+def test_hu5_the_official_answers_are_the_usual_choice_and_can_be_changed(open_page, monkeypatch):
+    asked = []
+
+    def measure(*choice):
+        asked.append(choice)
+        return True, "# Medición"
+
+    monkeypatch.setattr("commands.measure", measure)
     run_id = save_sample(build_run())
     app = open_page(TEAM)
     choose(app, "Evaluación", run_id)
-    assert "Todavía no se hace" in read_page(app)
+    press(app, "Medir")
+    assert "Medición\n" in read_page(app)
+    app.radio[0].set_value(False).run()
+    assert "Medición\n" not in read_page(app)
+    press(app, "Medir")
+    assert asked == [(run_id, None, True), (run_id, None, False)]
+
+
+def test_a_run_of_our_own_notes_does_not_offer_the_official_answers(open_page):
+    run = replace(build_run(), source_file="data/trap-cases/invented.toml")
+    run_id = save_sample(run)
+    app = open_page(TEAM)
+    choose(app, "Evaluación", run_id)
+    assert "Medir" in find_buttons(app)
+    assert not app.radio
+
+
+def test_the_published_reports_follow_the_order_and_the_names_of_their_index(open_page, project):
+    """They are shown even without a run of one's own."""
+    assert "No se encuentran los reportes" in read_page(open_page(TEAM))
+    reports = {
+        "README.md": "# Resultados\n\n[Segunda](2.md), [Primera](1.md), [salida](demo.txt) y "
+        "[plan](../docs/plan.md)\n\n## Resumen\n\nEmpataron",
+        "1.md": "# Medición: 30 notas\n\n## Errores\n\nNinguno",
+        "2.md": "# Medición: 10 casos",
+        "3.md": "# Sin publicar",
+    }
     (project / "reports").mkdir()
-    (project / "reports/2026-12-21.md").write_text("# Medición: 30 notas", encoding="utf-8")
-    app.run()
-    assert "Medición: 30 notas" in read_page(app)
+    for name, content in reports.items():
+        (project / "reports" / name).write_text(content, encoding="utf-8")
+    app = open_page(TEAM)
+    assert [each.label for each in app.expander] == ["Segunda", "Primera", "Errores"]
+    page = read_page(app)
+    assert "Segunda, Primera, salida y plan" in page
+    assert "Resumen\nEmpataron" in page
+    assert "Medición: 30 notas" in page
+    assert "Sin publicar" not in page
+
+
+def test_every_published_report_is_in_the_index(open_page, project):
+    """One that is not would never be seen in the app."""
+    published = Path(components.__file__).parent.parent / "reports"
+    shutil.copytree(published, project / "reports")
+    labels = [each.label for each in open_page(TEAM).expander]
+    reports = [path for path in published.glob("*.md") if path.name != "README.md"]
+    numbered = [label for label in labels if label[0].isdigit()]
+    assert [label[0] for label in numbered] == [path.name[0] for path in sorted(reports)]
 
 
 # The operator
@@ -515,9 +566,9 @@ def test_a_run_of_the_keyword_rule_does_not_lead_to_the_doctor(open_page, monkey
 
 def test_an_unexpected_fault_is_explained_without_its_message(open_page, project):
     run_id = save_sample(build_run())
-    (project / "reports").mkdir()
-    (project / "reports/broken.md").write_bytes(b"\xff\xfe")
     app = open_page(TEAM)
+    (project / "reports").mkdir()
+    (project / "reports/README.md").write_bytes(b"\xff\xfe")
     app.selectbox[0].select(run_id).run()
     assert not app.exception
     assert [each.value for each in app.error] == [

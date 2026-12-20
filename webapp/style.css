@@ -1,0 +1,133 @@
+/* What the theme cannot do. The colors of the theme come from .streamlit/config.toml. Without this
+   file everything works: a card shows its button instead of being one. */
+
+/* The bar, in line with the content. */
+
+[data-testid="stHeader"] {
+  background: var(--soft);
+  border-bottom: 1px solid var(--line);
+}
+
+[data-testid="stTopNav"] {
+  padding-left: max(4.5rem, calc(50vw - var(--content-width) / 2 - 0.5rem));
+}
+
+[data-testid="stTopNavLink"][aria-current="page"] {
+  background: transparent;
+  border-bottom: 2px solid var(--primary);
+  border-radius: 0;
+}
+
+[data-testid="stTopNavLink"][aria-current="page"] p {
+  color: var(--primary);
+}
+
+[data-testid="stTopNavLink"]:focus-visible {
+  outline: 2px solid var(--primary);
+}
+
+[data-testid="stMainBlockContainer"] {
+  padding-top: 6.5rem;
+}
+
+/* A card is a button as a whole: its own one is stretched over it, and cannot be seen. */
+
+[class*="st-key-card_"] {
+  position: relative;
+}
+
+[class*="st-key-card_"]:hover,
+[class*="st-key-card_"]:has([class*="st-key-check_"]) {
+  border-color: var(--primary);
+}
+
+[class*="st-key-card_"]:has([class*="st-key-check_"]) {
+  background: var(--soft);
+}
+
+[class*="st-key-card_"]:has([class*="st-key-press_"] button:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+[class*="st-key-press_"] {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+}
+
+[class*="st-key-press_"] :is(div, button) {
+  width: 100%;
+  height: 100%;
+}
+
+[class*="st-key-press_"] button {
+  opacity: 0;
+}
+
+/* The list of recordings is inside a card, and has to stay over its button. */
+[class*="st-key-card_"] [data-testid="stSelectbox"] {
+  position: relative;
+  z-index: 1;
+}
+
+/* What is only read. */
+
+.st-key-welcome {
+  padding: 3rem;
+  border-radius: 8px;
+  background: linear-gradient(120deg, #0d0b2b 35%, #2a1260 80%, #123a6b);
+}
+
+.st-key-welcome :is(h1, p, span) {
+  color: #ffffff;
+}
+
+[class*="st-key-panel_"] {
+  padding: 1rem;
+  border-radius: 8px;
+  background: var(--quiet);
+}
+
+[class*="st-key-quote_"] {
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--primary);
+}
+
+/* At 60 %, their usual opacity, they are hard to read. */
+[data-testid="stCaptionContainer"],
+[data-testid="stMarkdownContainer"] blockquote {
+  opacity: 0.8;
+}
+
+.stButton button p {
+  font-weight: 500;
+}
+
+/* The link next to each title of a report. */
+[data-testid="stHeaderActionElements"] {
+  display: none;
+}
+
+/* The tables of a report, like the others. In a narrow window they move by themselves. */
+
+[data-testid="stMarkdownContainer"] table {
+  display: block;
+  overflow-x: auto;
+}
+
+[data-testid="stMarkdownContainer"] :is(th, td) {
+  border-width: 0 0 1px;
+}
+
+/* Below the bar, when the page moves to it. */
+.st-key-detail_title {
+  scroll-margin-top: 5rem;
+}
+
+@media (max-width: 640px) {
+  [data-testid="stTopNav"] {
+    padding-left: 1rem;
+  }
+}

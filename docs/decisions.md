@@ -209,11 +209,11 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 <a id="d14"></a>
 ### D14. Se construyen comandos, sin API por ahora
 
-- **Decisión.** El sistema se usa por línea de comandos. Los comandos no contienen reglas, y los flujos devuelven datos y no texto impreso.
+- **Decisión.** El sistema se usa por línea de comandos. Los comandos no contienen reglas, y los flujos devuelven datos y no texto impreso. Después se agregó una interfaz web opcional, que llama a lo mismo ([D147](specs/minor-decisions.md#d147)).
 - **Por qué.** Los requisitos dicen que basta un notebook, una CLI o una API. Con esa separación, agregar una API después no obliga a tocar los flujos.
 - **Alternativas.** Una API local: es una [mejora](roadmap.md#4-mejoras-opcionales). Publicada en internet: exige login, y control de abuso y de costo; es camino a
   producción. Un notebook: mezcla código, datos y resultados, y es más difícil de probar; es un criterio nuestro.
-- **Costo.** El médico no tiene una pantalla, y quién pregunta se declara en el comando ([D83](specs/minor-decisions.md#d83)).
+- **Costo.** Sin la interfaz, el médico no tiene una pantalla. Con ella o sin ella, quién pregunta se declara ([D83](specs/minor-decisions.md#d83)).
 
 <a id="d15"></a>
 ### D15. Los avisos se arman con una plantilla en código

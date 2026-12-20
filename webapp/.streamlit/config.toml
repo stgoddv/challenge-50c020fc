@@ -1,0 +1,66 @@
+# The only place with the colors, the corners and the font of the web app.
+
+[server]
+# There is no login: nobody else in the network can open it. app.py checks it.
+address = "127.0.0.1"
+# Serves the font from static/, so that opening a page asks nothing of another computer.
+enableStaticServing = true
+# The first time, Streamlit would wait in the terminal for an email address.
+showEmailPrompt = false
+
+[logger]
+# With an AI agent in the computer, Streamlit would offer over the page to install its files here.
+hideWelcomeMessage = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+# An error could show a path or a saved value.
+showErrorDetails = "none"
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#671e75"
+backgroundColor = "#ffffff"
+# Grey, because it also colors the veil behind a dialog.
+secondaryBackgroundColor = "#f6f5f7"
+textColor = "#373737"
+linkColor = "#0a6be4"
+borderColor = "#dedede"
+showWidgetBorder = true
+baseRadius = "8px"
+buttonRadius = "4px"
+font = "Montserrat, sans-serif"
+headingFont = "Montserrat, sans-serif"
+headingFontSizes = ["2.1rem", "1.4rem", "1.1rem"]
+headingFontWeights = [600, 600, 600]
+
+# The colors of the results. They always go with a word.
+greenColor = "#1b7a43"
+greenBackgroundColor = "#eaf6ef"
+greenTextColor = "#14613a"
+orangeColor = "#b25e00"
+orangeBackgroundColor = "#fff4e5"
+orangeTextColor = "#8a4900"
+yellowColor = "#b25e00"
+yellowBackgroundColor = "#fff4e5"
+yellowTextColor = "#7a4100"
+redColor = "#b3261e"
+redBackgroundColor = "#fdeeed"
+redTextColor = "#931f18"
+blueColor = "#0a6be4"
+blueBackgroundColor = "#eef5fe"
+blueTextColor = "#0854b3"
+violetColor = "#671e75"
+violetBackgroundColor = "#fcf6ff"
+violetTextColor = "#671e75"
+grayColor = "#6b6b6b"
+grayBackgroundColor = "#f1f1f1"
+grayTextColor = "#555555"
+
+[[theme.fontFaces]]
+family = "Montserrat"
+url = "app/static/Montserrat.woff2"
+weight = "100 900"

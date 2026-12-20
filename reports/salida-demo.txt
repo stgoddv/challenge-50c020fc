@@ -1,0 +1,109 @@
+Asistente del estudio EST-01, con notas clínicas ficticias. Las respuestas del modelo ya están
+grabadas. Cada vez que corre, esta demostración crea de nuevo dos archivos: output/demo.db y
+output/demo-report.md. Los mismos comandos, por separado, usan output/results.db.
+
+1. Evalúa las 60 notas: oculta los datos personales, toma los datos que leyó el modelo,
+   comprueba cada uno contra la nota, clasifica al paciente y guarda un aviso por cada
+   posible candidato y por cada paciente por revisar.
+
+$ trial-screening evaluate --notes all
+
+Corrida 1, asistente: 60 notas evaluadas y 0 no procesadas.
+Avisos guardados: 32.
+
+2. Muestra los avisos de un médico, que es quien decide.
+
+$ trial-screening list-alerts --run 1 --doctor MED-06
+
+Corrida 1, asistente, 2026-12-20 16:00 UTC
+
+Avisos de MED-06: 4
+
+PAC-325. Estado: generado, 2026-12-20 16:00 UTC
+PAC-325 podría calificar para el estudio EST-01. Falta en la nota: HbA1c. Se cumple: «74 años», diagnóstico («Diabetes mellitus tipo 2», «octubre de 2020»). Exclusiones que no se dan: embarazo (no aplica: edad), «VFG estimada 77 mL/min», «Sin insulina», «No participa en otros estudios clínicos». La decisión es suya.
+
+PAC-331. Estado: generado, 2026-12-20 16:00 UTC
+PAC-331 podría calificar para el estudio EST-01. Se cumple: «48 años», diagnóstico («Diabetes mellitus tipo 2», «noviembre de 2024»), «HbA1c 9,8 %». Exclusiones que no se dan: embarazo (no aplica: hombre), «VFG estimada 73 mL/min», «Sin insulina», «No participa en otros estudios clínicos». La decisión es suya.
+
+PAC-340. Estado: generado, 2026-12-20 16:00 UTC
+PAC-340 podría calificar para el estudio EST-01. Falta en la nota: uso de insulina. Se cumple: «47 años», diagnóstico («Diabetes mellitus tipo 2», «marzo de 2023»), «HbA1c 7,7 %». Exclusiones que no se dan: «Test de embarazo negativo», «VFG estimada 82 mL/min», «No participa en otros estudios clínicos». La decisión es suya.
+
+PAC-351. Estado: generado, 2026-12-20 16:00 UTC
+PAC-351 podría calificar para el estudio EST-01. Se cumple: «53 años», diagnóstico («Diabetes mellitus tipo 2», «abril de 2024»), «HbA1c 9,6 %». Exclusiones que no se dan: embarazo (no aplica: edad), «VFG estimada 109 mL/min», «No usa insulina», «No participa en otros estudios clínicos». La decisión es suya.
+
+Sin aviso, porque quedaron como «no candidato»: 1 (PAC-304)
+
+3. El médico abre a uno de sus pacientes, y ve en qué se basa el resultado: los 7
+   criterios, con la frase de la nota. Su aviso queda como «visto».
+
+$ trial-screening show-patient --run 1 --patient PAC-340 --doctor MED-06
+
+Corrida 1, asistente, 2026-12-20 16:00 UTC
+
+PAC-340: revisar
+Causa: Uso de insulina
+
+Edad: cumple. Tiene entre 40 y 75 años.
+  «Paciente mujer de 47 años.»
+Diagnóstico (CIE-10: E11): cumple. Es diabetes tipo 2, diagnosticada hace 1 año o más.
+  «Antecedentes: Diabetes mellitus tipo 2 diagnosticada en marzo de 2023, hipertensión arterial.»
+HbA1c: cumple. Está entre 7,5 % y 10,0 %.
+  «Exámenes recientes: HbA1c 7,7 %, colesterol LDL 96 mg/dL.»
+Embarazo (exclusión): no cumple. No cursa un embarazo.
+  «Test de embarazo negativo.»
+Función renal (exclusión): no cumple. No tiene insuficiencia renal grave.
+  «Función renal: creatinina 1,0 mg/dL, VFG estimada 82 mL/min.»
+Uso de insulina (exclusión): sin información. No está en la nota.
+Participación en otro estudio (exclusión): no cumple. La nota no indica otro estudio en los últimos 6 meses.
+  «No participa en otros estudios clínicos.»
+
+4. Evalúa las mismas notas con una regla simple de palabras clave, para comparar.
+
+$ trial-screening evaluate --notes all --evaluator keyword_rule
+
+Corrida 2, regla simple: 60 notas evaluadas y 0 no procesadas.
+
+5. Compara los dos con las 30 respuestas oficiales, que no se usaron para construir el
+   sistema. Repite la segunda medición: la primera, y qué se puede concluir, están en
+   reports/README.md. La lista de datos personales que pide CA3 no se publica, así que
+   aquí esa condición queda pendiente.
+
+$ trial-screening measure --official --run 1 --compare-with 2 --report output/demo-report.md
+
+demo-report.md: 30 notas con respuesta oficial
+
+Resultado
+
+|  | Debe ser | Corrida 1, asistente | Corrida 2, regla simple |
+| --- | --- | --- | --- |
+| Candidatos descartados por error | 0 (requisito) | 0 de 10; hasta 26 % | 0 de 10; hasta 26 % |
+| **Resultados correctos** | 27 o más (meta propia) | **30 de 30**; al menos 90 % | **30 de 30**; al menos 90 % |
+| Correctas por completo, con los 7 criterios | — | 30 de 30; al menos 90 % | 30 de 30; al menos 90 % |
+| «Revisar» descartados por error | 0 (meta propia) | 0 de 6; hasta 40 % | 0 de 6; hasta 40 % |
+| Candidatos detectados | 9 o más (meta propia) | 10 de 10; al menos 74 % | 10 de 10; al menos 74 % |
+| Marcados «posible candidato» que sí lo eran | — | 10 de 10 | 10 de 10 |
+| Enviadas a «revisar» | Lo correcto: 6 de 30 | 6 | 6 |
+| Tiempo por nota, en segundos, de las 60 enviadas al modelo (mediana / 95 % de las notas, hasta / máximo) | — | 5,7 / 6,0 / 6,1 | Sin modelo |
+
+Los resultados son solo de las 30 notas con respuesta oficial.
+
+Margen del 95 %, por medir pocas notas.
+
+Solo acierta la corrida 1: ninguna nota. Solo acierta la corrida 2: ninguna nota.
+
+Condiciones obligatorias
+
+CA es un criterio de aceptación de los requisitos. Si uno no se cumple, el sistema no se acepta.
+
+CA1, CA4 y CA5 se comprueban en las 30 notas con respuesta oficial. CA2, CA3 y CA6 no la necesitan, y se comprueban en todas las procesadas: 60 en la corrida 1 y 60 en la corrida 2. CA3, además, en todo lo enviado al modelo, y CA6, solo en el asistente.
+
+| Condición | Corrida 1, asistente | Corrida 2, regla simple |
+| --- | --- | --- |
+| CA1. Ningún candidato queda como «no candidato» | Se cumple, en 10 notas | Se cumple, en 10 notas |
+| CA2. Toda cita está tal cual en su nota | Se cumple, en 653 citas | Se cumple, en 367 citas |
+| CA3. Ningún dato personal a la vista | Pendiente: no se ven correos, teléfonos ni RUT en las citas de 60 notas, en sus avisos, en lo enviado al modelo ni en sus respuestas, y falta buscar nombres con una lista hecha aparte | Pendiente: no se ven correos, teléfonos ni RUT en las citas de 60 notas, y falta buscar nombres con una lista hecha aparte |
+| CA4. Sin HbA1c, queda sin información y, si nada más lo descarta, en «revisar» | Se cumple, en 1 nota | Se cumple, en 1 nota |
+| CA5. Con uso de insulina, queda «no candidato» | Se cumple, en 2 notas | Se cumple, en 2 notas |
+| CA6. Cada posible candidato y cada «revisar» tiene un aviso de 60 palabras o menos, que dice qué se cumple y qué falta, y nadie más tiene uno. Sus datos personales se miran en CA3 | Se cumple, en 60 notas | Sin casos |
+
+El reporte completo está en output/demo-report.md.

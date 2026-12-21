@@ -67,6 +67,8 @@ Cada par es la misma nota con un solo cambio, para ver si el sistema distingue j
 
 - Los resultados salen de las reglas de [verificar una cita](../../docs/specs/verification.md), y valen si el resto de la nota cumple todo. Que «DM2» quede en «revisar» es un resultado declarado, no una falla
   ([plan, sección 7](../../docs/specs/evaluation-plan.md#7-cómo-se-mide)).
+- **La respuesta de «DM2» (CASO-008) se escribió para la forma de confirmar por defecto.** «Revisar» es un límite del código, no lo que dice la nota. Al [comparar las tres formas](../../docs/specs/verification.md#elegir-cómo-se-confirma-cada-dato) con este grupo, las otras dos la dan como
+  «posible candidato», y la tabla lo cuenta como un candidato falso. La respuesta no se cambió.
 - Cinco de los siete pares tienen una versión que es posible candidato: sin candidatos no se puede ver si se pierde alguno.
 - Los textos varían en estilo: coma y punto decimal, orden de las frases. Una abreviatura o una redacción dudosa va solo donde es lo que se prueba, porque manda la nota a «revisar».
 

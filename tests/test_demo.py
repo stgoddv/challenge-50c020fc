@@ -32,7 +32,7 @@ DATE = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d UTC")
 
 @pytest.fixture
 def project(tmp_path):
-    """A copy of the project with invented notes, and without a recording."""
+    """A copy of the project with invented official notes, and without their recording."""
     shutil.copy(PROJECT / "demo.py", tmp_path)
     shutil.copytree(PROJECT / "src", tmp_path / "src", ignore=shutil.ignore_patterns("__pycache__"))
     for path, content in (
@@ -41,6 +41,13 @@ def project(tmp_path):
     ):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
+    # These notes are ours, so the published ones are used.
+    for name in (
+        "data/trap-cases/second-reserved-notes.toml",
+        "data/recorded/new-notes/ollama.json",
+    ):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(PROJECT / name, tmp_path / name)
     return tmp_path
 
 
@@ -73,6 +80,8 @@ def test_the_demo_shows_every_step_and_can_be_repeated(project, recording):
             "show-patient",
             "evaluate",
             "measure",
+            *["evaluate"] * 4,
+            "compare",
         ]
         assert "Corrida 1, asistente: 2 notas evaluadas y 0 no procesadas." in output
         assert "Corrida 2, regla simple: 2 notas evaluadas y 0 no procesadas." in output
@@ -81,6 +90,7 @@ def test_the_demo_shows_every_step_and_can_be_repeated(project, recording):
         assert "Los resultados son solo de las 1 notas con respuesta oficial." in output
         assert "CA3. Ningún dato personal a la vista | Pendiente" in output
         assert "Aciertos por criterio" not in output
+        assert "# Comparación: 12 casos propios" in output
 
 
 def test_the_published_output_is_the_one_of_today(tmp_path):

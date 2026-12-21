@@ -53,7 +53,7 @@ Con las 12 notas nuevas ([reportes 7 y 8](#los-reportes)):
 | Que ningún dato dependa solo de la IA | Con rieles | Una persona revisa más notas: aquí, 10 de 12 |
 | Que el texto no salga del equipo | El modelo local, con cualquiera de las dos | Un equipo con tarjeta gráfica |
 
-Si las notas se escriben como las oficiales, da lo mismo: todas aciertan 30 de 30, sin preguntas extra ([reportes 11 y 12](#los-reportes)).
+Si las notas se escriben como las oficiales, da lo mismo: todas aciertan 30 de 30 ([reportes 11 y 12](#los-reportes)).
 
 ### Lo que hay que saber antes de elegir
 
@@ -88,7 +88,7 @@ Con las 12 notas nuevas. Los tokens, la unidad en que se cobra el texto, son el 
 | Local | Con o sin rieles | 1.176 | 387 | 5,9 | 0 |
 | Haiku | Con o sin rieles | 3.811 | 1.383 | 6,4 | 1,07 |
 
-En las 60 notas del paquete no hubo preguntas extra, y las dos estrategias con IA cuestan lo mismo: con Haiku, US$ 0,86 por 1.000 notas, unos US$ 0,0009 por nota.
+Las dos estrategias con IA cuestan lo mismo: con Haiku, US$ 0,86 por 1.000 notas, unos US$ 0,0009 por nota.
 
 - **Modelo local:** no se paga por nota, pero necesita una tarjeta gráfica. Ni el equipo ni la electricidad están en la tabla.
 - **Haiku es una estimación.** Se usó con una suscripción, sin pagar por nota. Pagando por uso serían US$ 0,10 por millón de tokens de entrada y US$ 0,50 por millón de salida, para mensajes de hasta 100.000 tokens ([precios de Anthropic](https://platform.claude.com/docs/en/about-claude/pricing), consultados el 2026-12-21). La entrada incluye instrucciones que agrega Claude Code, y no se sabe cuántas. Se calculó sin descuentos por caché.

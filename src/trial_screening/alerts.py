@@ -68,10 +68,7 @@ class AlertError(Exception):
 
 def generate_alerts(database: Path, run_id: int, run: Run) -> tuple[int, int]:
     """Saves the alerts that a run lacks. Returns how many, and how many it already had."""
-    if run.evaluator is not Evaluator.ASSISTANT:
-        raise AlertError(AlertProblem.NOT_AN_ASSISTANT_RUN)
-    if not run.is_for_doctors:
-        raise AlertError(AlertProblem.NOT_A_VERIFIED_RUN)
+    require_run_for_doctors(run)
     alerted = {alert.patient_id for alert in load_alerts(database, run_id)}
     bodies = {
         note.patient_id: write_alert(note)
@@ -80,6 +77,14 @@ def generate_alerts(database: Path, run_id: int, run: Run) -> tuple[int, int]:
     }
     save_alerts(database, run_id, bodies, datetime.now(UTC))
     return len(bodies), len(alerted)
+
+
+def require_run_for_doctors(run: Run) -> None:
+    """Raises AlertError if a run is only to compare. It goes before showing it to a doctor."""
+    if run.evaluator is not Evaluator.ASSISTANT:
+        raise AlertError(AlertProblem.NOT_AN_ASSISTANT_RUN)
+    if not run.is_for_doctors:
+        raise AlertError(AlertProblem.NOT_A_VERIFIED_RUN)
 
 
 def record_response(database: Path, run_id: int, patient_id: str, response: DoctorResponse) -> None:

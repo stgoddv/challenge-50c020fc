@@ -56,7 +56,7 @@ Celeste, personas. Azul, lo que construimos. Gris, lo que está fuera. Las flech
 | Consultar | Muestra los avisos, el detalle de un paciente y los datos que faltan | Médico y equipo científico | [queries.md](specs/queries.md) |
 | Medir | Compara corridas guardadas con las respuestas esperadas y con una regla simple | Equipo científico | [measurement.md](specs/measurement.md) |
 
-Están separados a propósito. Si un aviso falla, la evaluación no se pierde; y se puede repetir una medición sin volver a llamar al modelo. Los dos primeros se usan juntos: al evaluar con el asistente, el comando guarda la corrida y después crea sus avisos ([D146](specs/minor-decisions.md#d146)).
+Están separados a propósito. Si un aviso falla, la evaluación no se pierde; y se puede repetir una medición sin volver a llamar al modelo. Los dos primeros se usan juntos: al evaluar con el asistente, el comando guarda la corrida y después crea sus avisos ([D146](specs/minor-decisions.md#d146)), salvo que se pida no confirmar los datos, que sirve solo para comparar.
 
 ## El recorrido de una nota
 

@@ -15,6 +15,7 @@ from trial_screening.alerts import (
     mark_as_seen,
     record_response,
     require_own_patient,
+    require_run_for_doctors,
 )
 from trial_screening.assistant import claude, ollama
 from trial_screening.assistant.model import ModelError
@@ -172,7 +173,8 @@ def _build_parser() -> ArgumentParser:
     _define_evaluate(
         commands.add_parser(
             "evaluate",
-            help="evalúa un grupo de notas, y guarda la corrida y, si es del asistente, sus avisos",
+            help="evalúa un grupo de notas, y guarda la corrida y, si no es solo para comparar, "
+            "sus avisos",
         )
     )
     _define_measure(
@@ -563,6 +565,7 @@ def _generate_alerts(options: argparse.Namespace, run: Run) -> int:
 
 def _list_alerts(options: argparse.Namespace, run: Run) -> int:
     """Shows the alerts of a doctor. It does not mark them as seen."""
+    require_run_for_doctors(run)
     alerts = load_alerts(DATABASE, options.run)
     print(show_alerts(options.run, run, options.doctor, alerts), end="")
     return 0
@@ -582,6 +585,7 @@ def _show_patient(options: argparse.Namespace, run: Run) -> int:
     if options.doctor is None:
         print(detail, end="")
         return 0
+    require_run_for_doctors(run)
     require_own_patient(run, doctor_id=options.doctor, patient_id=options.patient)
     # It has to be on the screen before it counts as seen.
     print(detail, end="", flush=True)

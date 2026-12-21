@@ -70,7 +70,7 @@ resultados ([reportes](reports/README.md)).
 
 ## Cómo avisar al médico y consultar
 
-Al evaluar con el asistente se crean los avisos, uno por cada posible candidato y por cada paciente por revisar. No se envían: quedan guardados, y cada médico lee los suyos. Aquí, los de la corrida 2:
+Al evaluar con el asistente se crean los avisos (salvo con `--verify none`, que es solo para comparar), uno por cada posible candidato y por cada paciente por revisar. No se envían: quedan guardados, y cada médico lee los suyos. Aquí, los de la corrida 2:
 
 ```bash
 uv run trial-screening list-alerts --run 2 --doctor MED-06

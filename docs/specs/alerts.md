@@ -31,7 +31,7 @@ Toma un resultado ya guardado, arma un aviso corto y lo guarda. Después registr
 
 ## Cuándo se ejecuta
 
-Los requisitos no lo definen. Los avisos se crean al terminar `evaluate` con el asistente, apenas la corrida queda guardada ([D146](minor-decisions.md#d146)). Se parte siempre de un **resultado ya guardado** y se
+Los requisitos no lo definen. Los avisos se crean al terminar `evaluate` con el asistente, apenas la corrida queda guardada ([D146](minor-decisions.md#d146)). Una corrida que solo sirve para comparar no los crea: la de la regla simple y la que se pide sin confirmar los datos (`--verify none`). Se parte siempre de un **resultado ya guardado** y se
 generan solo los que faltan: si algo falla, la corrida no se pierde y se crean después con `generate-alerts`.
 
 | Comando | Qué hace |

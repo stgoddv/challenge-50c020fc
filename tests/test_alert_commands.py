@@ -133,6 +133,27 @@ def test_d146_the_keyword_rule_creates_no_alerts(run, notes, tmp_path):
 
 
 @pytest.mark.parametrize(
+    ("options", "error"),
+    [
+        pytest.param(KEYWORD_RULE, "not_an_assistant_run", id="keyword rule"),
+        pytest.param((*ASSISTANT, "--verify", "none"), "not_a_verified_run", id="not verified"),
+    ],
+)
+def test_a_run_that_is_only_to_compare_is_never_shown_to_a_doctor(run, notes, options, error):
+    """It has no alerts, and "no tiene avisos" would seem to say that nobody qualifies."""
+    assert run(*EVALUATE, *options)[0] == 0
+    detail = ("show-patient", "--run", "1", "--patient", "PAC-801")
+    for command in (
+        GENERATE,
+        ("list-alerts", "--run", "1", "--doctor", "MED-01"),
+        (*detail, "--doctor", "MED-01"),
+    ):
+        assert run(*command) == (1, "", f"Error: {error}\n")
+    code, shown, _ = run(*detail)
+    assert (code, shown.startswith("Corrida 1, ")) == (0, True)
+
+
+@pytest.mark.parametrize(
     ("failure", "expected_code", "expected_error"),
     [
         pytest.param(

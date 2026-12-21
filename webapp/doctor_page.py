@@ -131,7 +131,7 @@ def _show_list(
 
 
 def _choose_outcome(list_key: str, alerted: Sequence[NoteEvaluation]) -> Outcome | None:
-    """Offers to see only the candidates or only those to review, when there are of each."""
+    """Offers a button for each outcome that has alerts, even if only one does. None if no alert."""
     counts = {
         outcome: sum(note.evaluation.outcome is outcome for note in alerted)
         for outcome in ALERT_OUTCOMES

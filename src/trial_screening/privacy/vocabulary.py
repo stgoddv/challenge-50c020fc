@@ -64,7 +64,8 @@ _CLINICAL_WORDS = (
     "medicamentos mellitus metformina mujer noche nph paciente participacion periodicos peso "
     "pies positivo presion proximo recientes regular relevantes renal rutina semanas sintomas "
     "test tipo tratamiento ui ultimo ultimos uso varon velocidad vfg "
-    "dializada dializado gestante insulinodependiente insulinorrequirente"
+    "dializada dializado gestante hemodializada hemodializado insulinizada insulinizado "
+    "insulinodependiente insulinorrequirente"
 )
 
 _LABELS = "datos contacto nombre telefono fono celular correo email mail electronico rut"

@@ -412,6 +412,8 @@ def test_r6_a_name_set_off_by_a_comma_is_hidden_in_similar_phrases(text, expecte
         "Acude con su hija, Insulinorrequirente.",
         "Acude con su hija, Insulinodependiente, por control.",
         "Acude con su hija, Dializada, por control.",
+        "Vive con su hija, Insulinizada. Paciente insulinizada desde 2019.",
+        "Su esposo, Hemodializado. Paciente hemodializado desde 2024.",
     ],
 )
 def test_r5_an_abbreviation_a_drug_or_an_exclusion_next_to_a_comma_stays_visible(text):

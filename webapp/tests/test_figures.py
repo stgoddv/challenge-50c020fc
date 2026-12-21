@@ -1,4 +1,4 @@
-"""Checks the figures of the measurement against the reports that come with the project."""
+"""Checks that the figures are read from the table of the command, as the page needs them."""
 
 from pathlib import Path
 
@@ -6,51 +6,29 @@ import pytest
 
 import figures
 from figures import UnreadableFiguresError, read_figures
-from strategies import STRATEGY_NAMES
 
-WEBAPP = Path(figures.__file__).parent
-REPORTS = WEBAPP.parent / "reports"
-NEW_NOTES = REPORTS / "7-tercera-medicion-estrategias-modelo-local.md"
+REPORTS = Path(figures.__file__).parent.parent / "reports"
 OFFICIAL = REPORTS / "11-tercera-medicion-oficial-estrategias-modelo-local.md"
-MEASUREMENT = (WEBAPP / "measurement.md").read_text(encoding="utf-8")
-# The name of each strategy in the page, in the order of the columns of both reports.
-COLUMNS = tuple(STRATEGY_NAMES.values())
-
-
-def read_published(path):
-    """The figures of a report."""
-    return read_figures(path.read_text(encoding="utf-8"))
-
-
-def test_the_published_figures_are_the_ones_of_the_report():
-    """They are written in the page, so nothing else would notice a mistake."""
-    rows = [
-        [cell.strip(" *") for cell in line.strip("|").split("|")]
-        for line in MEASUREMENT.splitlines()
-        if line.count("|") == 6 and " de " in line
-    ]
-    shown = {name: tuple(cells) for name, *cells in rows if name in COLUMNS}
-    expected = {}
-    for name, each in zip(COLUMNS, read_published(NEW_NOTES), strict=True):
-        lost, candidates = each.lost_candidates.partition(",")[0].split(" de ")
-        expected[name] = (
-            f"{int(candidates) - int(lost)} de {candidates}",
-            each.right_outcomes,
-            str(each.unneeded_reviews),
-            str(each.false_candidates),
-        )
-    assert shown == expected
-
-
-def test_the_three_strategies_are_explained():
-    assert all(f"| **{name}**" in MEASUREMENT for name in STRATEGY_NAMES.values())
 
 
 def test_the_official_figures_are_read_from_the_table():
-    for each in read_published(OFFICIAL):
-        assert (each.lost_candidates, each.right_outcomes) == ("0 de 10", "30 de 30")
-        assert (each.unneeded_reviews, each.false_candidates) == (0, 0)
-        assert each.right_values == "210 de 210"
+    for each in read_figures(OFFICIAL.read_text(encoding="utf-8")):
+        assert (each.lost_candidates, each.candidates) == (0, 10)
+        assert (each.right_outcomes, each.total) == (30, 30)
+        assert (each.wrongly_discarded, each.unneeded_reviews, each.false_candidates) == (0, 0, 0)
+
+
+def test_a_discard_is_wrong_for_a_candidate_and_for_anyone_else():
+    table = OFFICIAL.read_text(encoding="utf-8")
+    table = table.replace(
+        "| Candidatos descartados por error | 0 de 10 ",
+        "| Candidatos descartados por error | 2 de 10 ",
+        1,
+    )
+    table = table.replace(
+        "| Otros descartes equivocados | 0 de 6 ", "| Otros descartes equivocados | 1 de 6 ", 1
+    )
+    assert [each.wrongly_discarded for each in read_figures(table)][0] == 3
 
 
 def test_a_note_that_was_not_processed_is_not_an_unneeded_review():

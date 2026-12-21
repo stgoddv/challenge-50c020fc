@@ -15,6 +15,14 @@ STRATEGY_NAMES: dict[Strategy, str] = {
     Evaluator.KEYWORD_RULE: "Palabras clave",
 }
 STRATEGIES = tuple(STRATEGY_NAMES)
+# Seconds per note with the local model, and the estimated cost of 1,000 notes with Claude Haiku.
+# Every table of the measurement takes them from here. A no-break space keeps each amount in one
+# line when a narrow window squeezes the table.
+TIME_AND_COST: dict[Strategy, str] = {
+    Verification.NONE: "6\u00a0s · US$\u00a01,07",
+    Verification.CODE: "6\u00a0s · US$\u00a01,07",
+    Evaluator.KEYWORD_RULE: "US$\u00a00",
+}
 # The one whose alerts a doctor sees.
 STRATEGY_FOR_DOCTORS = Verification.CODE
 # In the order that they are evaluated, which evaluate_strategies relies on. The first one asks the

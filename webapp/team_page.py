@@ -1,7 +1,5 @@
 """The page of the scientific team: any patient, what to ask for, and how often it is right."""
 
-from pathlib import Path
-
 import streamlit as st
 
 from commands import CommandError, compare_with_official, explain_error
@@ -20,20 +18,12 @@ from components import (
     warn_of_unprocessed,
 )
 from figures import Figures, UnreadableFiguresError, read_figures
+from measurement_text import TABLE_HEADER, describe_time_and_cost, read_measurement_text
 from run_rows import describe_evaluation, name_missing, name_model
-from strategies import STRATEGY_NAMES, SavedEvaluation, name_strategies
+from strategies import STRATEGY_NAMES, SavedEvaluation, Strategy, name_strategies
 from trial_screening.domain import NoteEvaluation, Outcome, Run
 from trial_screening.measurement.measuring import MINIMUM_CORRECT
 from trial_screening.storage import SavedRun
-
-MEASUREMENT = Path(__file__).with_name("measurement.md")
-# Where the text leaves room for the figures of the chosen evaluation.
-OFFICIAL_FIGURES = "{official}"
-# From the most to the least serious.
-TABLE_HEADER = """\
-| Estrategia | Candidatos descartados | Resultados correctos | A «revisar» de más \
-| Marcados candidatos por error | Criterios correctos | Segundos por nota (mediana / máximo) |
-|---|---|---|---|---|---|---|"""
 
 
 def main() -> None:
@@ -99,8 +89,8 @@ def _write_caption(note: NoteEvaluation) -> str:
 
 
 def _show_measurement(evaluation: SavedEvaluation) -> None:
-    """Shows what each strategy is, its figures and why there are three."""
-    before, after = MEASUREMENT.read_text(encoding="utf-8").split(OFFICIAL_FIGURES)
+    """Shows what each strategy is, its figures with the official answers and the harder test."""
+    before, after = read_measurement_text()
     st.markdown(before)
     _show_official_figures(evaluation)
     st.markdown(after)
@@ -128,12 +118,9 @@ def _show_official_figures(evaluation: SavedEvaluation) -> None:
     st.markdown(
         f"Respondió el modelo {name_model(model)}. "
         f"Calculada con la evaluación n.º {evaluation.number} y las respuestas oficiales. "
-        f"Meta: {MINIMUM_CORRECT} resultados correctos."
+        f"Meta: {MINIMUM_CORRECT} pacientes bien clasificados."
     )
-    rows = [
-        _write_row(STRATEGY_NAMES[each], measured)
-        for each, measured in zip(runs, figures, strict=True)
-    ]
+    rows = [_write_row(each, measured) for each, measured in zip(runs, figures, strict=True)]
     st.markdown("\n".join((TABLE_HEADER, *rows)))
     if evaluation.missing:
         st.caption(f"Esta evaluación quedó sin: {name_strategies(evaluation.missing)}.")
@@ -146,16 +133,15 @@ def _measure(runs: tuple[SavedRun, ...]) -> tuple[Figures, ...]:
     return read_figures(compare_with_official([run.run_id for run in runs]))
 
 
-def _write_row(name: str, figures: Figures) -> str:
+def _write_row(strategy: Strategy, figures: Figures) -> str:
     """Returns the figures of a strategy, in the order of the header."""
     cells = (
-        name,
-        figures.lost_candidates,
-        figures.right_outcomes,
-        str(figures.unneeded_reviews),
+        STRATEGY_NAMES[strategy],
+        f"**{figures.wrongly_discarded}**",
         str(figures.false_candidates),
-        figures.right_values,
-        figures.seconds,
+        str(figures.unneeded_reviews),
+        f"{figures.right_outcomes} de {figures.total}",
+        describe_time_and_cost(strategy),
     )
     return f"| {' | '.join(cells)} |"
 

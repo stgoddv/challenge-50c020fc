@@ -24,7 +24,8 @@ from streamlit.testing.v1 import AppTest
 import components
 from commands import CommandError, EvaluationProcess
 from evaluation_cases import build_note, missing
-from strategies import STRATEGY_NAMES
+from measurement_text import describe_time_and_cost
+from strategies import STRATEGY_NAMES, TIME_AND_COST
 from trial_screening import cli
 from trial_screening.alerts import record_response
 from trial_screening.assistant import claude, ollama
@@ -520,7 +521,7 @@ def write_comparison(*columns):
         "Segundos por nota (mediana / máximo)",
     )
     cells = [
-        ("0 de 10", "0 de 6", f"**{right} de 30**", "0", "0", "1 de 2", "5") for right in columns
+        ("1 de 10", "2 de 6", f"**{right} de 30**", "3", "0", "1 de 2", "5") for right in columns
     ]
     return "\n".join(f"| {' | '.join(row)} |" for row in zip(names, *cells, strict=True))
 
@@ -532,7 +533,7 @@ def compared(monkeypatch):
 
     def compare(run_ids):
         calls.append(list(run_ids))
-        return write_comparison(*range(27, 27 + len(run_ids)))
+        return write_comparison(*range(20, 20 + len(run_ids)))
 
     monkeypatch.setattr("commands.compare_with_official", compare)
     return calls
@@ -550,14 +551,15 @@ def test_hu5_the_measurement_has_a_row_for_each_strategy_of_the_evaluation(open_
     )
     assert compared == [[unverified, verified, rule]]
     page = read_page(app)
-    rows = [line.split(" | ")[:3] for line in page.splitlines() if " de 30 | " in line]
+    costs = {each: describe_time_and_cost(each) for each in TIME_AND_COST}
+    rows = [line for line in page.splitlines() if " de 30 | " in line]
     assert rows == [
-        ["| IA", "0 de 10", "27 de 30"],
-        ["| IA con verificación extra", "0 de 10", "28 de 30"],
-        ["| Palabras clave", "0 de 10", "29 de 30"],
+        f"| IA | **3** | 3 | 4 | 20 de 30 | {costs[Verification.NONE]} |",
+        f"| IA con verificación extra | **3** | 3 | 3 | 21 de 30 | {costs[Verification.CODE]} |",
+        f"| Palabras clave | **3** | 3 | 2 | 22 de 30 | {costs[Evaluator.KEYWORD_RULE]} |",
     ]
     assert "evaluación n.º 2" in page
-    assert "12 notas con frases nuevas" in page
+    assert "Prueba más exigente: 48 notas" in page
 
 
 def test_a_new_database_does_not_show_the_figures_of_the_previous_one(open_page, compared, project):

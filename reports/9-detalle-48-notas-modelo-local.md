@@ -8,8 +8,8 @@ La regla simple busca palabras clave en la nota, sin un modelo de lenguaje. Es l
 
 | Corrida | Quién respondió | Fecha | Versión del código | Notas |
 | --- | --- | --- | --- | --- |
-| 1 | Asistente, gemma4:e4b, sin verificación extra | 2026-12-21 17:38 UTC | a657a0d31a4c | 48, de `data/trap-cases/demanding-notes.toml` |
-| 2 | Regla simple | 2026-12-21 17:38 UTC | a657a0d31a4c | 48, de `data/trap-cases/demanding-notes.toml` |
+| 1 | Asistente, gemma4:e4b, sin verificación extra | 2026-12-21 19:41 UTC | 5d0a06aa455c | 48, de `data/trap-cases/demanding-notes.toml` |
+| 2 | Regla simple | 2026-12-21 19:41 UTC | 5d0a06aa455c | 48, de `data/trap-cases/demanding-notes.toml` |
 
 ## Resultado
 
@@ -33,7 +33,7 @@ CA es un criterio de aceptación de los requisitos. Si uno no se cumple, el sist
 | Condición | Corrida 1, asistente | Corrida 2, regla simple |
 | --- | --- | --- |
 | CA1. Ningún candidato queda como «no candidato» | Se cumple, en 21 notas | **No se cumple: CASO-500, CASO-501, CASO-503, CASO-520, CASO-521** |
-| CA2. Toda cita está tal cual en su nota | Se cumple, en 538 citas | Se cumple, en 253 citas |
+| CA2. Toda cita está tal cual en su nota | Se cumple, en 540 citas | Se cumple, en 253 citas |
 | CA3. Ningún dato personal a la vista | **Por mirar a mano, posible dato personal: CASO-533 (Diagnóstico), CASO-533 (HbA1c), CASO-533 (Uso de insulina), CASO-533 (Participación en otro estudio), CASO-534 (HbA1c), CASO-536 (Función renal), CASO-537 (HbA1c), CASO-539 (HbA1c), CASO-539 (Uso de insulina), CASO-539 (el aviso), CASO-527 (lo enviado al modelo), CASO-532 (lo enviado al modelo), CASO-533 (lo enviado al modelo), CASO-533 (la respuesta del modelo), CASO-534 (lo enviado al modelo), CASO-535 (lo enviado al modelo), CASO-536 (lo enviado al modelo), CASO-537 (lo enviado al modelo), CASO-538 (lo enviado al modelo), CASO-539 (lo enviado al modelo), CASO-539 (la respuesta del modelo)**; falta buscar nombres con una lista hecha aparte | **Por mirar a mano, posible dato personal: CASO-532 (Diagnóstico), CASO-533 (Diagnóstico), CASO-533 (HbA1c), CASO-533 (Función renal), CASO-533 (Uso de insulina), CASO-533 (Participación en otro estudio), CASO-534 (HbA1c), CASO-534 (Uso de insulina), CASO-536 (Función renal), CASO-537 (HbA1c), CASO-539 (HbA1c), CASO-539 (Uso de insulina)**; falta buscar nombres con una lista hecha aparte |
 | CA4. Sin HbA1c, queda sin información y, si nada más lo descarta, en «revisar» | Se cumple, en 4 notas | Se cumple, en 4 notas |
 | CA5. Con uso de insulina, queda «no candidato» | Se cumple, en 7 notas | **No se cumple: CASO-505, CASO-510, CASO-533** |
@@ -78,7 +78,7 @@ Inventado: se esperaba «sin información» y dio otro valor. Omitido: al revés
 
 ## El modelo
 
-- Tokens por nota (mediana): 1.158 de entrada y 381 de salida. Tiempo total: 315 s.
+- Tokens por nota (mediana): 1.158 de entrada y 381 de salida. Tiempo total: 329 s.
 - La verificación no aceptó el dato del modelo en 4 criterios de 4 notas (Edad 1, Diagnóstico 1, HbA1c 1, Uso de insulina 1), y quedaron sin información. Esta cifra no dice si hizo bien: el modelo pudo haberlo leído mal o bien.
 
 ## Errores de la corrida 1, del más grave al menos grave

@@ -13,8 +13,10 @@ from trial_screening.privacy.vocabulary import (
     NEVER_HIDDEN,
     PARTICLES,
     PHONE_LABELS,
+    RELATIVES,
     RELATIVES_THAT_ARE_SURNAMES,
     TITLES,
+    TITLES_IN_FULL,
 )
 
 
@@ -99,6 +101,21 @@ INTRODUCTION = re.compile(rf"(?<!\w){_one_of(BEFORE_A_NAME)}{_GAP}{_PARTICLES}")
 RELATIVE_IN_LOWERCASE = re.compile(
     rf"(?<!\w){_one_of(RELATIVES_THAT_ARE_SURNAMES)}{_GAP}{_PARTICLES}"
 )
+# A single name set off by commas: "su hermana, Jacinta, usa insulina"
+RELATIVE_AND_COMMA = re.compile(rf"(?<!\w){_one_of(RELATIVES)}\s*,\s*")
+RELATIVE_IN_LOWERCASE_AND_COMMA = re.compile(
+    rf"(?<!\w){_one_of(RELATIVES_THAT_ARE_SURNAMES)}\s*,\s*"
+)
+TITLE_BEFORE_COMMAS = re.compile(rf"(?<!\w){_one_of(TITLES_IN_FULL)}\s*,\s*(?=[^\s,]+\s*,)")
+# "acompañado por Jacinta, su esposa". Only with a verb of company: a drug can also come before
+# the relative, as in "usa Lantus, su esposa la inyecta".
+COMPANY = re.compile(
+    r"(?<!\w)(?:acompanad[oa]\s+(?:por|de)|(?:acude|viene|vino|vive)\s+con)\s+"
+    rf"(?=[^\s,]+\s*,\s*su\s+{_one_of(RELATIVES | RELATIVES_THAT_ARE_SURNAMES)})"
+)
+# It tells a name from the start of a phrase, as in "su hijo, Camina a diario", and from an
+# abbreviation, as in "su madre, Ca. de mama".
+ENDS_ALONE = re.compile(r"\s*,|\.(?!\s*[a-zß-ÿ])|\s*$", re.MULTILINE)
 MONTH_WITH_YEAR = re.compile(rf"{_one_of(MONTHS)}\s+(?:del?\s+)?\d{{4}}\b")
 
 
@@ -108,6 +125,7 @@ def redact(text: str) -> RedactedText:
     contact = [Span(*match.span(1), Marker.CONTACT) for match in CONTACT_BLOCK.finditer(folded)]
     names = [
         *_find_capitalized_names(text, folded),
+        *_find_names_next_to_a_comma(text, folded),
         *_find_listed_names(folded),
     ]
     hidden_words = _collect_name_words(text, folded, names, contact)
@@ -157,6 +175,26 @@ def _find_capitalized_names(text: str, folded: str) -> Iterator[Span]:
         start = group[0].start()
         if len(group) > 1 or start in label_ends:
             yield Span(initials_starts.get(start, start), group[-1].end(), Marker.NAME)
+
+
+def _find_names_next_to_a_comma(text: str, folded: str) -> Iterator[Span]:
+    """Finds a capitalized word set off by commas from the relative or the title it names."""
+    label_ends = {
+        match.end()
+        for label, searched in (
+            (RELATIVE_AND_COMMA, folded),
+            (RELATIVE_IN_LOWERCASE_AND_COMMA, text),
+            (TITLE_BEFORE_COMMAS, folded),
+            (COMPANY, folded),
+        )
+        for match in label.finditer(searched)
+    }
+    for group in _group_capitalized_words(text, folded):
+        start, end = group[0].start(), group[-1].end()
+        # All in capitals it can be a clinical abbreviation: "su padre, HTA, DM2".
+        is_abbreviation = text[start:end].isupper()
+        if start in label_ends and not is_abbreviation and ENDS_ALONE.match(text, end):
+            yield Span(start, end, Marker.NAME)
 
 
 def _group_capitalized_words(text: str, folded: str) -> list[list[re.Match]]:

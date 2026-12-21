@@ -342,6 +342,84 @@ def test_d43_a_relative_stays_visible_and_its_name_does_not(relative, name):
     check(f"{relative} {name} usa insulina.", f"{relative} [NOMBRE] usa insulina.")
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Su hermana, Jacinta, usa insulina.", "Su hermana, [NOMBRE], usa insulina."),
+        ("La señora, Nolfa, también es diabética", "La señora, [NOMBRE], también es diabética"),
+        (
+            "Vive con su hijo, Eliseo, quien la acompaña.",
+            "Vive con su hijo, [NOMBRE], quien la acompaña.",
+        ),
+        ("Acude con su esposa, Herminia.", "Acude con su esposa, [NOMBRE]."),
+        (
+            "su madre, Rosalía Huenchullán, insulinorrequirente",
+            "su madre, [NOMBRE], insulinorrequirente",
+        ),
+        ("Acompañado por Jacinta, su esposa.", "Acompañado por [NOMBRE], su esposa."),
+    ],
+)
+def test_r6_a_name_set_off_by_a_comma_is_hidden_and_its_relative_is_not(text, expected):
+    check(text, expected)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Su madre, diabética, usa insulina.",
+        "Su madre, Diabética tipo 2, usa insulina.",
+        "Antecedentes de su padre, HTA e IAM.",
+        "Su hermana, DM2 en tratamiento, vive con ella.",
+        "Su esposa, Metformina 850 mg.",
+        "Consulta con su hija, Control en 3 meses.",
+        "Padre, Glibenclamida; madre, sana.",
+        "Vive con su hijo, Camina a diario.",
+        "La señora, de 63 años, no usa insulina.",
+    ],
+)
+def test_r5_a_comma_after_a_relative_or_a_title_hides_nothing_clinical(text):
+    check(text, text)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Su nieto, Eliseo, usa insulina.", "Su nieto, [NOMBRE], usa insulina."),
+        ("La doctora, Quilodrán, indica control.", "La doctora, [NOMBRE], indica control."),
+        ("Acude con su esposa, Herminia", "Acude con su esposa, [NOMBRE]"),
+        ("Acude con su esposa, Herminia\nSin dolor.", "Acude con su esposa, [NOMBRE]\nSin dolor."),
+        ("Su hija ,Jacinta , no fuma.", "Su hija ,[NOMBRE] , no fuma."),
+        ("Vive con Jacinta, su mamá, y sin dolor.", "Vive con [NOMBRE], su mamá, y sin dolor."),
+        (
+            "Su hija, Jacinta, usa insulina. JACINTA vive sola.",
+            "Su hija, [NOMBRE], usa insulina. [NOMBRE] vive sola.",
+        ),
+    ],
+)
+def test_r6_a_name_set_off_by_a_comma_is_hidden_in_similar_phrases(text, expected):
+    check(text, expected)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Su padre, HTA, DM2.",
+        "Su madre, Ca. de mama.",
+        "Usa Lantus, su esposa la inyecta.",
+        "Paciente, Hipertensa, consulta por dolor.",
+        "MP conservado, SRA, Ecografía, normal.",
+        "La señora, Gestante, consulta por dolor.",
+        "Acude con su hija, Insulinorrequirente.",
+        "Acude con su hija, Insulinodependiente, por control.",
+        "Acude con su hija, Dializada, por control.",
+        "Vive con su hija, Insulinizada. Paciente insulinizada desde 2019.",
+        "Su esposo, Hemodializado. Paciente hemodializado desde 2024.",
+    ],
+)
+def test_r5_an_abbreviation_a_drug_or_an_exclusion_next_to_a_comma_stays_visible(text):
+    check(text, text)
+
+
 @pytest.mark.parametrize("label", ["Paciente:", "Su hija:", "su nieto:", "Nombre:"])
 def test_a_name_next_to_the_colon_of_its_label_is_hidden(label):
     check(f"{label}Eulogia, 58 años.", f"{label}[NOMBRE], 58 años.")

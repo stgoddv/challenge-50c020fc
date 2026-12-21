@@ -69,7 +69,7 @@ def group_runs(saved_runs: Iterable[SavedRun]) -> tuple[SavedEvaluation, ...]:
 
 
 def name_strategies(strategies: Sequence[Strategy]) -> str:
-    """Returns the names of these strategies, separated by a semicolon because some have commas."""
+    """Returns the names of these strategies, separated by a semicolon."""
     return "; ".join(STRATEGY_NAMES[each] for each in strategies)
 
 

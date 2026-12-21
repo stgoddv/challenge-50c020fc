@@ -1,19 +1,9 @@
-"""What all the models share: the question, the message, the answer and the failure."""
+"""What all the models share: the instructions, the message, the answer and the failure."""
 
 from dataclasses import dataclass, field
 from importlib import resources
 
-from trial_screening.assistant.extraction import FACT_NAMES
-
 INSTRUCTIONS = (resources.files(__package__) / "instructions.md").read_text("utf-8")
-
-
-@dataclass(frozen=True)
-class Question:
-    """The instructions that go with a note, and the facts that the answer has to bring."""
-
-    instructions: str
-    facts: tuple[str, ...] = FACT_NAMES
 
 
 @dataclass(frozen=True)

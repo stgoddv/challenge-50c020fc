@@ -196,6 +196,12 @@ def require_comparable(main: Run, other: Run) -> None:
         raise MeasurementError(MeasurementProblem.RUNS_NOT_COMPARABLE)
 
 
+def require_same_conditions(runs: Sequence[Run]) -> None:
+    """Raises unless every run read the same notes with the same code."""
+    if not all(_have_same_conditions(runs[0], other) for other in runs[1:]):
+        raise MeasurementError(MeasurementProblem.RUNS_NOT_COMPARABLE)
+
+
 def require_repetitions(main: RecordedRun, others: Sequence[RecordedRun]) -> None:
     """Raises unless each run asked the same model again, on the same notes in the same way."""
     run, _ = main

@@ -26,12 +26,14 @@ from trial_screening.assistant.recording import (
 )
 from trial_screening.domain import DoctorResponse, Evaluator, Run, Verification
 from trial_screening.measurement.answers import Answers, read_csv_answers, read_own_answers
+from trial_screening.measurement.comparison import write_comparison
 from trial_screening.measurement.measuring import (
     MeasurementError,
     MeasurementProblem,
     measure_run,
     require_comparable,
     require_repetitions,
+    require_same_conditions,
 )
 from trial_screening.measurement.personal_data import read_personal_data
 from trial_screening.measurement.report import (
@@ -176,6 +178,9 @@ def _build_parser() -> ArgumentParser:
     _define_measure(
         commands.add_parser("measure", help="compara una corrida con las respuestas esperadas")
     )
+    _define_compare(
+        commands.add_parser("compare", help="pone varias corridas de las mismas notas en una tabla")
+    )
     _define_use_of_run(commands, "generate-alerts", _generate_alerts, "crea los avisos que faltan")
     list_alerts = _define_use_of_run(
         commands, "list-alerts", _list_alerts, "muestra los avisos de un médico y su estado"
@@ -289,6 +294,15 @@ def _define_measure(measure: argparse.ArgumentParser) -> None:
         metavar="ARCHIVO",
         help="los datos personales de las notas, listados aparte, uno por línea: NOTA-###,dato",
     )
+
+
+def _define_compare(compare: argparse.ArgumentParser) -> None:
+    """Adds the options that choose the runs and where the table goes."""
+    compare.set_defaults(run_flow=_compare)
+    compare.add_argument(
+        "--runs", type=int, nargs="+", default=[], metavar="N", help="las corridas, en orden"
+    )
+    _define_answers_and_report(compare)
 
 
 def _define_answers_and_report(command: argparse.ArgumentParser) -> None:
@@ -444,6 +458,33 @@ def _measure(options: argparse.Namespace) -> int:
         *measurements,
         repetitions=repetitions,
         file_note_count=file_note_count,
+        measuring_version=compute_version(Path(__file__).parent),
+    )
+    _deliver_report(options.report, report, f"{len(answers)} {TITLES[group]}")
+    return 0
+
+
+def _compare(options: argparse.Namespace) -> int:
+    """Puts several saved runs in one table, and shows or saves it."""
+    saved_runs = list_runs(DATABASE)
+    if not options.runs:
+        return _report_run_problem("run_required", saved_runs, INVALID_ARGUMENTS)
+    # The same one twice says nothing new.
+    run_ids = tuple(dict.fromkeys(options.runs))
+    if not {saved.run_id for saved in saved_runs}.issuperset(run_ids):
+        return _report_run_problem("run_not_found", saved_runs, FAILED)
+
+    runs = [load_run(DATABASE, run_id) for run_id in run_ids]
+    require_same_conditions(runs)
+    group, answers, texts, _ = _read_expected(runs[0], options.official)
+    measurements = [
+        measure_run(run_id, run, answers, texts, _read_recording(run))
+        for run_id, run in zip(run_ids, runs, strict=True)
+    ]
+    report = write_comparison(
+        group,
+        measurements,
+        sent_out={each.run_id for each in measurements if each.run.model == claude.MODEL},
         measuring_version=compute_version(Path(__file__).parent),
     )
     _deliver_report(options.report, report, f"{len(answers)} {TITLES[group]}")

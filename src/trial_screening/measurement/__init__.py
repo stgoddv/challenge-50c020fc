@@ -9,6 +9,7 @@ In reading order:
 - personal_data: reads the list that is made apart, for checks to search for it.
 - estimates: the percentiles and the margins.
 - report: writes everything above as Markdown.
+- comparison: writes several runs side by side, with what each one costs.
 
 Rules: docs/specs/measurement.md. Limits and goals: docs/specs/evaluation-plan.md
 """

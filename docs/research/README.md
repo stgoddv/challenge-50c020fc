@@ -11,5 +11,5 @@ Lo que se buscó antes de decidir. Cada documento parte de una pregunta de ingen
 | [prompt-language.md](prompt-language.md) | En qué idioma escribir las instrucciones si las notas están en español | [D27](../specs/minor-decisions.md#d27) |
 | [model-access-tests.md](model-access-tests.md) | Si se puede ajustar y medir con una suscripción o un modelo local, y en qué difiere de la API | [D10](../decisions.md#d10) |
 
-**Cómo leerlas.** La evidencia sobre extraer y verificar viene casi toda de notas en inglés, de otros modelos o de tareas parecidas pero no iguales. La de ocultar datos sí incluye textos clínicos en español, y uno chileno. Sirve para elegir por dónde partir, no para saber cuánto acertará este sistema: eso lo dirá la
-[medición](../specs/evaluation-plan.md).
+**Cómo leerlas.** La evidencia sobre extraer y verificar viene casi toda de notas en inglés, de otros modelos o de tareas parecidas pero no iguales. La de ocultar datos sí incluye textos clínicos en español, y uno chileno. Sirvió para elegir por dónde partir. Cuánto acierta este sistema lo dicen las
+[mediciones](../../reports/README.md).

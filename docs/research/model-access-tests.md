@@ -27,8 +27,6 @@ Una nota de tres frases, con instrucciones en español y nombres de campos en in
 | Razonamiento | No se apaga: con `MAX_THINKING_TOKENS=0` igual usó 109 tokens, y la documentación dice que en Haiku 5.5 no se puede. En Bedrock sí, según la [investigación de extracción](extraction-with-quotes.md) |
 | Texto copiado | Varió entre llamadas: «HbA1c 8,4 %» y «8,4 %». Las instrucciones deben decir con precisión qué copiar |
 
-Las llamadas gastan del cupo normal de la suscripción, comprobado en la cuenta. Mientras corre una medición no conviene usar ese cupo para otra cosa.
-
 Qué dice la documentación:
 
 - Si existe `ANTHROPIC_API_KEY`, `-p` la usa siempre y cobra por API ([variables de entorno](https://code.claude.com/docs/en/env-vars)).
@@ -89,6 +87,9 @@ claude --print --safe-mode --restricted --strict-mcp-config --no-session-persist
 `--restricted` se agregó porque `--safe-mode` deja vigentes los ajustes del usuario, que pueden traer variables o un programa que entrega una clave
 ([opciones](https://code.claude.com/docs/en/cli-reference)). Pide la versión 2.1.248 o superior.
 
+**Qué queda fuera de la llamada** ([D142](../specs/minor-decisions.md#d142)): los archivos de instrucciones, la memoria, los plugins, los hooks, los servidores, los ajustes y las herramientas de quien la corre. Corre en una carpeta nueva, que se borra, donde solo están nuestras instrucciones, y no guarda la
+sesión. La nota va por la entrada estándar.
+
 ## `gemma4:e4b` en el equipo propio
 
 Ollama 0.40.21, GPU NVIDIA RTX 3060 de portátil con 6 GB y 32 GB de RAM. Temperatura 0, sin razonamiento, contexto de 4.096 y el esquema también dentro de las instrucciones.
@@ -134,6 +135,7 @@ Seis notas prueban la forma, no el acierto. Y esas seis ya no son nuevas para es
 - `claude -p` es para uso individual, en el equipo propio. Para un producto iría Bedrock.
 - Su cliente quita del entorno las claves y todo lo que cambie quién responde ([D143](../specs/minor-decisions.md#d143)); apaga los reintentos (`MAX_STRUCTURED_OUTPUT_RETRIES=1` y `CLAUDE_CODE_MAX_RETRIES=0`), y la segunda llamada y las
   actualizaciones (`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`); manda la nota por la entrada estándar, y suma los tokens de caché, que llegan aparte.
+- Del entorno se quitan, sin leer su valor, las variables que empiezan con `ANTHROPIC_`, `CLAUDE` o `BETA_TRACING_`, salvo dos que dicen dónde está la suscripción. Al comprobar la sesión se leen solo dos datos: si hay una y de qué tipo. Ni la cuenta ni la sesión llegan a la grabación, la base, la pantalla o un error.
 - Si el modelo dice que el dato no está, se ignora lo demás ([D34](../specs/minor-decisions.md#d34)).
 - Se fijó un contexto de 8.192 para `gemma`, mayor que el de la prueba ([D33](../specs/minor-decisions.md#d33)).
 

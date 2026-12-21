@@ -247,4 +247,4 @@ Los requisitos no las responden. Cada una se resuelve con un supuesto. Estas sal
 | CIE-10 | Clasificación internacional de enfermedades. E11 es diabetes tipo 2 |
 | RUT | Identificador nacional chileno, con un dígito verificador al final |
 | Regla simple | Sistema de palabras clave que sirve de comparación |
-| Notas etiquetadas | Las 30 notas con respuesta oficial |
+| Notas etiquetadas | Las 30 notas con respuesta oficial. En los demás documentos, «notas oficiales» |

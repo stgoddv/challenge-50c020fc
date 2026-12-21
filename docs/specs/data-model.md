@@ -63,7 +63,7 @@ erDiagram
 ### Qué es una corrida
 
 Cada vez que se evalúa un grupo de notas, con el asistente o con la regla simple, se crea una corrida ([D13](../decisions.md#d13)). En la segunda medición oficial fueron cinco, todas sobre las mismas 60 notas: la oficial del
-asistente, dos más para ver si cambia el resultado, una con Claude y la regla simple.
+asistente, dos más para ver si cambia el resultado, una con Claude y la de la regla simple, que solo busca palabras clave.
 
 ### De quién es el resultado
 
@@ -85,9 +85,7 @@ Van en una lista aparte ([D62](minor-decisions.md#d62)).
 
 ## Tablas
 
-Son 7, con 40 columnas. A una base creada antes de los avisos se le agregan sus dos tablas al abrirla, y a una de antes de poder elegir cómo se confirman los datos, su columna: sus corridas del asistente quedan como `code`, que es lo
-que se hacía. Los nombres y los valores guardados van en inglés,
-como el resto del código; los valores oficiales se traducen al leer y al mostrar.
+Los nombres y los valores guardados van en inglés, como el resto del código. Los valores oficiales se traducen al leer y al mostrar. Son 7 tablas, con 40 columnas.
 
 ```mermaid
 erDiagram
@@ -185,9 +183,13 @@ evidentes:
 
 ### Quién cuida que los datos sean correctos
 
-**Lo impide la base:** una corrida guardada a medias, porque va en una sola transacción ([D122](minor-decisions.md#d122)); dos evaluaciones de la misma nota o del mismo paciente en una corrida; un criterio repetido en
-una evaluación; una fila no procesada repetida; valores fuera de los permitidos; un `sin_info` sin motivo; un `no_aplica` que no sea de embarazo; una cita o un aviso vacíos; dos avisos para la misma evaluación; avisos guardados a medias ([D130](minor-decisions.md#d130)). Las relaciones entre
-tablas se activan en cada conexión, porque SQLite no las comprueba sola.
+**Lo impide la base:**
+
+- una corrida guardada a medias, porque va en una sola transacción ([D122](minor-decisions.md#d122)), y lo mismo los avisos ([D130](minor-decisions.md#d130));
+- dos evaluaciones de la misma nota o del mismo paciente en una corrida, un criterio repetido en una evaluación, una fila no procesada repetida, o dos avisos para la misma evaluación;
+- un valor fuera de los permitidos, un `sin_info` sin motivo, un `no_aplica` que no sea de embarazo, o una cita o un aviso vacíos.
+
+Las relaciones entre tablas se activan en cada conexión, porque SQLite no las comprueba sola.
 
 **Lo cuida el código:**
 

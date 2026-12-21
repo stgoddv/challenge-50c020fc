@@ -185,21 +185,6 @@ redujeron los ataques directos de 65,7 % a 50,7 % en Qwen 2.5 72B, sin eliminarl
 | Cita que no respalda | Es literal, pero no sostiene el dato | Citas literales, con revisión humana |
 | Estado incorrecto | Confunde negado, futuro, pasado o familiar | Datos presentes |
 
-**Costo equivalente por nota en Bedrock.** Supone 1.800 tokens de entrada (nota de unos 300; instrucciones, esquema y ejemplos, 1.500) y 700 de salida. Son
-estimaciones: el valor real sale de los tokens informados. Precios globales sin impuestos, publicados el 2026-12-11, en US$ por millón de tokens:
-Haiku 5.5, 0,10 de entrada y 0,50 de salida; Sonnet 5.5, 2 y 10. La separación entre precio global y geográfico se dedujo de la
-[tabla de AWS](https://aws.amazon.com/bedrock/pricing/).
-
-| Diseño | Tokens (entrada / salida) | Haiku 5.5 | Sonnet 5.5 |
-|---|---|---|---|
-| Una llamada | 1.800 / 700 | US$0,0005 | US$0,0106 |
-| Una llamada y 1.500 tokens de razonamiento | 1.800 / 2.200 | US$0,0013 | US$0,0256 |
-| Siete llamadas | 4.200 / 1.400 | US$0,0011 | US$0,0224 |
-| Tres respuestas y voto | 5.400 / 2.100 | US$0,0016 | US$0,0318 |
-
-Sesenta notas con una llamada: US$0,03 con Haiku 5.5 y US$0,64 con Sonnet 5.5. El razonamiento viene activado y se cobra como salida; en Bedrock, Haiku 5.5
-permite apagarlo y Sonnet 5.5 no del todo.
-
 **Modelos locales, como alternativas al elegido en [D10](../decisions.md#d10).** Todos con licencia Apache 2.0, tamaños del 2026-12-18
 ([qwen3.5](https://ollama.com/library/qwen3.5/tags), [gemma4](https://ollama.com/library/gemma4/tags)).
 

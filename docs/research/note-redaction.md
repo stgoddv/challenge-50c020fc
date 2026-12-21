@@ -151,24 +151,6 @@ Las elecciones menores están en [decisiones menores](../specs/minor-decisions.m
 
 Permitir palabras sueltas es riesgoso: si «Hodgkin» está permitido, un paciente con ese apellido solo se oculta si tiene etiqueta.
 
-### Patrones de partida
-
-```python
-DASH = r"[-\u2010-\u2015\u2212]"
-EMAIL = r"[^\s@<>,;:()]+\s?@\s?[^\s@<>,;:()]+\w"
-# The check digit is never validated: the notes carry invalid ones.
-RUT = rf"(?<![\w.,])\d{{1,2}}(?:[. ,]?\d{{3}}){{2}}\s?{DASH}\s?[\dkK](?!\w)"
-PHONE = r"(?<![\w.,])(?:\+?\s?56[\s.-]*)?(?:\(?0?\d{1,2}\)?[\s.-]*)?\d{3,4}[\s.-]*\d{4}(?!\w)"
-```
-
-Son un boceto. Al ejecutarlos sobre cadenas inventadas aparecieron fallas por corregir:
-
-- `PHONE` toma por teléfono un rango de años («2019-2023») y un valor seguido de un año («glicemia 145 2023»).
-- `PHONE` cruza el punto: en «diagnosticada en 2019. 1000 mg de metformina» marca «2019. 1000», y se pierde el año del diagnóstico.
-- `PHONE` no reconoce un número escrito en pares («+56 9 12 34 56 78»), de a tres («987 654 321») ni «+56 9 876 54321». Debe detenerlos la segunda revisión.
-- `RUT` exige el guion. Sin guion ni dígito verificador («12.345.678») no lo ve ningún patrón, y la segunda revisión debe detenerlo por sus 8 dígitos.
-  Nueve dígitos seguidos se ocultan como teléfono.
-
 ### Casos de prueba
 
 | Caso | Ejemplo inventado | Qué se espera |
@@ -192,14 +174,22 @@ que falla detiene la nota.
 
 ### Cómo medir sin usar el mismo detector
 
-- Variantes con datos sembrados, escritas sin ver las reglas. La investigación proponía unas 300, y se parte con unas [40](../../data/trap-cases/README.md#datos-personales). La respuesta se conoce porque el dato lo puso quien generó el caso.
+- Variantes con datos sembrados: hay [56](../../data/trap-cases/README.md#datos-personales). La respuesta se conoce porque el dato lo puso quien escribió el caso. Sirven para encontrar fallas, no para afirmar una tasa.
 - Unidad de medida: nota con al menos una filtración. Se buscan los valores completos y por partes.
 - Se revisa el mensaje que de verdad sale hacia el modelo, incluidas instrucciones y ejemplos, y toda salida.
 - La segunda revisión se prueba aparte, con notas sin ocultar. Si no, la primera taparía sus fallas.
 - Vigilar copias laterales: caché, trazas, depuración HTTP, archivos temporales y resultados de pruebas.
 
-**Lista que se usa:** los nombres de pila salen del conjunto [guaguas](https://github.com/rivaquiroga/guaguas), con las inscripciones del Registro Civil de 1920 a 2021 y licencia CC0. Los 300 más
-frecuentes entre 1936 y 2008 suman 78,6 % de las inscripciones de esos años, antes de quitar los que se confunden con una palabra, una sigla o una enfermedad.
+### Lista que se usa
+
+- **Nombres de pila:** salen del conjunto [guaguas](https://github.com/rivaquiroga/guaguas), con las inscripciones del Registro Civil de 1920 a 2021 y licencia CC0. Los 300 más frecuentes entre 1936 y 2008 suman 78,6 % de las inscripciones de esos años, antes de quitar los que se confunden con una palabra, una
+  sigla o una enfermedad.
+- **Apellidos:** son 100, y los escribimos nosotros. Para comprobar que son comunes se compararon con el [ranking de inscritos en el Registro Civil en 2017](https://www.emol.com/especiales/2018/actualidad/nacional/ranking-apellidos/RankingApellidos2017.json), publicado por Emol: sin mirar tildes, todos están entre los
+  150 primeros, y suman 36 % de esas inscripciones. Ese ranking no declara una licencia, así que sirvió solo para comprobar. El corte en los 150 es criterio nuestro.
+- **Qué no está:** palabras comunes («luz», «dolores», «rosa», «rojas», «flores», «romero», «bustos»), parentescos («nieto», «primo», «sobrino»), una sigla clínica («ANA») y nombres de una escala, una clasificación o una enfermedad («Alvarado», «Medina», «Moya»). Se ocultan con mayúscula si llevan una etiqueta
+  o van en pareja, y de cualquier forma si repiten un nombre ya hallado.
+- **Meses:** un mes seguido de un año no se oculta, porque «mayo de 2023» es una fecha que un criterio necesita. Un apellido que también es un mes se busca en el resto de la nota solo con mayúscula.
+- **Cómo se compara:** sin mirar mayúsculas ni tildes («MARTA» se oculta), pero de forma exacta.
 
 ## Fuentes
 

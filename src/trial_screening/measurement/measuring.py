@@ -10,6 +10,7 @@ from trial_screening.assistant.recording import (
     Recording,
     RecordingError,
     RecordingProblem,
+    SecondExchange,
 )
 from trial_screening.domain import (
     Alert,
@@ -21,6 +22,7 @@ from trial_screening.domain import (
     UnknownReason,
     UnprocessedReason,
     Value,
+    Verification,
 )
 from trial_screening.measurement.alert_checks import (
     count_quotes,
@@ -109,8 +111,10 @@ class Measurement:
     run: Run
     comparisons: tuple[NoteComparison, ...]
     checks: tuple[Check, ...]
-    # What was sent and answered about each note. The keyword rule sends nothing.
+    # What was sent and answered about each note, with the tokens and the time of both rounds. The
+    # keyword rule sends nothing.
     exchanges: tuple[Exchange, ...] = ()
+    question_count: int = 0
     personal_data: PersonalData | None = None
     # The notes where something was hidden, and nothing was listed.
     unlisted: tuple[str, ...] = ()
@@ -166,14 +170,23 @@ def measure_run(
         _check_insulin_use(comparisons),
         _check_alerts(run, alerts),
     )
-    exchanges = recording.exchanges if recording else ()
+    asked_again = _find_second_exchanges(run, recording)
+    exchanges = _add_costs(recording.exchanges if recording else (), asked_again)
     unlisted = tuple(
         each.note_id
         for each in exchanges
         if each.sent_text != texts[each.note_id] and each.note_id not in (personal_data or {})
     )
     return Measurement(
-        run_id, run, comparisons, checks, exchanges, personal_data, unlisted, bool(alerts)
+        run_id,
+        run,
+        comparisons,
+        checks,
+        exchanges,
+        len(exchanges) + len(asked_again),
+        personal_data,
+        unlisted,
+        bool(alerts),
     )
 
 
@@ -184,13 +197,15 @@ def require_comparable(main: Run, other: Run) -> None:
 
 
 def require_repetitions(main: RecordedRun, others: Sequence[RecordedRun]) -> None:
-    """Raises unless each run asked the same model again, on the same notes with the same code."""
+    """Raises unless each run asked the same model again, on the same notes in the same way."""
     run, _ = main
     # Two runs of the same answers always agree, and would prove nothing. Comparing the names of
     # their files would miss a copy, and the model never takes the same time twice.
     asked = {recording.exchanges for _, recording in (main, *others) if recording}
     if len(asked) <= len(others) or not all(
-        _have_same_conditions(run, other) and run.model == other.model for other, _ in others
+        _have_same_conditions(run, other)
+        and (run.model, run.verification) == (other.model, other.verification)
+        for other, _ in others
     ):
         raise MeasurementError(MeasurementProblem.RUNS_NOT_COMPARABLE)
 
@@ -298,7 +313,43 @@ def _select_exchanges(run: Run, recording: Recording | None) -> Recording | None
     recorded_ids = {each.note_id for each in exchanges}
     if run.evaluator is Evaluator.ASSISTANT and not recorded_ids.issuperset(_get_outcomes(run)):
         raise RecordingError(RecordingProblem.INCOMPLETE)
-    return recording and replace(recording, exchanges=exchanges)
+    if recording is None:
+        return None
+    second_round = recording.second_round and replace(
+        recording.second_round,
+        exchanges=tuple(
+            each for each in recording.second_round.exchanges if each.note_id in note_ids
+        ),
+    )
+    if run.verification is Verification.SECOND_ROUND and second_round is None:
+        raise RecordingError(RecordingProblem.NO_SECOND_ROUND)
+    return replace(recording, exchanges=exchanges, second_round=second_round)
+
+
+def _find_second_exchanges(run: Run, recording: Recording | None) -> tuple[SecondExchange, ...]:
+    """Returns what was asked again for this run. Another one may share its recording."""
+    if recording is None or run.verification is not Verification.SECOND_ROUND:
+        return ()
+    return recording.second_round.exchanges
+
+
+def _add_costs(
+    exchanges: Iterable[Exchange], asked_again: Sequence[SecondExchange]
+) -> tuple[Exchange, ...]:
+    """Adds to each note the tokens and the time of what was asked again about it."""
+    return tuple(
+        replace(
+            each,
+            **{
+                cost: getattr(each, cost)
+                + sum(
+                    getattr(other, cost) for other in asked_again if other.note_id == each.note_id
+                )
+                for cost in ("input_tokens", "output_tokens", "duration_ms")
+            },
+        )
+        for each in exchanges
+    )
 
 
 def _count_note_ids(run: Run) -> Counter[str | None]:
@@ -436,7 +487,7 @@ def _check_insulin_use(comparisons: Iterable[NoteComparison]) -> Check:
 
 def _check_alerts(run: Run, alerts: Sequence[Alert]) -> Check:
     """Every patient that needs an alert has a right one, and nobody else has any."""
-    if run.evaluator is not Evaluator.ASSISTANT:
+    if not run.is_for_doctors:
         return Check(Condition.ALERTS, 0, ())
     return Check(Condition.ALERTS, len(run.evaluations), find_wrong_alerts(run, alerts))
 

@@ -8,7 +8,6 @@ from trial_screening.domain import (
     Alert,
     Criterion,
     CriterionEvaluation,
-    Evaluator,
     NoteEvaluation,
     Outcome,
     Run,
@@ -26,12 +25,12 @@ from trial_screening.study.thresholds import (
 from trial_screening.study.wording import (
     CRITERION_NAMES,
     DOCTOR_RESPONSE_NAMES,
-    EVALUATOR_NAMES,
     OUTCOME_NAMES,
     UNPROCESSED_REASON_NAMES,
     VALUE_NAMES,
     explain_no_answer,
     name_criterion,
+    name_evaluator,
 )
 
 AGE_LIMITS = f"entre {MINIMUM_AGE} y {MAXIMUM_AGE} años"
@@ -149,7 +148,8 @@ def show_missing_data(run_id: int, run: Run) -> str:
 
 def _describe_run(run_id: int, run: Run) -> str:
     """Returns which run is shown, who answered and when."""
-    return f"Corrida {run_id}, {EVALUATOR_NAMES[run.evaluator]}, {_write_date(run.started_at)}"
+    evaluator = name_evaluator(run.evaluator, run.verification)
+    return f"Corrida {run_id}, {evaluator}, {_write_date(run.started_at)}"
 
 
 def _write_date(date: datetime) -> str:
@@ -172,7 +172,7 @@ def _write_list(title: str, rows: list[str]) -> str:
 
 def _needs_alerts(run: Run) -> bool:
     """Tells whether generating the alerts of a run would give any."""
-    return run.evaluator is Evaluator.ASSISTANT and any(
+    return run.is_for_doctors and any(
         note.evaluation.outcome is not Outcome.NOT_CANDIDATE for note in run.evaluations
     )
 

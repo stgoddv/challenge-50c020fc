@@ -34,6 +34,7 @@ from trial_screening.domain import (
     UnprocessedNote,
     UnprocessedReason,
     Value,
+    Verification,
 )
 from trial_screening.measurement.measuring import (
     Condition,
@@ -100,12 +101,13 @@ def test_the_report_says_which_model_answered_without_its_digest():
         evaluator=Evaluator.ASSISTANT,
         model="invented:1b@0123456789ab",
         recording_file="recording.json",
+        verification=Verification.CODE,
     )
     exchange = Exchange(NOTE_ID, "Usa insulina.", "{}", None, 1000, 400, 6000)
     recording = Recording("invented:1b@0123456789ab", "5b1f", (exchange,))
     answers = {NOTE_ID: expect(CANDIDATE)}
     report = write_report(AnswerGroup.OWN, measure(run, answers, recording=recording))
-    assert "| 1 | Asistente, invented:1b | 2026" in report
+    assert "| 1 | Asistente, invented:1b, confirma el código | 2026" in report
 
 
 def test_a_run_without_errors_says_so():

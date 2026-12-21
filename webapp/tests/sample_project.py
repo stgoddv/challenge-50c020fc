@@ -17,6 +17,7 @@ from trial_screening.domain import (
     UnprocessedNote,
     UnprocessedReason,
     Value,
+    Verification,
 )
 from trial_screening.storage import save_run
 
@@ -54,7 +55,9 @@ NOTES = (
 UNPROCESSED = (UnprocessedNote(9, "NOTA-409", UnprocessedReason.POSSIBLE_PERSONAL_DATA),)
 
 
-def build_run(evaluator=Evaluator.ASSISTANT, notes=NOTES, unprocessed=()):
+def build_run(
+    evaluator=Evaluator.ASSISTANT, notes=NOTES, unprocessed=(), verification=Verification.CODE
+):
     """A run of invented patients."""
     uses_model = evaluator is Evaluator.ASSISTANT
     return Run(
@@ -67,13 +70,14 @@ def build_run(evaluator=Evaluator.ASSISTANT, notes=NOTES, unprocessed=()):
         unprocessed=unprocessed,
         model="invented:1b" if uses_model else None,
         recording_file="data/recorded/invented.json" if uses_model else None,
+        verification=verification if uses_model else None,
     )
 
 
 def save_sample(run, with_alerts=True):
     """Saves a run in the current folder, with its alerts if it is of the assistant."""
     run_id = save_run(cli.DATABASE, run)
-    if with_alerts and run.evaluator is Evaluator.ASSISTANT:
+    if with_alerts and run.is_for_doctors:
         generate_alerts(cli.DATABASE, run_id, run)
     return run_id
 

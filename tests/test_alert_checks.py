@@ -57,7 +57,8 @@ def measure(bodies, notes=NOTES, evaluator=Evaluator.ASSISTANT, personal_data=No
     }
     run = replace(RUN, evaluations=notes, notes_fingerprint=compute_fingerprint(texts))
     if evaluator is Evaluator.KEYWORD_RULE:
-        run = replace(run, evaluator=evaluator, model=None, recording_file=None)
+        no_model = {"model": None, "recording_file": None, "verification": None}
+        run = replace(run, evaluator=evaluator, **no_model)
     answers = {
         note.note_id: ExpectedAnswer(
             note.evaluation.outcome,

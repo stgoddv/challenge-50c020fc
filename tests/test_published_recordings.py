@@ -4,7 +4,10 @@ It has the notes with an official answer. So a failure says only how many notes 
 which report, without any code or text.
 """
 
+import json
 import re
+from dataclasses import asdict
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -12,9 +15,11 @@ import pytest
 from trial_screening import cli
 from trial_screening.assistant import claude, ollama
 from trial_screening.assistant.recording import load_recording
+from trial_screening.domain import Evaluator
 from trial_screening.notes.reading import NoteSelection, read_official_notes
 from trial_screening.privacy.redaction import redact
 from trial_screening.privacy.review import AuthorizedText
+from trial_screening.screening import run_screening
 
 PROJECT = Path(__file__).parent.parent
 
@@ -65,6 +70,21 @@ def test_rnf5_the_published_figures_can_be_obtained_again(name, report, tmp_path
     assert published
     is_equal = read_figures(repeated) == published
     assert is_equal, f"the recording no longer gives the figures of reports/{report}"
+
+
+@pytest.mark.parametrize(
+    ("name", "digest"), [("ollama", "13d4d921edf3ebda"), ("claude", "12f3077abd20c5c3")]
+)
+def test_by_default_every_criterion_and_quote_is_the_same_as_when_it_was_published(
+    name, digest, tmp_path
+):
+    """The figures of a report could stay the same although two notes changed."""
+    notes, labels = PROJECT / cli.OFFICIAL_NOTES, PROJECT / cli.OFFICIAL_LABELS
+    batch = read_official_notes(notes, labels, NoteSelection.ALL)
+    path = PROJECT / cli.RECORDINGS / f"{name}.json"
+    _, run = run_screening(batch, notes, Evaluator.ASSISTANT, tmp_path / "results.db", path)
+    results = json.dumps([asdict(note) for note in run.evaluations], ensure_ascii=False)
+    assert sha256(results.encode()).hexdigest()[:16] == digest
 
 
 def read_figures(path):

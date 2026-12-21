@@ -38,6 +38,11 @@ NAMES = {
     criterion: re.compile(rf"\b(?:{'|'.join(re.escape(fold(name)) for name in names)})\b")
     for criterion, names in MENTION_NAMES.items()
 }
+# "VFGe" is also the exam. Only a second answer of the model may need it.
+NAME_STARTS = {
+    criterion: re.compile(rf"\b(?:{'|'.join(re.escape(fold(name)) for name in names)})")
+    for criterion, names in MENTION_NAMES.items()
+}
 YEARS = re.compile(r"\s*anos\b")
 DIABETES_TYPE = re.compile(r"\btipo [12]\b")
 STUDY = re.compile(r"\bestudios?\b")
@@ -94,6 +99,11 @@ def find_segments(text: str, criterion: Criterion) -> Iterator[Span]:
     """Finds the segments that name a criterion, even if its fact cannot be read."""
     for name in _find_names(text, criterion):
         yield name.segment_start, name.segment_end
+
+
+def names_criterion(fragment: str, criterion: Criterion) -> bool:
+    """Tells whether some words have a name of the criterion, even as the start of a longer one."""
+    return NAME_STARTS[criterion].search(fold(fragment)) is not None
 
 
 def find_medication_list(text: str, position: int) -> Span | None:

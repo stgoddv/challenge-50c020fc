@@ -1,15 +1,15 @@
 """Asks with retries, and keeps what was sent and answered to repeat a run without the model."""
 
 import json
-from collections.abc import Callable, Set
+from collections.abc import Callable, Collection, Set
 from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from pathlib import Path
 from time import monotonic
 
-from trial_screening.assistant.extraction import InvalidAnswerError, read_answer
+from trial_screening.assistant.extraction import FACT_NAMES, InvalidAnswerError, read_answer
 from trial_screening.assistant.model import ModelAnswer, ModelError
-from trial_screening.domain import UnprocessedReason
+from trial_screening.domain import Criterion, UnprocessedReason
 from trial_screening.privacy.review import AuthorizedText
 
 type AskModel = Callable[[AuthorizedText], ModelAnswer]
@@ -41,17 +41,45 @@ class Exchange:
 
 
 @dataclass(frozen=True)
+class SecondExchange(Exchange):
+    """What was asked again about a single criterion of a note."""
+
+    criterion: Criterion
+
+
+@dataclass(frozen=True)
+class SecondRound:
+    """Every question of the second round, and the fingerprint of how they were asked."""
+
+    fingerprint: str
+    exchanges: tuple[SecondExchange, ...]
+
+
+@dataclass(frozen=True)
 class Recording:
     """Every exchange of a run with one model and one set of instructions."""
 
     model: str
     fingerprint: str
     exchanges: tuple[Exchange, ...]
+    second_round: SecondRound | None = None
 
     def __post_init__(self) -> None:
-        """Rejects two outcomes for the same note."""
-        if len({each.note_id for each in self.exchanges}) != len(self.exchanges):
+        """Rejects two outcomes for the same question, or a second one about another text."""
+        sent_texts = {each.note_id: each.sent_text for each in self.exchanges}
+        if len(sent_texts) != len(self.exchanges):
             raise ValueError("a recording has one exchange for each note")
+        second = self.second_round.exchanges if self.second_round else ()
+        if len({(each.note_id, each.criterion) for each in second}) != len(second):
+            raise ValueError("a second round has one exchange for each criterion of a note")
+        # A note that was withdrawn only from the first round would still show its text here.
+        if any(sent_texts.get(each.note_id, "") != each.sent_text for each in second):
+            raise ValueError("both rounds are about the same text")
+
+    @property
+    def every_exchange(self) -> tuple[Exchange, ...]:
+        """What was sent and answered in both rounds."""
+        return self.exchanges + (self.second_round.exchanges if self.second_round else ())
 
 
 class RecordingProblem(StrEnum):
@@ -61,6 +89,8 @@ class RecordingProblem(StrEnum):
     UNREADABLE = "unreadable_recording"
     OUTDATED = "outdated_recording"
     INCOMPLETE = "incomplete_recording"
+    NO_SECOND_ROUND = "no_second_round"
+    OTHER_MODEL = "recording_of_another_model"
 
 
 class RecordingError(Exception):
@@ -72,8 +102,10 @@ class RecordingError(Exception):
         self.problem = problem
 
 
-def ask_with_retries(ask: AskModel, note_id: str, text: AuthorizedText) -> Exchange:
-    """Asks until there is an answer with the right form, or the attempts run out."""
+def ask_with_retries(
+    ask: AskModel, note_id: str, text: AuthorizedText, facts: Collection[str] = FACT_NAMES
+) -> Exchange:
+    """Asks until there is an answer with exactly these facts, or the attempts run out."""
     started = monotonic()
     answer = failure = None
     input_tokens = output_tokens = 0
@@ -82,7 +114,7 @@ def ask_with_retries(ask: AskModel, note_id: str, text: AuthorizedText) -> Excha
             received = ask(text)
             input_tokens += received.input_tokens
             output_tokens += received.output_tokens
-            read_answer(received.content)
+            read_answer(received.content, facts)
         except ModelError:
             failure = UnprocessedReason.NO_MODEL_ANSWER
         except InvalidAnswerError:
@@ -97,7 +129,10 @@ def ask_with_retries(ask: AskModel, note_id: str, text: AuthorizedText) -> Excha
 def save_recording(path: Path, recording: Recording) -> None:
     """Writes a recording in a new file. It never replaces one, which could not be recovered."""
     try:
-        content = json.dumps(asdict(recording), ensure_ascii=False, indent=2).encode()
+        parts = asdict(recording)
+        if recording.second_round is None:
+            del parts["second_round"]
+        content = json.dumps(parts, ensure_ascii=False, indent=2).encode()
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("xb") as file:
             file.write(content + b"\n")
@@ -135,11 +170,18 @@ def find_exchange(recording: Recording, note_id: str, text: AuthorizedText) -> E
 
 def _build_recording(content: dict) -> Recording:
     """Puts a recording together, or raises an error if a part is missing or not known."""
-    exchanges = tuple(_build_exchange(each) for each in content["exchanges"])
-    return Recording(**{**content, "exchanges": exchanges})
+    exchanges = tuple(Exchange(**_read_fields(each)) for each in content["exchanges"])
+    second_round = content.get("second_round")
+    if second_round is not None:
+        second_exchanges = tuple(
+            SecondExchange(**{**_read_fields(each), "criterion": Criterion(each["criterion"])})
+            for each in second_round["exchanges"]
+        )
+        second_round = SecondRound(**{**second_round, "exchanges": second_exchanges})
+    return Recording(**{**content, "exchanges": exchanges, "second_round": second_round})
 
 
-def _build_exchange(content: dict) -> Exchange:
-    """Puts an exchange together, or raises an error if a field is missing or not known."""
+def _read_fields(content: dict) -> dict:
+    """Returns the fields of an exchange, with its failure as a reason."""
     failure = None if content["failure"] is None else UnprocessedReason(content["failure"])
-    return Exchange(**{**content, "failure": failure})
+    return {**content, "failure": failure}

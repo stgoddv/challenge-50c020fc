@@ -23,6 +23,7 @@ from trial_screening.domain import (
     UnprocessedNote,
     UnprocessedReason,
     Value,
+    Verification,
 )
 from trial_screening.storage import load_alerts, save_run
 
@@ -45,6 +46,7 @@ RUN = Run(
     unprocessed=(UnprocessedNote(4, "NOTA-404", UnprocessedReason.NO_MODEL_ANSWER),),
     model="invented:1b@0123",
     recording_file="data/recorded/a.json",
+    verification=Verification.CODE,
 )
 
 
@@ -85,7 +87,8 @@ def test_d130_if_one_alert_fails_none_is_saved(database, monkeypatch):
 
 
 def test_d82_the_keyword_rule_never_alerts_a_doctor(database):
-    by_rule = replace(RUN, evaluator=Evaluator.KEYWORD_RULE, model=None, recording_file=None)
+    no_model = {"model": None, "recording_file": None, "verification": None}
+    by_rule = replace(RUN, evaluator=Evaluator.KEYWORD_RULE, **no_model)
     run_id = save_run(database, by_rule)
     with pytest.raises(AlertError, match="^not_an_assistant_run$"):
         generate_alerts(database, run_id, by_rule)
@@ -164,3 +167,16 @@ def test_a_response_to_an_alert_that_does_not_exist_is_rejected(database, patien
     with pytest.raises(AlertError, match="^alert_not_found$"):
         record_response(database, run_id, patient_id, DoctorResponse.SEEN)
     assert all(each.responses == () for each in load_alerts(database, run_id))
+
+
+def test_a_run_that_nobody_verified_never_alerts_a_doctor(database):
+    unverified = replace(RUN, verification=Verification.NONE)
+    run_id = save_run(database, unverified)
+    with pytest.raises(AlertError, match="^not_a_verified_run$"):
+        generate_alerts(database, run_id, unverified)
+    assert load_alerts(database, run_id) == ()
+
+
+def test_a_run_with_a_second_round_alerts_as_any_other(database):
+    run = replace(RUN, verification=Verification.SECOND_ROUND)
+    assert generate_alerts(database, save_run(database, run), run) == (2, 0)

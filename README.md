@@ -65,4 +65,4 @@ Por eso no decide el asistente: si sus dos lectores se equivocan igual, no lo no
 
 ## Materiales de terceros
 
-El programa no usa bibliotecas. La app usa Streamlit (Apache 2.0) y la tipografía Montserrat (OFL 1.1); para desarrollar, pytest y ruff (MIT). Los nombres de pila que se ocultan salen de [guaguas](https://github.com/rivaquiroga/guaguas) (CC0).
+El programa no usa bibliotecas. La app usa Streamlit (Apache 2.0) y la tipografía Montserrat (OFL 1.1); para desarrollar, pytest y ruff (MIT). De las palabras que se ocultan, los nombres de pila salen de [guaguas](https://github.com/rivaquiroga/guaguas) (CC0), y los apellidos, de un ranking publicado en la prensa ([detalle](docs/specs/minor-decisions.md#d47)).

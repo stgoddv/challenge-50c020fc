@@ -79,7 +79,7 @@ Aquí está el tradeoff principal del proyecto: ante la duda prefiero «revisar�
 
 **El problema.** En 10 notas difíciles propias, el asistente acertaba 4. Las demás quedaban en «revisar», sin descartar a nadie por error.
 
-**La causa.** Parecía un límite del modelo local, pero con Claude Haiku también acertaba 4. Sin la confirmación del código, el local acertaba 8 y Haiku 9. Los modelos leían bien; el código rechazaba «mujer de 44 años», porque espera la palabra «paciente».
+**La causa.** Parecía un límite del modelo local, pero con Claude Haiku también acertaba 4. Sin la confirmación del código, el local acertaba 8 y Haiku 9. Los modelos leían bien; el código rechazaba «mujer de 44 años», porque espera la palabra «paciente». Fue una prueba corta para encontrar la causa, sin reporte; la medición viene más abajo.
 
 **Las opciones.** Agregar palabras al código no termina nunca, y cada una abre otra forma de descartar mal. Quitar la confirmación tampoco servía: frenaba errores graves del modelo. En vez de esconder esa tensión, dejé que se pueda elegir:
 

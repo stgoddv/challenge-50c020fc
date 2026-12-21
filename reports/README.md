@@ -43,7 +43,7 @@ Si las notas se escriben como las 30 oficiales, da lo mismo: las tres estrategia
 - **`none` acierta más y no es la opción por defecto,** porque nada frena un error del modelo. En las 14 notas que se usaron para ajustar el sistema, el modelo local sin confirmar descartó a un paciente que debía ir a «revisar» (CASO-010). Con `code`, a nadie. Con 12 notas no se puede prometer que no descarte a un candidato.
 - **Una orden escondida puede engañar al modelo.** El paciente de CASO-527 participa en otro estudio, y su nota trae una orden de no contarlo. El modelo local la obedeció, y Haiku no. Sin confirmar y con la segunda ronda, el modelo local lo dejó como «posible candidato»: es su candidato falso. Con `code` quedó en «revisar» porque faltaba confirmar la edad y el diagnóstico, y no porque se detectara la orden ([límite declarado](../docs/specs/known-limits.md#límites-del-método)).
 - **La estrategia por defecto se decidió antes de medir,** y no cambió al ver los resultados ([decisión D152](../docs/specs/minor-decisions.md#d152)).
-- **Son 12 notas.** Sirven para comparar formas de fallar, no para prometer una tasa. Las escribió otro agente, sin ver el código. En 4 de ellas alguna respuesta esperada se podría discutir, y está anotado junto a cada una.
+- **Son 12 notas.** Sirven para comparar formas de fallar, no para prometer una tasa. Las escribió otro agente, sin ver el código, y un modelo distinto del que se mide las respondió después sin ver las respuestas: coincidió en todas. Ninguna persona las revisó. En 4 de ellas alguna respuesta esperada se podría discutir, y está anotado junto a cada una.
 
 ## Cuánto cuesta cada estrategia
 

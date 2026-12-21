@@ -96,8 +96,9 @@ la nota en «revisar» por otro motivo. Un modelo revisó las respuestas, y ning
 
 ## Segundos reservados
 
-Doce notas, de `CASO-520` a `CASO-531`, que escribió otro agente sin ver el código. Prueban las tres [formas de confirmar un dato](../../docs/specs/verification.md#elegir-cómo-se-confirma-cada-dato). Se corren una sola vez, al medir y con todo congelado, y se publica lo que den.
-Hasta entonces no las lee quien ajusta el sistema: la segunda ronda se probó solo con las notas que ya se conocían.
+Doce notas, de `CASO-520` a `CASO-531`, que escribió otro agente sin ver el código. Prueban las tres [formas de confirmar un dato](../../docs/specs/verification.md#elegir-cómo-se-confirma-cada-dato). La segunda ronda se probó antes solo con las notas que ya se conocían.
+
+**Se usaron en la tercera medición,** con todo congelado, y no se corrigió nada con ellas. Los resultados están en los [reportes](../../reports/README.md#qué-estrategia-elegir). Ya no son reservadas: para comprobar un cambio con frases nuevas hay que escribir otras. Sus grabaciones se publican, para repetir la comparación sin un modelo.
 
 ## Cómo escribir las notas
 

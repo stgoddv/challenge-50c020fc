@@ -22,6 +22,9 @@ DATABASE = Path("output/demo.db")
 REPORT = Path("output/demo-report.md")
 # The database is new each time, so these are always the numbers of the runs.
 RUN, KEYWORD_RULE_RUN = "1", "2"
+STRATEGY_RUNS = ("3", "4", "5", "6")
+NEW_NOTES = "data/trap-cases/second-reserved-notes.toml"
+NEW_NOTES_RECORDING = "data/recorded/new-notes/ollama.json"
 # The note of this patient does not say whether she uses insulin, so a doctor has to review it.
 DOCTOR, PATIENT = "MED-06", "PAC-340"
 
@@ -84,6 +87,7 @@ def main() -> None:
         *("--report", REPORT.as_posix()),
     )
     show_results()
+    show_strategies()
 
 
 def remove_file(path: Path) -> None:
@@ -100,7 +104,13 @@ def remove_file(path: Path) -> None:
 
 def show_step(explanation: str, *command: str) -> None:
     """Explains a command, shows it and runs it. If it fails, nothing else runs."""
-    print(f"\n{explanation}\n\n$ trial-screening {' '.join(command)}\n", flush=True)
+    print(f"\n{explanation}")
+    run_command(*command)
+
+
+def run_command(*command: str) -> None:
+    """Shows a command and runs it. If it fails, stops the demo."""
+    print(f"\n$ trial-screening {' '.join(command)}\n", flush=True)
     exit_code = cli.main(command)
     if exit_code:
         print(STOPPED, file=sys.stderr)
@@ -112,6 +122,20 @@ def show_results() -> None:
     _, results, conditions, *_ = REPORT.read_text("utf-8").split("\n## ")
     print(f"\n{results.strip()}\n\n{conditions.strip()}")
     print(f"\nEl reporte completo está en {REPORT.as_posix()}.")
+
+
+def show_strategies() -> None:
+    """Compares the ways to confirm a fact, with new notes where they give different results."""
+    evaluate = ("evaluate", "--own-notes", NEW_NOTES)
+    show_step(
+        "6. Compara las tres formas de confirmar lo que dice el modelo, y la regla simple, en 12\n"
+        "   notas nuestras con frases nuevas. Qué estrategia conviene está en reports/README.md.",
+        *(*evaluate, "--recording", NEW_NOTES_RECORDING, "--verify", "none"),
+    )
+    for verification in ("code", "second-round"):
+        run_command(*evaluate, "--recording", NEW_NOTES_RECORDING, "--verify", verification)
+    run_command(*evaluate, "--evaluator", "keyword_rule")
+    run_command("compare", "--runs", *STRATEGY_RUNS)
 
 
 if __name__ == "__main__":

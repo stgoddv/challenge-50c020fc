@@ -61,7 +61,7 @@ Se elige al evaluar, con `--verify`, y solo vale con el asistente ([D152](minor-
 | `second-round` | Los de `code` y, si el código no reconoció la frase, el que el modelo repite ante una segunda pregunta | Sí |
 | `none` | Lo que dijo el modelo, si su cita está literal en la nota y el número o la fecha está en esa cita. Una glicemia tomada por HbA1c pasa | No: sirve solo para comparar |
 
-En las tres toda cita es literal (R3), y las tres evalúan y deciden igual.
+En las tres toda cita es literal (R3), y las tres evalúan y deciden igual. Qué dio cada una, cuánto cuesta y cuál conviene está en los [resultados](../../reports/README.md#qué-estrategia-elegir).
 
 ### La segunda ronda
 

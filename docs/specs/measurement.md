@@ -10,7 +10,8 @@ medir la corrida 7   → compara y reporta
 
 Y otro comando pone varias corridas ya medibles [en una sola tabla](#comparar-varias-corridas).
 
-Se miden corridas del asistente y de la regla simple. El costo no se informa, porque ninguno de los dos modelos cobra por llamada: si un día se usa un servicio pagado, los tokens están en la grabación.
+Se miden corridas del asistente y de la regla simple. El programa no calcula el costo, porque ninguno de los dos modelos cobra por llamada. Los tokens están en la grabación, y con ellos se hizo a mano una
+[estimación por estrategia](../../reports/README.md#cuánto-cuesta-cada-estrategia), como si Claude se pagara por uso.
 
 - **Propósito:** saber con números cuánto acierta el asistente antes de usarlo, y cómo le va frente a una regla simple.
 - **Usuario:** equipo científico (HU5).
@@ -204,7 +205,7 @@ R8 pide comparar con «una regla simple de palabras clave». Es **una opción de
 
 ## La medición oficial
 
-Se hizo dos veces, y las dos están publicadas en [reportes](../../reports/README.md), con sus cifras lado a lado y lo que no se puede concluir. Este es el orden que se siguió:
+Se hizo tres veces, y las tres están publicadas en [reportes](../../reports/README.md), con lo que no se puede concluir. Este es el orden que se siguió en las dos primeras:
 
 1. Se cumplió la lista de [lo que debe estar hecho](evaluation-plan.md#qué-debe-estar-hecho-antes-de-la-primera-medición), que incluye habilitar las respuestas oficiales. Después se congelaron el asistente, la regla simple y el código de
    medición ([D102](minor-decisions.md#d102)), con una etiqueta de git: `first-measurement`, y en la segunda, `second-measurement`.
@@ -216,4 +217,10 @@ Se hizo dos veces, y las dos están publicadas en [reportes](../../reports/READM
 7. Se midió. La búsqueda en las dos grabaciones de la segunda salió limpia, y se publicaron ([D26](minor-decisions.md#d26)). Con ellas se repiten las cifras sin un modelo.
 8. Se publicó todo, también lo que falló ([D101](minor-decisions.md#d101)).
 
-**Qué cambió entre las dos.** Solo que el asistente reconoce «insulinoterapia» ([D150](minor-decisions.md#d150)). La segunda ya no es a ciegas.
+**Qué cambió de la primera a la segunda.** Solo que el asistente reconoce «insulinoterapia» ([D150](minor-decisions.md#d150)). La segunda ya no es a ciegas.
+
+**La tercera compara las [formas de confirmar un dato](verification.md#elegir-cómo-se-confirma-cada-dato),** con los dos modelos y el código congelado en la etiqueta `third-measurement`:
+
+- Se corrieron por primera vez las 12 notas de los [segundos reservados](../../data/trap-cases/README.md#segundos-reservados), con las tres formas y la regla simple.
+- En las 60 notas oficiales no se volvió a hacer la primera pregunta: se completaron las grabaciones de la segunda medición con la segunda ronda, que no hizo ninguna. Por defecto, las cifras son las mismas.
+- Se buscaron datos personales en las dos grabaciones de las notas nuevas con las reglas, y también el nombre, el RUT, el teléfono y el correo inventados de CASO-524. Solo apareció una fecha con números, que es una falsa alarma.

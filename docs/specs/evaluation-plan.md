@@ -3,7 +3,7 @@
 Define cuándo el asistente es lo bastante bueno, y se escribe antes de medirlo. Parte de los [requisitos](requirements.md): lo que viene de
 ahí lleva su código (R8, CA1…). Lo que decidimos nosotros lleva **◆**.
 
-Escrito antes de la primera medición. Fecha: 19-12-2026. Qué dieron las dos mediciones está en los [reportes](../../reports/README.md). La evidencia detrás de la métrica y de
+Escrito antes de la primera medición. Fecha: 19-12-2026. Qué dieron las tres mediciones está en los [reportes](../../reports/README.md). La evidencia detrás de la métrica y de
 los márgenes está en la [investigación de métricas](../research/evaluation-metrics.md), y cómo lo ejecuta el sistema, en
 [medir el asistente](measurement.md).
 
@@ -100,7 +100,7 @@ Sin límite: ayudan a entender el resultado, no a aprobarlo. La lista quedó esc
 | Un margen sobre criterios o citas, como «205 de 210» | Los 7 criterios de una nota no son independientes: siguen siendo 30 notas, y el margen saldría falsamente angosto |
 | La regla de 3 | Es una aproximación para más de 30 casos. Con 0 de 10 da 30 %, y el límite exacto es 26 %. Mostrar los dos pone dos números para lo mismo |
 | p95 del tiempo con 30 notas | Es la penúltima: casi lo mismo que el máximo |
-| Correr el modelo sin la verificación, para saber cuánto aporta | Es otro camino de código justo antes de congelar. Las grabaciones quedan, así que se puede hacer después, como algo exploratorio |
+| Correr el modelo sin la verificación, para saber cuánto aporta | Es otro camino de código justo antes de congelar. Las grabaciones quedan, así que se puede hacer después, como algo exploratorio. Se hizo en la [tercera medición](../../reports/README.md#qué-estrategia-elegir) |
 | Un límite de aprobación para las medidas nuevas | A esta altura no tendría respaldo |
 
 ## 6. Comparación con la regla simple

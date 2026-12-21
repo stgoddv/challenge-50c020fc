@@ -12,6 +12,8 @@ Corre los comandos principales, uno tras otro, con una explicación antes de cad
 
 Al final quedan `output/demo.db` y `output/demo-report.md`, que se crean de nuevo cada vez.
 
+Si falta la grabación, o Python es anterior a 3.12, se detiene y dice qué hacer.
+
 ## Evaluar las notas
 
 ```bash
@@ -23,7 +25,7 @@ Corrida 1, asistente: 30 notas evaluadas y 0 no procesadas.
 Avisos guardados: 16.
 ```
 
-Cada corrida se guarda en `output/results.db` con un número, que piden los demás comandos. `unlabeled` son las 30 notas sin respuesta oficial, con las que se construyó el sistema; con `--notes all` se evalúan las 60.
+Una corrida es una evaluación de varias notas. Se guarda en `output/results.db` con un número, que piden los demás comandos. `unlabeled` son las 30 notas de desarrollo, sin respuesta oficial, con las que se construyó el sistema; con `--notes all` se evalúan las 60 del paquete.
 
 Los avisos se crean solos: uno por cada posible candidato y por cada paciente por revisar.
 
@@ -49,28 +51,30 @@ uv run trial-screening evaluate --notes unlabeled --model claude
 
 **Usar Claude solo con notas ficticias, o sin datos de pacientes reales:** un nombre poco común [puede no detectarse](specs/known-limits.md#límites-del-método), y entonces sale del equipo. Si todas las notas quedan en `no_model_answer`, lo más probable es que falte cupo o conexión, o que Claude Code sea una versión antigua.
 
-Preguntarle a un modelo graba sus respuestas en `data/recorded/` y muestra el nombre del archivo. Con `--recording ARCHIVO` se repite sin volver a preguntar. Hay dos publicadas: la que se usa por defecto, del modelo local, y `data/recorded/claude.json`. Una grabación sirve mientras no cambien las instrucciones del modelo ni las notas.
+Cada vez que se le pregunta a un modelo, sus respuestas quedan en una grabación en `data/recorded/`, y el comando muestra el nombre del archivo. Con `--recording ARCHIVO` se repiten sin volver a preguntar. De las notas del paquete hay dos publicadas: la que se usa por defecto, del modelo local, y `data/recorded/claude.json`. Una grabación sirve mientras no cambien las instrucciones del modelo ni las notas.
+
+`--model` y `--recording` valen solo para el asistente: con las palabras clave (`--evaluator keyword_rule`) o con `--count-only` dan un error. Tampoco se pueden pedir juntos un modelo y una grabación, salvo para completarla con la segunda lectura.
 
 ### Cómo se confirma cada dato
 
-Lo dice `--verify`. Qué conviene según el caso está en el [resumen](README.md#elegir-cómo-se-confirma-un-dato).
+Lo dice `--verify`, y cada opción es una estrategia. Cuál conviene según el caso está en los [reportes](../reports/README.md#qué-estrategia-elegir).
 
-| `--verify` | Qué dato se usa | ¿Crea avisos? |
+| Estrategia y su `--verify` | Qué dato se usa | ¿Crea avisos? |
 |---|---|---|
-| `code`, por defecto | El que el código también lee en la nota | Sí |
-| `second-round` | Además, si el código no reconoce la frase, el que el modelo repite ante otra pregunta. Para descartar a un paciente sigue haciendo falta el código | Sí |
-| `none` | El que dio el modelo, si su cita está en la nota | No: es solo para comparar |
+| **IA con rieles:** `code`, por defecto | El que el código también lee en la nota | Sí |
+| **IA con rieles y segunda lectura:** `second-round` | Además, si el código no reconoce la frase, el que el modelo repite al leerlo otra vez, sin saber qué respondió antes. Para descartar a un paciente sigue haciendo falta el código | Sí |
+| **IA sin rieles:** `none` | El que dio el modelo, si su cita está en la nota | No: es solo para comparar |
 
 ```bash
 uv run trial-screening evaluate --notes unlabeled --model ollama --verify second-round
 ```
 
-La segunda ronda pide una grabación que la traiga. Si no la trae, el comando lo dice, y se completa con `--model ollama --recording ARCHIVO --verify second-round`, que pregunta solo lo que falta.
+Para usar la segunda lectura sin un modelo, la grabación tiene que incluir esas preguntas. Si no las trae, el comando lo dice, y se completa con `--model ollama --recording ARCHIVO --verify second-round`, que pregunta solo lo que falta.
 
 ### Otras opciones
 
-- `--evaluator keyword_rule` usa la regla simple de palabras clave, sin modelo.
-- `--own-notes ARCHIVO`, en vez de `--notes`, evalúa un archivo propio, con este [formato](../data/trap-cases/README.md#cómo-escribir-las-notas). Pide un modelo, la regla simple o una grabación de esas notas.
+- `--evaluator keyword_rule` usa la cuarta estrategia, **palabras clave, sin IA**. El programa la llama «regla simple». Es solo para comparar y no crea avisos.
+- `--own-notes ARCHIVO`, en vez de `--notes`, evalúa un archivo propio, con este [formato](../data/trap-cases/README.md#cómo-escribir-las-notas). Pide un modelo, las palabras clave o una grabación de esas notas.
 - `--count-only` cuenta cuántas notas traen datos personales, sin evaluar ni guardar nada.
 
 ## Avisos y consultas
@@ -107,29 +111,36 @@ Hace lo mismo que los comandos, en una página para quien evalúa, otra para el 
 
 ## Medir y comparar
 
-Para medir al asistente junto a la regla simple, se evalúan las mismas notas con los dos. Aquí, las corridas 2 y 3:
+Los comandos de esta sección usan las grabaciones publicadas: no piden un modelo, tardan segundos y repiten la tercera medición. Cada `evaluate` muestra el número de su corrida. Aquí se supone que no había otras.
+
+**Las 30 notas oficiales.** Se evalúan las mismas notas con el asistente y con las palabras clave, y se miden juntas:
 
 ```bash
 uv run trial-screening evaluate --notes all
 uv run trial-screening evaluate --notes all --evaluator keyword_rule
-uv run trial-screening measure --official --run 2 --compare-with 3
+uv run trial-screening measure --official --run 1 --compare-with 2
 ```
 
-El reporte muestra los aciertos, las condiciones que se cumplen y cada error, del más grave al menos grave. Con `--official` compara con las 30 respuestas oficiales; sin esa opción, con respuestas propias, que sirven para encontrar errores y no para decir cuánto acierta. Además se puede:
+Para Claude Haiku, el primero lleva `--recording data/recorded/claude.json`. Dan las cifras publicadas, y CA3 (ningún dato personal a la vista) queda «pendiente», porque la lista de datos personales no se publica. También son las de la segunda medición, menos sus repeticiones. La grabación de la primera medición no se publica.
 
-- ver qué corridas hay, con `measure` sin indicar ninguna;
-- ver en cuántas notas cambia el resultado al repetir la pregunta al modelo, con `--repeat` y sus números;
-- buscar datos personales en las citas, los avisos y lo enviado al modelo, con `--personal-data ARCHIVO`. Cada línea es un código de nota, una coma y un dato. Conviene dejarlo en `output/`, que git ignora;
-- guardar el reporte en un archivo nuevo, con `--report ARCHIVO`. La carpeta debe existir.
-
-`compare` pone varias corridas de las mismas notas en una tabla, y dice qué se gana y qué se paga con cada una. Sirve para elegir cómo confirmar los datos:
+**Las estrategias, en las 12 notas nuevas.** `compare` pone varias corridas de las mismas notas en una tabla, y dice qué se gana y qué se paga con cada una:
 
 ```bash
-uv run trial-screening evaluate --notes all --verify none
-uv run trial-screening compare --official --runs 2 3 4
+uv run trial-screening evaluate --own-notes data/trap-cases/second-reserved-notes.toml --recording data/recorded/new-notes/ollama.json --verify none
+uv run trial-screening evaluate --own-notes data/trap-cases/second-reserved-notes.toml --recording data/recorded/new-notes/ollama.json --verify code
+uv run trial-screening evaluate --own-notes data/trap-cases/second-reserved-notes.toml --recording data/recorded/new-notes/ollama.json --verify second-round
+uv run trial-screening evaluate --own-notes data/trap-cases/second-reserved-notes.toml --evaluator keyword_rule
+uv run trial-screening compare --runs 3 4 5 6
 ```
 
-En las notas oficiales todas las formas dan lo mismo. La diferencia se ve en las 12 notas nuevas: los comandos para repetir esa comparación están en los [reportes](../reports/README.md).
+Los errores de esas notas, uno por uno, salen con `measure --run 4 --compare-with 6`. Para Claude Haiku, la grabación es `data/recorded/new-notes/claude.json`. Los resultados están en los [reportes](../reports/README.md), y cada uno dice la versión del código que midió.
+
+**Qué muestra `measure`.** Los aciertos, las condiciones que se cumplen y cada error, del más grave al menos grave. Con `--official` compara con las 30 respuestas oficiales; sin esa opción, con respuestas propias, que sirven para encontrar errores y no para decir cuánto acierta. Además se puede:
+
+- ver qué corridas hay, con `measure` sin indicar ninguna;
+- guardar el reporte en un archivo nuevo, con `--report ARCHIVO`. La carpeta debe existir;
+- ver en cuántas notas cambia el resultado al repetir la pregunta al modelo, con `--repeat` y sus números;
+- buscar datos personales en las citas, los avisos y lo enviado al modelo, con `--personal-data ARCHIVO`. Cada línea es un código de nota, una coma y un dato. Conviene dejarlo en `output/`, que git ignora.
 
 ## Correr las pruebas
 

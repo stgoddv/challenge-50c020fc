@@ -7,7 +7,7 @@ Las partes del código, qué hace cada una y quién puede usar a quién. Los dia
 
 | Grupo | Componente | En el código | Qué hace |
 |---|---|---|---|
-| Entrada | Comandos | `cli` | Recibe la orden, llama a un flujo y muestra lo que devuelve. A veces llama a dos: al evaluar con el asistente, Evaluación y después Avisos; cuando un médico abre a un paciente suyo, Consultas y Avisos, para registrar que lo vio. Al evaluar y al medir, lee las notas y se las pasa; al medir, también las corridas y su grabación. No contiene reglas |
+| Entrada | Comandos | `cli` | Recibe la orden, llama a un flujo y muestra lo que devuelve. No contiene reglas |
 | Flujos | Evaluación | `screening` | Ejecuta en orden los pasos de [evaluar una nota](evaluate-notes.md) y guarda la corrida |
 | | Avisos | `alerts` | [Redacta avisos](alerts.md) y registra la respuesta del médico |
 | | Consultas | `queries` | [Muestra lo guardado](queries.md) |
@@ -21,12 +21,17 @@ Las partes del código, qué hace cada una y quién puede usar a quién. Los dia
 | Base | Tipos comunes | `domain` | Qué es cada cosa: nota, cita, evaluación, resultado |
 | | Estudio | `study` | Criterios, umbrales, tabla de nombres y textos en español |
 
-En el código van en inglés; en los documentos, con sus nombres en español. Se divide el módulo que crezca.
+Los nombres van en inglés en el código y en español en los documentos. Se divide el módulo que crezca.
+
+Los Comandos hacen algo más en tres casos:
+
+- Al evaluar con el asistente llaman a dos flujos: Evaluación y después Avisos.
+- Cuando un médico abre a un paciente suyo, también a dos: Consultas y Avisos, para registrar que lo vio.
+- Al evaluar y al medir, leen las notas y se las pasan al flujo. Al medir, también las corridas y su grabación, el archivo con las respuestas del modelo.
 
 ## Con qué criterio se separó
 
-Un componente se separa si cambia por un motivo propio, si se describe en una frase y si se puede probar solo. Lo que cambia junto va junto
-([D103](minor-decisions.md#d103)).
+Un componente se separa si cambia por un motivo propio, se describe en una frase y se puede probar solo. Lo que cambia junto va junto ([D103](minor-decisions.md#d103)).
 
 - **Un componente por flujo, y no por paso.** Cada flujo tiene otro usuario y otro motivo para cambiar.
 - **Privacidad y Elegibilidad no van dentro de Evaluación,** porque cada una se prueba sola. Consultas también usa Elegibilidad.
@@ -62,12 +67,14 @@ El orden para leer los archivos de `assistant`, `measurement`, `privacy` y `note
 - cualquier carácter de las instrucciones, el modelo o sus parámetros, aunque solo cambie su orden;
 - las marcas que rodean la nota en el mensaje, `<nota>` y `</nota>`, en `write_message` de `assistant/model.py`;
 - el nombre o el orden de los campos de la respuesta, en `assistant/extraction.py`;
-- las palabras de una lista cerrada **o su orden:** `DiabetesType`, `PregnancyStatus`, `InsulinUse` y `ParticipationStatus`, en `domain.py`, y `FactStatus`, en `assistant/extraction.py`. Es fácil no verlo, porque ordenar una lista
-  parece inofensivo;
+- las palabras de una lista cerrada **o su orden:** `DiabetesType`, `PregnancyStatus`, `InsulinUse` y `ParticipationStatus`, en `domain.py`, y `FactStatus`, en `assistant/extraction.py`. Es fácil no verlo: ordenar una lista parece inofensivo;
 - el texto de una nota después de ocultar sus datos personales.
 
-Una prueba avisa de los cuatro primeros casos, y una grabación que no sirve detiene la corrida ([La grabación](#la-grabación)). Mover código o cambiar la verificación, los criterios, los avisos o el reporte no la invalida. Pero cualquier
-cambio en `src/`, incluso un comentario, es otra versión del código, y dos corridas de versiones distintas no se comparan ([D124](minor-decisions.md#d124)).
+Una prueba avisa de los cuatro primeros casos. Otra revisa todas las notas de las dos grabaciones oficiales, porque un cambio al ocultar datos personales impediría repetir la medición oficial. Si falla, dice solo cuántas no calzan: ni cuáles, ni su texto, ni lo que
+respondió el modelo. Una grabación que no sirve detiene la corrida.
+
+**Qué no la invalida.** Mover código o cambiar la verificación, los criterios, los avisos o el reporte. Pero cualquier cambio en `src/`, incluso un comentario, es otra versión del código, y dos corridas de versiones distintas no se comparan
+([D124](minor-decisions.md#d124)).
 
 ## Evaluar notas
 
@@ -105,9 +112,9 @@ flowchart TB
     class NOTES,MODEL external
 ```
 
-Con el asistente, cuando la corrida ya está guardada, y salvo que sea solo para comparar, Comandos llama también a Avisos, que está en el [diagrama siguiente](#avisar-y-consultar) ([D146](minor-decisions.md#d146)).
+Las flechas van de quien usa a lo que usa. En azul, lo que construimos; en gris, lo que está fuera. La línea punteada es la Regla simple, que reemplaza al Asistente en la corrida de comparación.
 
-Línea punteada: reemplaza al Asistente en la corrida de comparación. Azul, lo que construimos. Gris, lo que está fuera. Las flechas van de quien usa a lo que usa.
+Con la corrida ya guardada, Comandos llama también a Avisos, que está en el [diagrama siguiente](#avisar-y-consultar), salvo que sea solo para comparar ([D146](minor-decisions.md#d146)).
 
 En los tres diagramas faltan, para no llenarlos de flechas, dos componentes que usan casi todos: **Tipos comunes** y **Estudio**.
 
@@ -162,8 +169,12 @@ flowchart LR
 
 ## Quién puede usar a quién
 
-Cada grupo usa solo los de abajo en la tabla, y los componentes de un mismo grupo no se llaman entre sí, con dos excepciones: Estudio usa los Tipos comunes, y Lectura y citas toma de Privacidad el
-formato de las marcas, y nada más, para no mostrar una frase que traiga una. Además:
+Cada grupo usa solo los de abajo en la [tabla](#cuáles-son), y los componentes de un mismo grupo no se llaman entre sí. Hay dos excepciones:
+
+- Estudio usa los Tipos comunes;
+- Lectura y citas toma de Privacidad solo el formato de las marcas, como `[NOMBRE]`, para no mostrar una frase que traiga una.
+
+Además:
 
 - el Asistente no conoce los umbrales del estudio: en `study`, umbrales y nombres van en archivos distintos;
 - por eso, que un dato repetido no baste para descartar lo decide Elegibilidad, y Evaluación une a los dos;
@@ -193,39 +204,68 @@ Python no impide todo. La última columna dice qué pasa de verdad si alguien se
 
 **Lo que la estructura no puede garantizar:** que solo un dato bien verificado descarte a un paciente (R5). Depende de que la verificación sea buena, y se cubre con pruebas y medición.
 
-**Al construir,** un descuido fácil: las librerías de validación y de línea de comandos repiten por defecto el valor recibido en sus errores, y hay que desactivarlo. Además, una prueba recorre los 7 criterios y
-falla si a uno le falta su entrada en alguna tabla.
+**Un descuido fácil:** las librerías de validación y de línea de comandos repiten por defecto el valor recibido en sus errores, y hay que desactivarlo. Además, una prueba recorre los 7 criterios y falla si a uno le falta su entrada en
+alguna tabla.
 
 ## Los clientes de los modelos
 
-Hay dos, `ollama` y `claude`, cada uno en su archivo y con tres funciones: una pregunta, que recibe el texto autorizado y, en la segunda ronda, qué criterio preguntar, y devuelve la respuesta y sus tokens, y las otras dicen qué modelo responde y qué huella tiene lo que se le
-pide ([D24](minor-decisions.md#d24)). El comando elige uno con `--model` ([D140](minor-decisions.md#d140)) y se lo entrega a Evaluación. En las pruebas se pasa una función inventada.
+Hay dos, `ollama` y `claude`, cada uno en su archivo y con tres funciones ([D24](minor-decisions.md#d24)):
+
+- preguntar: recibe el texto autorizado y, en la segunda ronda, el criterio, y devuelve la respuesta y sus tokens;
+- decir qué modelo responde;
+- dar la huella de lo que se le pide, un código que cambia si cambian las instrucciones, el formato o los parámetros.
+
+El comando elige uno con `--model` ([D140](minor-decisions.md#d140)) y se lo entrega a Evaluación. En las pruebas se pasa una función inventada.
 
 - **Dentro de cada archivo:** cómo se llama, los parámetros, el nombre del modelo, cómo se leen los tokens y la traducción de sus errores.
 - **Igual para los dos:** las instrucciones, el mensaje con la nota, la respuesta y el error, que están en `assistant/model.py`; el formato que se pide y su validación, los reintentos, la verificación y qué hacer si falla.
-- **Antes de preguntar** se comprueba que el modelo esté instalado o, con Claude, que haya una sesión de suscripción ([D143](minor-decisions.md#d143)). Si no, se detiene ahí. No comprueba todo: con Claude, si falta cupo o conexión, o si Claude Code es una versión antigua, todas las notas quedan «no procesadas» por `no_model_answer`.
-- **Qué se aísla en Claude** está en [D142](minor-decisions.md#d142). Qué no se puede, en los [límites](known-limits.md#límites-del-método) y en las [pruebas de acceso](../research/model-access-tests.md#claude--p-dentro-del-sistema).
+- **Antes de preguntar** se comprueba que el modelo esté instalado o, con Claude, que haya una sesión de suscripción ([D143](minor-decisions.md#d143)). Si no, se detiene ahí. No comprueba todo: si con Claude falta cupo o conexión, o si Claude Code es una versión antigua, todas las
+  notas quedan «no procesadas» por `no_model_answer`.
+- **Qué se aísla en Claude** está en las [pruebas de acceso](../research/model-access-tests.md#claude--p-dentro-del-sistema), y el porqué, en [D142](minor-decisions.md#d142). Qué no se puede aislar, en los [límites](known-limits.md#límites-del-método).
 
 ## La grabación
 
-Una corrida con el modelo tiene dos partes: preguntar y grabar, y después evaluar leyendo ese archivo. Repetirla es saltarse la primera ([D125](minor-decisions.md#d125)).
+Es el archivo JSON con las respuestas del modelo. Una corrida con el modelo tiene dos partes: preguntar y grabar, y después evaluar leyendo ese archivo. Repetirla es saltarse la primera ([D125](minor-decisions.md#d125)).
 
-- **Dónde:** un archivo JSON nuevo por corrida en `data/recorded/`, con su fecha y hora UTC como nombre. Nunca reemplaza otro. Git lo ignora. Las publicadas tienen un nombre fijo ([D141](minor-decisions.md#d141)), los únicos que git acepta: ese nombre se pone recién después de buscar datos personales en ella ([D26](minor-decisions.md#d26)). `ollama.json` y `claude.json` traen las
-  60 notas oficiales, con las respuestas de la segunda medición y la segunda ronda de la tercera. Las dos de `new-notes/`, con los mismos nombres, las 12 [notas nuevas](../../data/trap-cases/README.md#segundos-reservados).
-- **Qué trae,** igual para los dos modelos: cuál respondió, la huella de lo que se le pide y, por nota, el texto enviado, la respuesta o el motivo de la falla, y los tokens y el tiempo de todos los intentos ([D25](minor-decisions.md#d25)).
-- **Si se pidió la segunda ronda,** trae además la huella de esas preguntas y, por cada una, lo mismo que una nota y su criterio. Va en el mismo archivo ([D154](minor-decisions.md#d154)). Una grabación sin ella sirve para `code` y `none`; con `second-round`, la corrida se
-  detiene (`no_second_round`).
-- **Completar una grabación:** `evaluate --model ollama --recording ARCHIVO --verify second-round` toma las respuestas de ese archivo, hace solo la segunda ronda, y escribe otro con las dos partes y con las notas que se pidió evaluar. Tiene que ser el mismo modelo
-  (`recording_of_another_model`), y antes de preguntar se comprueba que estén todas las notas, con el mismo texto. Si ya trae la segunda ronda de hoy, no pregunta nada ni escribe otro archivo.
-- **Qué no trae:** nada de la cuenta ni de la sesión de Claude; las instrucciones, que están en git; las notas bloqueadas, que no se envían; ni los intentos que fallaron antes de una respuesta.
-- **Retirar una nota,** si en lo enviado aparece un dato personal: en una copia con otro nombre, porque la corrida sigue con la original ([T20](known-limits.md#t20)), una persona deja en ella `"sent_text": null`, `"answer": null` y `"failure": "possible_personal_data"`. Los tres van juntos, también en cada pregunta de su segunda ronda: si queda alguno sin cambiar, el archivo no se
-  puede usar (`unreadable_recording`). Con el texto todavía ahí, se publicaría el dato.
-- **Cuándo no sirve:** si cambiaron las instrucciones, el formato, los parámetros o el texto de la nota, o si falta una. Sí sirve para evaluar solo una parte de sus notas. De las dos oficiales, una prueba revisa todas sus notas, porque un cambio al ocultar datos personales
-  impediría repetir la medición oficial. Si falla, dice solo cuántas no calzan: ni cuáles, ni su texto, ni lo que respondió el modelo. Otras evalúan y miden con cada una de las cuatro publicadas, y exigen las mismas cifras que sus reportes.
+**Dónde está.** En `data/recorded/`. Cada corrida crea un archivo nuevo, con su fecha y hora UTC como nombre, y nunca reemplaza otro. Git ignora esos archivos y acepta solo los cuatro publicados, que tienen un nombre fijo ([D141](minor-decisions.md#d141)). Ese nombre se pone recién
+después de buscar datos personales en la grabación ([D26](minor-decisions.md#d26)):
+
+| Archivos | Qué traen |
+|---|---|
+| `ollama.json` y `claude.json` | Las 60 notas del paquete, con las respuestas de la segunda medición y la segunda ronda de la tercera |
+| Los mismos nombres, en `new-notes/` | Las 12 [notas nuevas](../../data/trap-cases/README.md#segundos-reservados) |
+
+Varias pruebas evalúan y miden con cada una de las cuatro, y exigen las mismas cifras que sus reportes.
+
+**Qué trae** ([D25](minor-decisions.md#d25)), igual para los dos modelos:
+
+- qué modelo respondió y la huella de lo que se le pide;
+- por cada nota, su código, el texto enviado, la respuesta o el motivo de la falla, y los tokens y el tiempo de todos los intentos;
+- si se pidió la segunda ronda, la huella de esas preguntas y, por cada una, lo mismo que una nota y su criterio ([D154](minor-decisions.md#d154)).
+
+**Qué no trae:** nada de la cuenta ni de la sesión de Claude; las instrucciones, que están en git; las notas bloqueadas, que no se envían; ni los intentos que fallaron antes de una respuesta.
+
+**Al repetir una corrida:**
+
+- Sirve la grabación de cualquiera de los dos modelos. El modelo es el de la grabación, y no se compara con el instalado.
+- Cada nota se busca por su código. Se pueden evaluar solo algunas de sus notas, pero si falta una de las pedidas, la corrida se detiene.
+- Una nota que falló vuelve a quedar «no procesada».
+- No sirve si cambió [algo de lo que la invalida](#si-quieres-cambiar-algo).
+- Sin la segunda ronda, sirve para `code` y `none`. Con `second-round`, la corrida se detiene (`no_second_round`).
+
+**Completar una grabación.** `evaluate --model ollama --recording ARCHIVO --verify second-round` toma las respuestas de ese archivo, hace solo la segunda ronda, y escribe otro con las dos partes y con las notas que se pidió evaluar.
+
+- Tiene que ser el mismo modelo (`recording_of_another_model`).
+- Antes de preguntar se comprueba que estén todas las notas, con el mismo texto.
+- Si ya trae la segunda ronda de hoy, no pregunta nada ni escribe otro archivo.
+
+**Retirar una nota,** si en lo enviado aparece un dato personal. Se hace en una copia con otro nombre, porque la corrida sigue con la original ([T20](known-limits.md#t20)). Una persona deja en la copia `"sent_text": null`, `"answer": null` y `"failure": "possible_personal_data"`, también en
+cada pregunta de la segunda ronda de esa nota. Si falta uno de los tres, el archivo no se puede usar (`unreadable_recording`): con el texto todavía ahí, se publicaría el dato.
 
 ## Por dónde entra el usuario
 
-Por los comandos ([D14](../decisions.md#d14)), con `trial-screening` o con `python -m trial_screening`. `demo.py` corre los principales, uno tras otro ([D145](minor-decisions.md#d145)). No tienen reglas. Los flujos no imprimen: devuelven datos o, en las vistas y el reporte, el texto ya armado, para que una API pueda usarlos después sin cambiarlos.
+Por los comandos ([D14](../decisions.md#d14)), con `trial-screening` o con `python -m trial_screening`. `demo.py` corre los principales, uno tras otro ([D145](minor-decisions.md#d145)). Los flujos no imprimen: devuelven datos o, en las vistas y el
+reporte, el texto ya armado, para que una API pueda usarlos después sin cambiarlos.
 
 También por una interfaz web, que es opcional y va aparte.
 

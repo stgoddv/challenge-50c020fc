@@ -144,6 +144,16 @@ El 2026-12-19 se buscó, sin mirar ningún resultado, qué faltaba para saber si
 | Sin margen sobre criterios | [MIMIC-CTRL-2026][9] calcula sus intervalos remuestreando pacientes y no criterios, porque los de un mismo paciente no son independientes |
 | Límite exacto en vez de la regla de 3 | El [texto que la explica][27] la da para más de 30 casos |
 
+Y esto se descartó:
+
+| Medida | Por qué no |
+|---|---|
+| Un margen sobre criterios o citas, como «205 de 210» | Siguen siendo 30 notas, y el margen saldría falsamente angosto |
+| La regla de 3 | Con 0 de 10 da 30 %, y el límite exacto es 26 %. Mostrar los dos pone dos números para lo mismo |
+| El valor que cubre el 95 % de los tiempos (p95), con 30 notas | Es la penúltima: casi lo mismo que el máximo |
+| Correr el modelo sin la verificación, para saber cuánto aporta | Era otro camino de código justo antes de congelar. Se hizo después, en la [tercera medición](../../reports/README.md#qué-estrategia-elegir) |
+| Un límite de aprobación para las medidas nuevas | A esa altura no tendría respaldo |
+
 ## Qué tan firme es
 
 - **Bien respaldado:** que una métrica global esconde errores graves, y que lo no concluyente debe contarse en el total. Los márgenes y
@@ -158,34 +168,6 @@ El 2026-12-19 se buscó, sin mirar ningún resultado, qué faltaba para saber si
   mismo, pero no es una conclusión a ciegas.
 
 ## Detalle para construir
-
-### Tabla de resultados para el README
-
-Es la propuesta inicial. Lo que se informa hoy está en el [plan](../specs/evaluation-plan.md#5-qué-más-se-informa).
-
-> **Resultado.** El asistente descartó a _ de 10 candidatos y acertó _ de 30 notas. La regla simple descartó a _ y acertó _.
-> Con 30 notas, una diferencia de pocas notas puede ser azar.
-
-| | Mínimo | Asistente | Regla simple | Siempre «revisar» |
-|---|---|---|---|---|
-| Candidatos descartados (de 10) | 0 | _ | _ | 0 |
-| **Resultados correctos (de 30)** | 27 | _ | _ | 6 |
-| «Revisar» descartados (de 6) | 0 | _ | _ | 0 |
-| Candidatos detectados (de 10) | 9 | _ | _ | 0 |
-| Avisos de «posible candidato» correctos | — | _ de _ | _ de _ | — |
-| Enviadas a «revisar» (lo correcto: 6) | — | _ | _ | 30 |
-| Costo por nota | — | _ | 0 | 0 |
-
-Era una propuesta de formato, y por eso tiene espacios en blanco: los resultados están en los [reportes](../../reports/README.md). Debajo irían, en este orden:
-
-1. La matriz de 3 × 3 del asistente, con los errores graves marcados.
-2. «Solo acierta el asistente: _. Solo acierta la regla: _.»
-3. «Tres corridas: _, _ y _. _ de 30 notas dieron siempre lo mismo.»
-4. «Son 30 notas ficticias y parecidas. _ de 30 es compatible con una tasa real de _ a _ %. 0 de 10 no es riesgo cero: podría llegar a 26 %.»
-5. Los 3 errores explicados (CA7) y un enlace al reporte completo.
-
-Reglas de presentación: conteos antes que porcentajes («28 de 30»); requisitos y metas propias por separado; casos propios en otra tabla y
-nunca sumados; y una frase sobre las alternativas: «No usamos F1 porque no distingue perder a un candidato de mandarlo a revisar».
 
 ### Unidades y denominadores fáciles de errar
 

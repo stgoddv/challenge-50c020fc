@@ -87,8 +87,7 @@ Instrucciones y ejemplos en español, con campos y valores en inglés. Es una ex
 | Bilingüe | Ninguna ventaja medida, más del doble de instrucciones y dos versiones que pueden contradecirse. En [otro sistema de GenSIE][26], los prompts más largos empeoraron a los modelos chicos |
 | Traducir las notas | Empeora la extracción y rompe la cita literal (R3) |
 
-- **No se parte comparando idiomas.** La prueba descrita abajo queda para el caso de no llegar a la meta de extracción. Lo esperable es que
-  diga «no se ve diferencia», y antes conviene mejorar la redacción, que pesa más.
+- **No se compararon idiomas en este sistema.** Con las instrucciones en español se llegó a la meta. Con notas tan pocas no se vería una diferencia de 1 o 2 puntos, que es la que anticipan los estudios, y mejorar la redacción pesa más.
 - **Una cita traducida no pasa como dato bueno,** porque el código comprueba que el texto citado esté en la nota
   ([D4](../decisions.md#d4), [D5](../decisions.md#d5)).
 
@@ -116,32 +115,6 @@ Instrucciones y ejemplos en español, con campos y valores en inglés. Es una ex
 - Preferir frases descriptivas a acumular «NUNCA» y «SIEMPRE», y decir qué hacer en vez de qué no hacer. Lo sugieren [Anthropic][27] y un
   [estudio sin revisión de pares][8].
 - Incluir de 3 a 5 ejemplos en español ([Anthropic][27]): una negación, un familiar, un medicamento suspendido y un dato ausente.
-
-### Prueba de idioma, si hace falta
-
-Con unas 60 notas que no sean las etiquetadas oficiales y la respuesta esperada escrita antes. Mismo esquema, mismos ejemplos y misma
-configuración. Son 180 llamadas por modelo.
-
-| Variante | Instrucciones | Para qué |
-|---|---|---|
-| A | Español | La elegida |
-| B | Inglés, traducción fiel de A | La comparación |
-| A2 | Español, otra redacción con el mismo contenido | Cuánto cambia el resultado solo por redactar distinto |
-
-Se mide: citas literales, citas traducidas, acierto por campo, «no está» cuando sí estaba, errores de negación y de familiar, y tokens.
-
-| Unidad | Las variantes difieren en | Diferencia mínima detectable |
-|---|---|---|
-| 60 notas, nota completa correcta | 20 % de las notas | 16 puntos |
-| 420 decisiones (60 notas por 7 criterios) | 10 % de las decisiones | 4,4 puntos |
-| 420 decisiones | 5 % de las decisiones | 3,1 puntos |
-
-Cálculos propios, con prueba pareada al 5 % y 80 % de potencia. Las decisiones de una misma nota no son independientes: en la práctica hay que
-contar con 5 a 6 puntos, y calcular el intervalo remuestreando notas completas.
-
-**Regla, fijada antes de medir:** cambiar a inglés solo si B supera a A por 5 puntos o más, el intervalo excluye el cero y la diferencia es
-mayor que la de A con A2. Un error que descarte mal a un candidato se mira caso a caso, aunque no alcance significancia. Con 60 notas no se puede
-demostrar una diferencia de 1 o 2 puntos, que es la que anticipan los estudios.
 
 ## Fuentes
 

@@ -135,5 +135,5 @@ Cada dato vive en un solo lugar, y los demás lo enlazan o lo citan por su códi
 - **`docs/` describe lo que existe.** Si al construir o probar cambia una regla, una cifra, un supuesto o una decisión, o aparece una nueva, se actualiza en el mismo PR, junto con todo lo que la cita. El revisor lo
   comprueba.
 - Toda decisión lleva su porqué y qué se descartó. Si no hay una razón documentada, se declara como criterio nuestro: no se inventa.
-- Los códigos no se reutilizan. Lo descartado o reemplazado se marca, no se borra, y dice qué prueba lo cambió.
+- Los códigos no se reutilizan. Lo reemplazado o resuelto no se borra: pasa a una tabla corta al final de su documento, que dice en una línea qué lo cambió.
 - Lo pendiente de corregir dice qué falta, por qué no se corrigió, qué consecuencia tiene y cuándo retomarlo. No son los límites del método, que van en el mismo archivo y, resumidos, en el README, ni las mejoras futuras, que van en el roadmap.

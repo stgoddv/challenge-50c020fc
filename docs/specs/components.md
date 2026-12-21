@@ -1,7 +1,7 @@
 # Componentes
 
-Las partes del código, qué hace cada una y quién puede usar a quién. Los diagramas siguen el modelo C4 ([D105](minor-decisions.md#d105)); el de contexto está en
-[diseño](../design.md).
+Las partes del código, qué hace cada una y quién puede usar a quién. Los diagramas siguen el modelo C4 ([D105](minor-decisions.md#d105)); el recorrido de una nota está en el
+[resumen](../README.md#cómo-funciona).
 
 ## Cuáles son
 

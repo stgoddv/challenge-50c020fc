@@ -13,7 +13,7 @@ el mismo cambio: este documento describe lo que se construyó, no lo que se pens
 **Cómo se decidió.** Primero, qué dicen los requisitos. Si no lo resuelven, se comparan varias opciones por lo que se gana y lo que se pierde, y pesan en
 este orden: no descartar mal a un paciente, no mostrar un dato personal, y ser simple y comprobable. Donde se puede medir, se parte por la opción más
 simple y se cambia solo si una prueba lo pide ([qué se probaría primero](specs/build-plan.md#si-algo-falla)). Donde es una garantía, o donde una falla no se notaría, se toma la más segura desde el
-comienzo. Lo marcado **por probar** es un punto de partida que las pruebas pueden cambiar. Hasta ahora se ha medido solo con las notas de desarrollo ([qué dio](specs/build-plan.md#ajustar-el-modelo)), no con las oficiales.
+comienzo. Lo marcado **por probar** es un punto de partida que las pruebas pueden cambiar. Qué dio cada medición está en los [reportes](../reports/README.md).
 
 | # | Decisión | Estado |
 |---|---|---|

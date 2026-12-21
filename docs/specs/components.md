@@ -231,7 +231,7 @@ después de buscar datos personales en la grabación ([D26](minor-decisions.md#d
 | Archivos | Qué traen |
 |---|---|
 | `ollama.json` y `claude.json` | Las 60 notas del paquete, con las respuestas de la segunda medición |
-| Los mismos nombres, en `new-notes/` | Las 12 [notas nuevas](../../data/trap-cases/README.md#notas-nuevas) |
+| Los mismos nombres, en `demanding-notes/` | Las 48 [notas propias](../../data/trap-cases/README.md#la-prueba-exigente) |
 
 Varias pruebas evalúan y miden con cada una de las cuatro, y exigen las mismas cifras que sus reportes.
 
@@ -280,6 +280,6 @@ Está en `webapp/`, fuera del programa ([D147](minor-decisions.md#d147)). Es una
 - **Una decisión queda siempre en el paciente que está a la vista:** el botón lleva su código, así que un clic tardío sobre el anterior no hace nada. Y en el primer segundo no se registra ninguna, porque suele ser el segundo clic de uno doble.
 - **Palabras de la pantalla.** Una evaluación tiene su propio número, que es su lugar en la lista, y no el de sus corridas. Un aviso que nadie abrió dice «Nuevo», con un punto que dibuja el estilo, porque los íconos de Streamlit salen sin relleno, donde los comandos dicen «generado»: a un médico esa palabra no le dice nada.
 - **Evalúa las 60 notas, y mide contra las 30 respuestas oficiales** ([D151](minor-decisions.md#d151)). Las lee solo el comando `compare`, en otro proceso, y da totales: ninguna nota se muestra con su respuesta. `figures.py` toma las cifras de su tabla por el nombre de cada fila, y si algo no calza, no muestra ninguna y dice que no se pueden leer.
-- **Las cifras de las 12 notas nuevas son las publicadas.** Están escritas en `measurement.md`, con los textos de la pestaña, y una prueba las compara con el [reporte 7](../../reports/7-tercera-medicion-estrategias-modelo-local.md).
+- **Las cifras de las 48 notas propias son las publicadas.** Están escritas en `measurement.md`, con los textos de la pestaña, y una prueba las compara con el [reporte 7](../../reports/7-comparacion-48-notas-modelo-local.md).
 - **No muestra una nota ni una grabación** ([D89](minor-decisions.md#d89)). Las citas van como texto simple, porque con formato podrían verse distintas de la nota (R3).
 - **Solo se abre desde el mismo equipo,** no envía estadísticas de uso, y trae su tipografía y su ícono: abrir una página no pide nada a otro equipo. Los colores, los bordes y la letra están en `webapp/.streamlit/config.toml`, y lo que eso no alcanza, en `webapp/style.css`. Ahí una tarjeta completa pasa a ser su botón, que sigue ahí para el teclado y el lector de pantalla.

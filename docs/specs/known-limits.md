@@ -26,7 +26,7 @@ Con la IA con rieles, en nuestras notas escritas para encontrar errores:
 | Notas | Quedaron en «revisar» | Lo correcto |
 |---|---|---|
 | Las 10 difíciles, segunda medición ([reporte](../../reports/5-segunda-medicion-casos-reservados.md)) | 8 | 2 |
-| Las 12 nuevas, tercera medición ([reporte](../../reports/9-tercera-medicion-notas-nuevas.md)) | 10 | 3 |
+| Las 48 propias, tercera medición ([reporte](../../reports/7-comparacion-48-notas-modelo-local.md)) | 34 | 12 |
 
 ### La orden escondida
 

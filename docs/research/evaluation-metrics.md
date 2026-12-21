@@ -151,7 +151,7 @@ Y esto se descartó:
 | Un margen sobre criterios o citas, como «205 de 210» | Siguen siendo 30 notas, y el margen saldría falsamente angosto |
 | La regla de 3 | Con 0 de 10 da 30 %, y el límite exacto es 26 %. Mostrar los dos pone dos números para lo mismo |
 | El valor que cubre el 95 % de los tiempos (p95), con 30 notas | Es la penúltima: casi lo mismo que el máximo |
-| Correr el modelo sin la verificación, para saber cuánto aporta | Era otro camino de código justo antes de congelar. Se hizo después, en la [tercera medición](../../reports/README.md#qué-estrategia-elegir) |
+| Correr el modelo sin la verificación, para saber cuánto aporta | Era otro camino de código justo antes de congelar. Se hizo después, en la [tercera medición](../../reports/README.md#las-48-notas-propias) |
 | Un límite de aprobación para las medidas nuevas | A esa altura no tendría respaldo |
 
 ## Qué tan firme es

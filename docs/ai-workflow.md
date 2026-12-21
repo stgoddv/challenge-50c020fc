@@ -29,7 +29,7 @@ Un agente programaba y otro distinto buscaba cómo romperlo. En lo delicado, la 
 Así se hicieron las estrategias para comprobar lo que dice la IA:
 
 1. **Un agente las programó,** y las probó solo con notas que ya se conocían.
-2. **Otro, sin ver el código, escribió lo que las mide:** [12 notas nuevas](../data/trap-cases/second-reserved-notes.toml), cada una con su respuesta. Las notas se corrieron por primera vez al medir, con todo congelado.
+2. **Otro, sin ver el código, escribió lo que las mide:** [12 notas nuevas](../data/trap-cases/demanding-notes.toml), cada una con su respuesta. Las notas se corrieron por primera vez al medir, con todo congelado.
 3. **Un tercero, distinto de los dos anteriores, intentó romperlas.**
 
 ## Qué controles automáticos puse

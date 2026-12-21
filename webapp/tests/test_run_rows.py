@@ -1,18 +1,23 @@
 """Checks that the pages say the same as the commands. All the patients are invented."""
 
+from datetime import timedelta
+
 import pytest
 from sample_project import CANDIDATE, DISCARDED, NOTES, REVIEW, UNPROCESSED, build_run
 
 from evaluation_cases import answer, build_note, missing, unknown
 from run_rows import (
     describe_discard,
+    describe_evaluation,
     describe_history,
     describe_missing,
     describe_unprocessed,
     lacks_alerts,
     list_criteria,
     name_missing,
+    name_model,
 )
+from strategies import SavedEvaluation
 from trial_screening.domain import (
     Alert,
     AlertResponse,
@@ -29,6 +34,7 @@ from trial_screening.domain import (
     Value,
 )
 from trial_screening.queries import show_missing_data, show_patient
+from trial_screening.storage import SavedRun
 from trial_screening.study.wording import CRITERION_NAMES
 
 DATE = build_run().started_at
@@ -130,3 +136,38 @@ def test_only_a_run_of_the_assistant_can_lack_alerts():
     assert not lacks_alerts(build_run(), everyone)
     assert not lacks_alerts(build_run(notes=NOTES[2:3]), set())
     assert not lacks_alerts(build_run(Evaluator.KEYWORD_RULE), set())
+
+
+def test_a_patient_to_review_without_an_alert_is_missing_one_and_a_discarded_one_is_not():
+    everyone = {note.patient_id for note in NOTES}
+    assert lacks_alerts(build_run(), everyone - {REVIEW})
+    assert lacks_alerts(build_run(), everyone - {CANDIDATE})
+    assert not lacks_alerts(build_run(), everyone - {DISCARDED})
+
+
+def test_an_evaluation_is_dated_when_its_first_run_began():
+    runs = tuple(
+        SavedRun(
+            run_id=place,
+            evaluator=Evaluator.ASSISTANT,
+            source_file="notes.csv",
+            started_at=DATE + timedelta(minutes=place),
+            note_count=60,
+        )
+        for place in (1, 2, 3)
+    )
+    assert (
+        describe_evaluation(SavedEvaluation(4, runs)) == "N.º 4 · 60 notas · 2026-12-20 15:03 UTC"
+    )
+
+
+@pytest.mark.parametrize(
+    ("model", "name"),
+    [
+        ("claude-haiku-5-5", "Claude Haiku 5.5"),
+        ("gemma4:e4b@c6eb396dbd59", "gemma4:e4b"),
+        ("invented:1b", "invented:1b"),
+    ],
+)
+def test_a_model_is_named_in_a_short_way(model, name):
+    assert name_model(model) == name

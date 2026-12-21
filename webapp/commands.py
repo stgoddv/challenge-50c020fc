@@ -8,6 +8,7 @@ from pathlib import Path
 from threading import Lock
 from time import monotonic
 
+from figures import UnreadableFiguresError
 from trial_screening.alerts import AlertProblem
 from trial_screening.assistant.model import ModelError
 from trial_screening.assistant.recording import RecordingProblem
@@ -47,6 +48,7 @@ ERROR_EXPLANATIONS = {
     MeasurementProblem.NOTES_CHANGED: (
         "Las notas cambiaron después de esta evaluación. Hay que evaluarlas otra vez."
     ),
+    str(UnreadableFiguresError()): "Las cifras de la medición no se pueden leer.",
     AlertProblem.ALERT_NOT_FOUND: "Ese aviso ya no existe.",
 }
 

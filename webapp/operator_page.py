@@ -258,11 +258,20 @@ def _show_end(evaluation: EvaluationProcess, evaluations: Sequence[SavedEvaluati
         (each for each in evaluations if any(run.run_id in run_ids for run in each.runs)), None
     )
     if evaluation.is_cancelled:
-        st.warning("La evaluación se canceló.")
+        st.warning(f"La evaluación se canceló. {_describe_saved_after_cancel(ended)}".strip())
     elif evaluation.exit_code:
         st.error(f"{_describe_failure(ended)} {explain_error(find_error(output))}")
     if ended and ended.run_in_use:
         _show_summary(ended, ended.run_in_use)
+
+
+def _describe_saved_after_cancel(ended: SavedEvaluation | None) -> str:
+    """Returns what stays after cancelling: nothing, or an evaluation that is missing strategies."""
+    if ended is None:
+        return "No se guardó nada."
+    if ended.missing:
+        return f"La evaluación n.º {ended.number} quedó incompleta."
+    return ""
 
 
 def _describe_failure(ended: SavedEvaluation | None) -> str:
@@ -271,7 +280,8 @@ def _describe_failure(ended: SavedEvaluation | None) -> str:
         return "La evaluación no se completó."
     return (
         f"La evaluación n.º {ended.number} quedó incompleta. "
-        f"Falta: {name_strategies(ended.missing)}."
+        f"No se pudo calcular: {name_strategies(ended.missing)}. "
+        "Son formas de comparar que se ven en «Medición»."
     )
 
 
@@ -310,7 +320,7 @@ def _show_saved(evaluations: Sequence[SavedEvaluation]) -> None:
     if not evaluations:
         st.markdown("Todavía no hay ninguna.")
     for evaluation in evaluations:
-        missing = " · incompleta" if evaluation.missing else ""
+        missing = " · incompleta: no se pudo calcular todo" if evaluation.missing else ""
         st.markdown(f"{describe_evaluation(evaluation)}{missing}")
 
 

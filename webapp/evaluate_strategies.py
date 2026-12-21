@@ -22,8 +22,9 @@ def main(source: Sequence[str]) -> int:
             return exit_codes[0]
         source = ("--model", cli.ModelSource.RECORDING, "--recording", recording)
     exit_codes += [_evaluate(strategy, source) for strategy in others]
-    # Without the answers of a model, the keyword rule alone would look like an evaluation.
-    if not all(exit_codes):
+    # The keyword rule is saved only after a run of the assistant: alone, it would look like a
+    # whole evaluation.
+    if any(code == 0 for code in exit_codes):
         exit_codes.append(_evaluate(keyword_rule, source))
     return max(exit_codes)
 

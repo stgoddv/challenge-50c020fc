@@ -8,8 +8,9 @@ from trial_screening.storage import SavedRun
 
 type Strategy = Verification | Evaluator
 
-# In the order that they are evaluated. The first one asks the model, and the others read what it
-# answered. The second one, the only that reaches a doctor, is not left for the end.
+# In the order that they are evaluated, which evaluate_strategies relies on. The first one asks the
+# model, and the others read what it answered. The one in use, the only one that reaches a doctor,
+# goes second so that a cancellation leaves it saved. The keyword rule goes last.
 STRATEGY_NAMES: dict[Strategy, str] = {
     Verification.SECOND_ROUND: "IA con rieles y segunda lectura",
     Verification.CODE: "IA con rieles",

@@ -11,7 +11,7 @@ La IA se puede usar de varias maneras, y cada evaluación las calcula todas para
 
 {official}
 
-En la medición publicada, además, todas las citas eran literales y no se encontraron datos personales a la vista. Costo: US\$ 0 con el modelo local; con Claude Haiku, unos US\$ 0,0009 por nota.
+En la medición publicada, además, todas las citas eran literales y no se encontraron datos personales a la vista. Costo: US\$ 0 con el modelo local; con Claude Haiku, unos US\$ 0,0009 por nota si se pagara por uso.
 
 ### Prueba más exigente: 12 notas con frases nuevas
 

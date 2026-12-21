@@ -522,6 +522,22 @@ def test_a_new_database_does_not_show_the_figures_of_the_previous_one(open_page,
     assert "2026-12-21 09:00" in app.selectbox[0].options[0]
 
 
+def test_the_measurement_says_which_model_answered(open_page, compared):
+    save_press(model="claude-haiku-5-5")
+    page = read_page(open_measurement(open_page(TEAM)))
+    assert "Respondió el modelo Claude Haiku 5.5. Calculada con la evaluación n.º 1" in page
+
+
+def test_an_evaluation_with_two_models_is_not_measured(open_page, compared):
+    """The press of the app cannot make it, but two commands in a row can."""
+    save_sample(build_run(verification=Verification.SECOND_ROUND))
+    save_sample(build_run(verification=Verification.CODE, model="other:7b"))
+    app = open_measurement(open_page(TEAM))
+    assert "modelos distintos" in app.error[0].value
+    assert compared == []
+    assert "Candidatos descartados" not in read_page(app)
+
+
 def test_a_strategy_that_is_missing_is_said_in_the_measurement(open_page, compared):
     save_sample(build_run())
     page = read_page(open_measurement(open_page(TEAM)))
@@ -546,6 +562,7 @@ def test_a_measurement_that_fails_says_why_and_shows_no_figure(
     app = open_measurement(open_page(TEAM))
     assert app.error[0].value.startswith("No se pudo medir.")
     assert code in app.error[0].value
+    assert ("no se pueden leer" in app.error[0].value) == (code == "unreadable_figures")
     assert "Candidatos descartados" not in read_page(app)
 
 
@@ -619,15 +636,16 @@ def show_ended(monkeypatch, output, exit_code=0, is_cancelled=False):
 
 def test_the_end_shows_the_figures_and_leads_to_its_alerts(open_page, monkeypatch):
     """A newer run, made in a terminal, is not taken for its result."""
+    save_press()
     run_ids = save_press(unprocessed=UNPROCESSED)
     save_sample(build_run())
     output = "\n".join(f"Corrida {run_id}, asistente: 4 notas" for run_id in run_ids.values())
     show_ended(monkeypatch, output)
     app = open_page(OPERATOR)
     assert [metric.value for metric in app.metric] == ["4", "1", "3"]
-    assert app.success[0].value == "Evaluación n.º 1 guardada."
+    assert app.success[0].value == "Evaluación n.º 2 guardada."
     press(app, "Ver como médico")
-    assert app.selectbox[0].value == 1
+    assert app.selectbox[0].value == 2
 
 
 def test_a_failure_is_explained_and_an_older_run_is_not_taken_for_its_result(
@@ -648,11 +666,14 @@ def test_one_strategy_that_fails_is_named_and_the_rest_can_be_seen(open_page, mo
     show_ended(monkeypatch, output, exit_code=1)
     app = open_page(OPERATOR)
     message = app.error[0].value
-    assert "n.º 1 quedó incompleta. Falta: IA con rieles y segunda lectura." in message
+    assert (
+        "n.º 1 quedó incompleta. No se pudo calcular: IA con rieles y segunda lectura." in message
+    )
+    assert "formas de comparar que se ven en «Medición»" in message
     assert "La grabación no trae la segunda lectura" in message
     assert not app.success
     assert "Ver como médico" in find_buttons(app)
-    assert "UTC · incompleta" in read_page(app)
+    assert "UTC · incompleta: no se pudo calcular todo" in read_page(app)
 
 
 def test_a_run_saved_without_its_alerts_says_how_to_create_them(open_page, monkeypatch):
@@ -666,7 +687,7 @@ def test_a_run_saved_without_its_alerts_says_how_to_create_them(open_page, monke
 def test_a_cancelled_evaluation_is_not_shown_as_a_failure(open_page, monkeypatch):
     show_ended(monkeypatch, "", exit_code=1, is_cancelled=True)
     app = open_page(OPERATOR)
-    assert app.warning[0].value == "La evaluación se canceló."
+    assert app.warning[0].value == "La evaluación se canceló. No se guardó nada."
     assert not app.error
 
 
@@ -674,6 +695,9 @@ def test_one_that_was_cancelled_before_the_alerts_does_not_lead_to_them(open_pag
     run_id = save_sample(build_run(verification=Verification.SECOND_ROUND))
     show_ended(monkeypatch, f"Corrida {run_id}, asistente", exit_code=1, is_cancelled=True)
     app = open_page(OPERATOR)
+    assert app.warning[0].value == (
+        "La evaluación se canceló. La evaluación n.º 1 quedó incompleta."
+    )
     assert not app.metric
     assert "Ver como médico" not in find_buttons(app)
 

@@ -19,7 +19,7 @@ from components import (
     warn_of_unprocessed,
 )
 from figures import Figures, UnreadableFiguresError, read_figures
-from run_rows import describe_evaluation, name_missing
+from run_rows import describe_evaluation, name_missing, name_model
 from strategies import STRATEGY_IN_USE, STRATEGY_NAMES, SavedEvaluation, name_strategies
 from trial_screening.domain import NoteEvaluation, Outcome, Run
 from trial_screening.measurement.measuring import MINIMUM_CORRECT
@@ -115,12 +115,24 @@ def _show_official_figures(evaluation: SavedEvaluation) -> None:
     # The one in use goes first.
     strategies = sorted(STRATEGY_NAMES, key=lambda each: each is not STRATEGY_IN_USE)
     runs = {each: run for each in strategies if (run := evaluation.find_run(each))}
+    # Those that read a recording are the assistant: the keyword rule has no model.
+    origins = {
+        (run.model, run.recording_file) for run in map(load_saved_run, runs.values()) if run.model
+    }
+    if len(origins) > 1:
+        st.error(
+            "Esta evaluación junta respuestas de modelos distintos, y no se pueden comparar. "
+            "Pídele al operador una nueva."
+        )
+        return
+    [(model, _)] = origins
     try:
         figures = _measure(tuple(runs.values()))
     except (CommandError, UnreadableFiguresError) as error:
         st.error(f"No se pudo medir. {explain_error(str(error))}")
         return
     st.markdown(
+        f"Respondió el modelo {name_model(model)}. "
         f"Calculada con la evaluación n.º {evaluation.number} y las respuestas oficiales. "
         f"Meta: {MINIMUM_CORRECT} resultados correctos."
     )

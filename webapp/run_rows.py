@@ -1,5 +1,6 @@
 """Turns a saved run into the words that the pages show. It decides nothing about a patient."""
 
+import re
 from collections.abc import Container
 from dataclasses import dataclass
 from datetime import datetime
@@ -35,6 +36,8 @@ MISSING_REASONS = {
     UnknownReason.DOUBTFUL: "es confuso",
     UnknownReason.UNVERIFIED: "no se pudo comprobar",
 }
+# The name that the recording keeps: "claude-haiku-5-5".
+CLAUDE_MODEL = re.compile(r"claude-(\w+)-(\d+)-(\d+)")
 
 
 @dataclass(frozen=True)
@@ -53,6 +56,13 @@ class CriterionRow:
 def write_date(date: datetime) -> str:
     """Returns a date that is already in UTC."""
     return f"{date:%Y-%m-%d %H:%M} UTC"
+
+
+def name_model(model: str) -> str:
+    """Returns a short name of a model: no digest of its files, and words for Claude."""
+    name = model.split("@")[0]
+    claude = CLAUDE_MODEL.fullmatch(name)
+    return f"Claude {claude[1].capitalize()} {claude[2]}.{claude[3]}" if claude else name
 
 
 def describe_evaluation(evaluation: SavedEvaluation) -> str:

@@ -64,6 +64,7 @@ def build_run(
     unprocessed=(),
     verification=Verification.CODE,
     started_at=STARTED_AT,
+    model="invented:1b",
 ):
     """A run of invented patients."""
     uses_model = evaluator is Evaluator.ASSISTANT
@@ -75,7 +76,7 @@ def build_run(
         version="3f9a",
         evaluations=notes,
         unprocessed=unprocessed,
-        model="invented:1b" if uses_model else None,
+        model=model if uses_model else None,
         recording_file="data/recorded/invented.json" if uses_model else None,
         verification=verification if uses_model else None,
     )

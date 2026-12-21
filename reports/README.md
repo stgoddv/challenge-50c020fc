@@ -34,7 +34,7 @@ Lo demás se comprobó en las 60 notas del paquete, con `--verify code`, el valo
 
 Son 21 posibles candidatos, 15 no candidatos y 12 para revisar. Se evalúan de tres formas, con `--verify` y `--evaluator`:
 
-- **IA sin verificación extra** (`--verify none`): se acepta lo que diga la IA, si su frase está en la nota.
+- **IA** (`--verify none`): se acepta lo que diga la IA, si su frase está en la nota.
 - **IA con verificación extra** (`--verify code`, el valor por defecto): el dato vale solo si el código lee lo mismo en la nota. Si no, lo mira una persona.
 - **Palabras clave, sin IA** (`--evaluator keyword_rule`): busca palabras como «insulina».
 
@@ -42,8 +42,8 @@ Son los [reportes 7 y 8](#los-reportes), con las grabaciones de `data/recorded/d
 
 | Forma | Modelo | Candidatos descartados por error | Otros descartes equivocados | Marcados candidato por error | Revisión innecesaria | Bien clasificadas, de 48 |
 |---|---|---|---|---|---|---|
-| IA sin verificación extra | Local | 0 de 21 | 1 de 12 | 3 | 2 | 42 |
-| IA sin verificación extra | Haiku | 0 de 21 | 0 de 12 | 1 | 1 | 46 |
+| IA | Local | 0 de 21 | 1 de 12 | 3 | 2 | 42 |
+| IA | Haiku | 0 de 21 | 0 de 12 | 1 | 1 | 46 |
 | IA con verificación extra | Local y Haiku, igual | 0 de 21 | 0 de 12 | 0 | 22 | 26 |
 | Palabras clave | Ninguno | **5 de 21** | **3 de 12** | 0 | 17 | 23 |
 
@@ -51,8 +51,8 @@ Las cifras técnicas de los mismos reportes, con el conteo de cada porcentaje. L
 
 | Forma | Modelo | Recall | Precision | NPV | Accuracy | Abstention rate |
 |---|---|---|---|---|---|---|
-| IA sin verificación extra | Local | 90 % (19 de 21) | 86 % (19 de 22) | 93 % (14 de 15) | 88 % (42 de 48) | 23 % (11 de 48) |
-| IA sin verificación extra | Haiku | 95 % (20 de 21) | 95 % (20 de 21) | 100 % (15 de 15) | 96 % (46 de 48) | 25 % (12 de 48) |
+| IA | Local | 90 % (19 de 21) | 86 % (19 de 22) | 93 % (14 de 15) | 88 % (42 de 48) | 23 % (11 de 48) |
+| IA | Haiku | 95 % (20 de 21) | 95 % (20 de 21) | 100 % (15 de 15) | 96 % (46 de 48) | 25 % (12 de 48) |
 | IA con verificación extra | Local y Haiku, igual | 24 % (5 de 21) | 100 % (5 de 5) | 100 % (9 de 9) | 54 % (26 de 48) | 71 % (34 de 48) |
 | Palabras clave | Ninguno | 24 % (5 de 21) | 100 % (5 de 5) | 53 % (9 de 17) | 48 % (23 de 48) | 54 % (26 de 48) |
 

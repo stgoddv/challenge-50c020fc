@@ -36,7 +36,7 @@ Estas cifras son las publicadas, con el modelo local. No salen de la evaluación
 
 ### Cosas a notar
 
-- **Ninguna de las dos formas con IA descartó a un candidato.** Palabras clave descartó a 5 de 21.
+- **Ninguna de las dos formas con IA descartó a un candidato.** Palabras clave descartó a 5.
 - **La IA** clasificó bien 42 de 48 notas. De las otras 6:
   - 3 quedaron como «posible candidato» sin serlo. El médico recibe el aviso y puede notarlo.
   - 2 quedaron en «revisar» sin necesidad.
@@ -63,3 +63,9 @@ Se toma «posible candidato» como la clase positiva.
 - **NPV:** de los marcados «no candidato», cuántos lo eran.
 - **Accuracy:** cuántas notas quedaron en la clase correcta, de las tres.
 - **Abstention rate:** cuántas notas se enviaron a «revisar», sobre el total.
+
+**Cómo elegir**
+
+- **Si la clínica quiere encontrar más candidatos y revisar menos a mano,** le conviene la **IA**. De los 21 candidatos encontró 19, y los otros 2 quedaron en «revisar», así que no perdió a ninguno. El costo son 4 errores: marcó como candidatos a 3 pacientes que no lo eran, y dejó como «no candidato» a 1 que había que revisar.
+- **Si prefiere no equivocarse, aunque revise más,** le conviene la **IA con verificación extra**. No cometió ninguno de esos errores. El costo es más revisión manual: dejó 34 de las 48 notas para revisar a mano, contra 11 de la IA sola.
+- **Palabras clave** no conviene en ningún caso: perdió a 5 de los 21 candidatos, porque los dejó como «no candidato».

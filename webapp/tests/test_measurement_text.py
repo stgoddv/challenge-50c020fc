@@ -28,7 +28,7 @@ HEADINGS = (
     "Conclusión",
     "Anexo técnico",
 )
-# What no text of the page says: it does not choose a form, nor says which one is in use.
+# What no text of the page says: it does not tell which form is in use, nor recommends one to all.
 FORBIDDEN = ("en uso", "la que usamos", "rieles", "por defecto", "recomend", "F1")
 
 
@@ -134,11 +134,38 @@ def test_the_annex_explains_each_metric():
     assert [metric for metric in ANNEX_METRICS if f"- **{metric}:**" not in annex] == []
 
 
+def read_count(cell):
+    """Returns the 19 of «90 % (19 de 21)»."""
+    return int(re.search(r"\((\d+) de", cell)[1])
+
+
+def test_the_advice_of_the_annex_has_the_numbers_of_the_report():
+    advice = find_section("Anexo técnico").partition("**Cómo elegir**")[2]
+    (ai, verified, rule), (ai_cells, verified_cells, _) = read_report()
+    found = read_count(ai_cells["Recall"])
+    # The candidates that were not found went to a review only if none was discarded.
+    assert ai.lost_candidates == 0
+    assert (
+        f"De los {ai.candidates} candidatos encontró {found}, "
+        f"y los otros {ai.candidates - found} quedaron en «revisar»" in advice
+    )
+    assert f"El costo son {ai.false_candidates + ai.wrongly_discarded} errores" in advice
+    assert f"candidatos a {ai.false_candidates} pacientes que no lo eran" in advice
+    assert f"«no candidato» a {ai.wrongly_discarded} que había que revisar" in advice
+    assert verified.false_candidates == verified.wrongly_discarded == 0
+    reviews = [read_count(cells["Abstention rate"]) for cells in (verified_cells, ai_cells)]
+    assert (
+        f"dejó {reviews[0]} de las {ai.total} notas para revisar a mano, "
+        f"contra {reviews[1]} de la IA sola" in advice
+    )
+    assert f"perdió a {rule.lost_candidates} de los {rule.candidates} candidatos" in advice
+
+
 def test_the_things_to_notice_have_the_numbers_of_the_report():
     notice = find_section("Cosas a notar")
     ai, verified, rule = read_report()[0]
     assert ai.lost_candidates == verified.lost_candidates == 0
-    assert f"Palabras clave descartó a {rule.lost_candidates} de {rule.candidates}." in notice
+    assert f"Palabras clave descartó a {rule.lost_candidates}." in notice
     others = ai.total - ai.right_outcomes
     assert (
         f"clasificó bien {ai.right_outcomes} de {ai.total} notas. De las otras {others}:" in notice

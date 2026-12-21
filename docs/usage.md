@@ -134,16 +134,16 @@ uv run trial-screening compare --official --runs 3 1 2
 
 Para Claude Haiku, los dos que usan el asistente llevan `--recording data/recorded/claude.json`. Dan las cifras publicadas, y CA3 (ningún dato personal a la vista) queda «pendiente», porque la lista de datos personales no se publica. También son las de la segunda medición, menos sus repeticiones. La grabación de la primera medición no se publica.
 
-**Las tres estrategias, en las 12 notas nuevas.** Son las corridas 5 a 7:
+**Las tres estrategias, en las 12 notas nuevas.** Son las corridas 4 a 6:
 
 ```bash
 uv run trial-screening evaluate --own-notes data/trap-cases/second-reserved-notes.toml --recording data/recorded/new-notes/ollama.json --verify none
 uv run trial-screening evaluate --own-notes data/trap-cases/second-reserved-notes.toml --recording data/recorded/new-notes/ollama.json --verify code
 uv run trial-screening evaluate --own-notes data/trap-cases/second-reserved-notes.toml --evaluator keyword_rule
-uv run trial-screening compare --runs 5 6 7
+uv run trial-screening compare --runs 4 5 6
 ```
 
-Los errores de esas notas, uno por uno, salen con `measure --run 6 --compare-with 8`. Para Claude Haiku, la grabación es `data/recorded/new-notes/claude.json`. Los resultados están en los [reportes](../reports/README.md), y cada uno dice la versión del código que midió.
+Los errores de esas notas, uno por uno, salen con `measure --run 5 --compare-with 6`. Para Claude Haiku, la grabación es `data/recorded/new-notes/claude.json`. Los resultados están en los [reportes](../reports/README.md), y cada uno dice la versión del código que midió.
 
 **Qué muestra `measure`.** Los aciertos, las condiciones que se cumplen y cada error, del más grave al menos grave. Con `--official` compara con las 30 respuestas oficiales; sin esa opción, con respuestas propias, que sirven para encontrar errores y no para decir cuánto acierta. Además se puede:
 

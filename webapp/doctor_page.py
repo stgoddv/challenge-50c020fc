@@ -9,6 +9,7 @@ from components import (
     EVALUATION_NUMBER,
     LIST_HEIGHT,
     bring_into_view,
+    choose_outcome,
     choose_patient,
     choose_remembered,
     get_open_note,
@@ -31,6 +32,8 @@ from trial_screening.domain import (
 )
 from trial_screening.storage import StorageError, load_alerts
 
+# The outcomes that have an alert. The patients who are not candidates are listed apart.
+ALERT_OUTCOMES = (Outcome.CANDIDATE, Outcome.REVIEW)
 # That the doctor saw it is registered by opening it.
 DECISION_BUTTONS = {
     DoctorResponse.ACCEPTED: "Acepto evaluar",
@@ -118,11 +121,24 @@ def _show_list(
         st.markdown("No tienes avisos en esta evaluación.")
     dates = {code: write_date(_get_last_change(alert)) for code, alert in alerts.items()}
     statuses = {code: _describe_status(alert) for code, alert in alerts.items()}
-    choose_patient(list_key, alerted, dates, statuses)
+    outcome = _choose_outcome(list_key, alerted)
+    shown = [note for note in alerted if outcome in (None, note.evaluation.outcome)]
+    choose_patient(list_key, shown, dates, statuses)
     if discarded:
         st.subheader(f"Sin aviso: {len(discarded)}", anchor=False)
         st.caption("No califican para el estudio. Puedes revisar por qué.")
         choose_patient(list_key, discarded, {})
+
+
+def _choose_outcome(list_key: str, alerted: Sequence[NoteEvaluation]) -> Outcome | None:
+    """Offers to see only the candidates or only those to review, when there are of each."""
+    counts = {
+        outcome: sum(note.evaluation.outcome is outcome for note in alerted)
+        for outcome in ALERT_OUTCOMES
+    }
+    counts = {outcome: count for outcome, count in counts.items() if count}
+    # Opens with everyone: filtering is up to the doctor.
+    return choose_outcome(f"outcome_{list_key}", counts, default=None) if counts else None
 
 
 def _describe_status(alert: Alert) -> str:

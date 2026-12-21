@@ -117,6 +117,19 @@ def choose_patient(
                 st.rerun()
 
 
+def choose_outcome(
+    key: str, counts: Mapping[Outcome, int], default: Outcome | None
+) -> Outcome | None:
+    """Shows a button for each outcome with its patients, and returns the chosen one."""
+    return st.pills(
+        "Resultado",
+        list(counts),
+        default=default,
+        format_func=lambda each: f"{OUTCOME_NAMES[each].capitalize()}: {counts[each]}",
+        key=key,
+    )
+
+
 def get_open_note(list_key: str, notes: Iterable[NoteEvaluation]) -> NoteEvaluation | None:
     """Returns the patient that was opened in this list, and not in the one of another user."""
     opened = _get_open_id(list_key)

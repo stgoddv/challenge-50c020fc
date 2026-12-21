@@ -206,6 +206,51 @@ def test_hu1_a_doctor_sees_their_alerts_and_none_of_another(open_page):
     assert OTHER_PATIENT not in page
 
 
+def list_alerted(app):
+    """The patients that the doctor can open, in the order of the page."""
+    return [
+        label.removeprefix("Abrir ") for label in find_buttons(app) if label.startswith("Abrir")
+    ]
+
+
+def test_the_alerts_open_without_a_filter_and_offer_the_groups_that_exist(open_page):
+    save_sample(build_run())
+    app = open_alerts(open_page)
+    [filter_] = app.button_group
+    assert [option.content for option in filter_.proto.options] == [
+        "Posible candidato: 1",
+        "Revisar: 1",
+    ]
+    assert filter_.value is None
+    assert list_alerted(app) == [CANDIDATE, REVIEW, DISCARDED]
+
+
+def test_the_filter_of_the_alerts_leaves_the_discarded_where_they_are(open_page):
+    save_sample(build_run())
+    app = open_alerts(open_page)
+    app.button_group[0].set_value(Outcome.REVIEW).run()
+    check_no_fault(app)
+    assert list_alerted(app) == [REVIEW, DISCARDED]
+    page = read_page(app)
+    assert "Avisos: 2\n" in page
+    assert "Sin aviso: 1\n" in page
+    app.button_group[0].set_value(Outcome.CANDIDATE).run()
+    assert list_alerted(app) == [CANDIDATE, DISCARDED]
+    app.button_group[0].set_value(None).run()
+    assert list_alerted(app) == [CANDIDATE, REVIEW, DISCARDED]
+
+
+def test_a_group_without_alerts_has_no_button(open_page):
+    save_sample(build_run(notes=(NOTES[0], NOTES[2])))
+    [filter_] = open_alerts(open_page).button_group
+    assert [option.content for option in filter_.proto.options] == ["Posible candidato: 1"]
+
+
+def test_without_alerts_there_is_no_filter(open_page):
+    save_sample(build_run(notes=NOTES[2:3]))
+    assert not open_alerts(open_page).button_group
+
+
 def test_d148_opening_an_alert_shows_it_as_it_was_saved_and_marks_it_once(open_page):
     run_id = save_sample(build_run())
     app = open_alerts(open_page)

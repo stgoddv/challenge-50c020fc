@@ -8,6 +8,7 @@ from commands import CommandError, compare_with_official, explain_error
 from components import (
     LIST_HEIGHT,
     bring_into_view,
+    choose_outcome,
     choose_patient,
     get_open_note,
     list_evaluations,
@@ -24,7 +25,6 @@ from strategies import STRATEGY_NAMES, SavedEvaluation, name_strategies
 from trial_screening.domain import NoteEvaluation, Outcome, Run
 from trial_screening.measurement.measuring import MINIMUM_CORRECT
 from trial_screening.storage import SavedRun
-from trial_screening.study.wording import OUTCOME_NAMES
 
 MEASUREMENT = Path(__file__).with_name("measurement.md")
 # Where the text leaves room for the figures of the chosen evaluation.
@@ -64,14 +64,10 @@ def _show_patients(run_id: int, run: Run) -> None:
 
     It never marks an alert as seen: only its doctor does.
     """
-    outcome = st.pills(
-        "Resultado",
-        list(Outcome),
-        # Without anyone to review, the list would open empty.
-        default=Outcome.REVIEW if _count(run, Outcome.REVIEW) else None,
-        format_func=lambda each: f"{OUTCOME_NAMES[each].capitalize()}: {_count(run, each)}",
-        key=f"outcome_{run_id}",
-    )
+    counts = {outcome: _count(run, outcome) for outcome in Outcome}
+    # Without anyone to review, the list would open empty.
+    default = Outcome.REVIEW if counts[Outcome.REVIEW] else None
+    outcome = choose_outcome(f"outcome_{run_id}", counts, default)
     notes = [note for note in run.evaluations if outcome in (None, note.evaluation.outcome)]
     list_key = f"team_{run_id}"
     left, right = st.columns([2, 3], gap="large")

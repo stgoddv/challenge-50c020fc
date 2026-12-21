@@ -1,23 +1,26 @@
 """The page of the doctor: their alerts, what supports each one, and the response."""
 
 from collections.abc import Mapping, Sequence
+from datetime import datetime
 
 import streamlit as st
 
 from components import (
+    EVALUATION_NUMBER,
     LIST_HEIGHT,
     bring_into_view,
     choose_patient,
     choose_remembered,
-    choose_run,
     get_open_note,
     is_just_opened,
+    list_evaluations,
+    load_saved_run,
     show_criteria,
     show_note_title,
     show_nothing_yet,
     show_title,
 )
-from run_rows import describe_history, describe_status, lacks_alerts
+from run_rows import describe_evaluation, describe_history, lacks_alerts, write_date
 from trial_screening import cli
 from trial_screening.alerts import mark_as_seen, record_response, require_own_patient
 from trial_screening.domain import (
@@ -27,33 +30,42 @@ from trial_screening.domain import (
     Outcome,
     Run,
 )
-from trial_screening.storage import StorageError, list_runs, load_alerts, load_run
+from trial_screening.storage import StorageError, load_alerts
 
 # That the doctor saw it is registered by opening it.
 DECISION_BUTTONS = {
     DoctorResponse.ACCEPTED: "Acepto evaluar",
     DoctorResponse.DISMISSED: "Descarto",
 }
+NEW_ALERT = ":primary[● Nuevo]"
+RESPONSE_STATUSES = {
+    DoctorResponse.SEEN: ":material/visibility: Visto",
+    DoctorResponse.ACCEPTED: ":green[:material/check: Aceptado]",
+    DoctorResponse.DISMISSED: ":gray[:material/close: Descartado]",
+}
 
 
 def main() -> None:
-    """Asks for the run and the doctor, and shows a list with the detail next to it."""
+    """Asks for the evaluation and the doctor, and shows a list with the detail next to it."""
     show_title(
         "Mis avisos",
         "Pacientes tuyos que podrían calificar para el estudio EST-01, con la frase de la nota "
         "que lo respalda. La decisión es tuya.",
     )
-    # The others are only for comparing: they create no alerts.
-    runs = [each for each in list_runs(cli.DATABASE) if each.is_for_doctors]
-    if not runs:
+    # Only the run of the strategy in use is for a doctor. The others are only to compare.
+    evaluations = {each.number: each for each in list_evaluations() if each.run_in_use}
+    if not evaluations:
         show_nothing_yet("Todavía no hay avisos. Aparecen cuando el operador evalúa las notas.")
         return
     left, right = st.columns([3, 2])
     with left:
-        run_id = choose_run(runs)
-    if run_id is None:
+        # None is chosen beforehand, so that nobody reads another one by mistake.
+        names = {number: describe_evaluation(each) for number, each in evaluations.items()}
+        number = choose_remembered("Evaluación", names, EVALUATION_NUMBER, "Elige una evaluación")
+    if number is None:
         return
-    run = load_run(cli.DATABASE, run_id)
+    saved = evaluations[number].run_in_use
+    run_id, run = saved.run_id, load_saved_run(saved)
     doctor_ids = sorted({note.doctor_id for note in run.evaluations})
     with right:
         doctor_id = choose_remembered(
@@ -62,7 +74,7 @@ def main() -> None:
     if run.unprocessed:
         st.warning(
             "Algunas notas no se pudieron procesar, y una podría ser de un paciente tuyo. "
-            "Las ve el equipo científico, en «Datos que faltan»."
+            "Las ve el equipo científico."
         )
     if doctor_id is not None:
         _show_patients(run_id, run, doctor_id)
@@ -103,12 +115,24 @@ def _show_list(
         st.warning("Faltan avisos de esta evaluación por crear. Avísale al operador.")
     elif not alerted:
         st.markdown("No tienes avisos en esta evaluación.")
-    statuses = {note.patient_id: describe_status(alerts[note.patient_id]) for note in alerted}
-    choose_patient(list_key, alerted, statuses)
+    dates = {code: write_date(_get_last_change(alert)) for code, alert in alerts.items()}
+    statuses = {code: _describe_status(alert) for code, alert in alerts.items()}
+    choose_patient(list_key, alerted, dates, statuses)
     if discarded:
         st.subheader(f"Sin aviso: {len(discarded)}", anchor=False)
         st.caption("No califican para el estudio. Puedes revisar por qué.")
         choose_patient(list_key, discarded, {})
+
+
+def _describe_status(alert: Alert) -> str:
+    """Returns what the doctor did with an alert, with an icon."""
+    current = alert.current_response
+    return RESPONSE_STATUSES[current.response] if current else NEW_ALERT
+
+
+def _get_last_change(alert: Alert) -> datetime:
+    """Returns since when an alert has its status."""
+    return (alert.current_response or alert).created_at
 
 
 def _show_alert(run_id: int, alert: Alert) -> None:

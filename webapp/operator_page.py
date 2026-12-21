@@ -11,21 +11,30 @@ from commands import (
     explain_error,
     find_error,
     find_progress,
-    find_saved_run,
+    find_saved_runs,
     read_log,
 )
-from components import RUN_ID, press_card, show_card, show_check, show_table, show_title
-from run_rows import describe_run, lacks_alerts, list_unprocessed
+from components import (
+    EVALUATION_NUMBER,
+    list_evaluations,
+    load_saved_run,
+    press_card,
+    show_card,
+    show_title,
+    warn_of_unprocessed,
+)
+from run_rows import describe_evaluation, lacks_alerts
+from strategies import SavedEvaluation, name_strategies
 from trial_screening import cli
 from trial_screening.assistant import claude, ollama
 from trial_screening.assistant.model import ModelError
-from trial_screening.domain import Evaluator, Verification
-from trial_screening.storage import list_runs, load_alerts, load_run
-from trial_screening.study.wording import VERIFICATION_NAMES
+from trial_screening.storage import SavedRun, load_alerts
 
 PUBLISHED = (cli.PUBLISHED_RECORDING, cli.RECORDINGS / "claude.json")
-DOCTOR_PAGE = "doctor_page.py"
-READERS = {"Ver como médico": DOCTOR_PAGE, "Ver como equipo científico": "team_page.py"}
+READERS = {
+    "Ver como médico": "doctor_page.py",
+    "Ver como equipo científico": "team_page.py",
+}
 REFRESH_SECONDS = 1
 DETECTION_SECONDS = 60
 
@@ -60,23 +69,6 @@ CLAUDE = Source(
     "El texto sale del equipo.",
     ("--model", cli.ModelSource.CLAUDE),
 )
-KEYWORD_RULE = Source(
-    "Regla simple",
-    ":material/rule:",
-    "Busca palabras clave. No crea avisos para el médico: sirve solo para la Medición.",
-    ("--evaluator", Evaluator.KEYWORD_RULE),
-)
-# Without confirming, it is only to compare, and that is done with the commands.
-VERIFICATION_DETAILS = {
-    Verification.CODE: (
-        "Un dato se usa solo si el código lee lo mismo que el modelo. Ante la duda, «revisar»."
-    ),
-    Verification.SECOND_ROUND: (
-        "Si el código no reconoce la frase, se le pregunta otra vez al modelo, y el dato se usa si "
-        "lo repite. Para descartar a un paciente sigue haciendo falta el código. Tarda más, y una "
-        "grabación sirve solo si trae la segunda ronda."
-    ),
-}
 CLIENTS = {OLLAMA: ollama, CLAUDE: claude}
 PREPARATION = {
     OLLAMA: f"""\
@@ -101,13 +93,12 @@ def main() -> None:
     evaluation = _get_evaluation()
     if evaluation.is_running:
         _follow()
-    else:
-        _show_end(evaluation)
-        options = _show_sources()
-        if options and st.session_state["source"] != KEYWORD_RULE.name:
-            options += _choose_verification()
-        _show_start(evaluation, options)
-    _show_saved_runs()
+        # The one that is being saved would look incomplete.
+        return
+    evaluations = list_evaluations()
+    _show_end(evaluation, evaluations)
+    _show_start(evaluation, _show_sources())
+    _show_saved(evaluations)
 
 
 @st.cache_resource
@@ -128,21 +119,20 @@ def _show_sources() -> tuple[str, ...] | None:
     for column, source in zip(st.columns(3), (RECORDING, OLLAMA, CLAUDE), strict=True):
         with column:
             options[source.name] = _show_source(source)
-    _show_keyword_rule()
-    options[KEYWORD_RULE.name] = KEYWORD_RULE.options
     return options.get(st.session_state["source"])
 
 
 def _show_source(source: Source) -> tuple[str, ...] | None:
     """Shows a way to get the answers. Returns the options of the command, or None if not ready."""
-    with show_card(source.name, height="stretch"):
+    is_chosen = st.session_state["source"] == source.name
+    with show_card(source.name, height="stretch", is_chosen=is_chosen):
         with st.container(horizontal=True, vertical_alignment="center", gap="small"):
             title = f":primary[{source.icon}] {source.name}"
             st.subheader(title, anchor=False, width="content")
             if source in CLIENTS:
                 _show_availability(source)
-            if st.session_state["source"] == source.name:
-                show_check(source.name)
+            if is_chosen:
+                st.markdown(":primary[:material/check_circle:]", width="content")
         st.markdown(source.details)
         if source in CLIENTS and not _is_available(source.name):
             st.markdown(":primary[:material/help: Cómo prepararlo]")
@@ -153,19 +143,6 @@ def _show_source(source: Source) -> tuple[str, ...] | None:
         if options:
             _offer(source)
     return options
-
-
-def _show_keyword_rule() -> None:
-    """Shows the keyword rule apart and smaller: it is not another way to alert a doctor."""
-    st.space("small")
-    st.markdown("**Para comparar: regla simple, sin IA**")
-    narrow, _ = st.columns([2, 1])
-    with narrow, show_card(KEYWORD_RULE.name):
-        with st.container(horizontal=True, vertical_alignment="center", gap="small"):
-            st.caption(KEYWORD_RULE.details, width="content")
-            if st.session_state["source"] == KEYWORD_RULE.name:
-                show_check(KEYWORD_RULE.name)
-        _offer(KEYWORD_RULE)
 
 
 def _offer(source: Source) -> None:
@@ -202,20 +179,6 @@ def _choose_recording() -> tuple[str, ...] | None:
         return None
     chosen = st.selectbox("Archivo", files, format_func=_name_recording)
     return (*RECORDING.options, "--recording", chosen.as_posix())
-
-
-def _choose_verification() -> tuple[str, ...]:
-    """Asks how to confirm what the model says. Returns the options that change the usual way."""
-    st.subheader("¿Cómo se confirma cada dato?", anchor=False)
-    chosen = st.radio(
-        "Cómo se confirma cada dato",
-        list(VERIFICATION_DETAILS),
-        format_func=lambda each: VERIFICATION_NAMES[each].capitalize(),
-        horizontal=True,
-        label_visibility="collapsed",
-    )
-    st.caption(VERIFICATION_DETAILS[chosen])
-    return () if chosen is Verification.CODE else ("--verify", chosen)
 
 
 @st.cache_data(ttl=DETECTION_SECONDS, show_spinner="Buscando los modelos…")
@@ -272,7 +235,9 @@ def _follow() -> None:
         progress = find_progress(output)
         if progress:
             note, total = progress
-            st.progress(note / total, text=f"Nota {note} de {total}")
+            is_answered = note == total
+            text = "Calculando los resultados…" if is_answered else f"Nota {note} de {total}"
+            st.progress(note / total, text=text)
         elif evaluation.source in (OLLAMA.name, CLAUDE.name):
             st.markdown("La primera nota puede tardar algunos minutos.")
         else:
@@ -283,31 +248,45 @@ def _follow() -> None:
             st.rerun()
 
 
-def _show_end(evaluation: EvaluationProcess) -> None:
+def _show_end(evaluation: EvaluationProcess, evaluations: Sequence[SavedEvaluation]) -> None:
     """Shows how the last evaluation ended: its figures, or what went wrong."""
     if evaluation.exit_code is None:
         return
     output = read_log()
+    run_ids = find_saved_runs(output)
+    ended = next(
+        (each for each in evaluations if any(run.run_id in run_ids for run in each.runs)), None
+    )
     if evaluation.is_cancelled:
         st.warning("La evaluación se canceló.")
     elif evaluation.exit_code:
-        st.error(f"La evaluación no se completó. {explain_error(find_error(output))}")
-    run_id = find_saved_run(output)
-    if run_id in {run.run_id for run in list_runs(cli.DATABASE)}:
-        _show_summary(run_id)
+        st.error(f"{_describe_failure(ended)} {explain_error(find_error(output))}")
+    if ended and ended.run_in_use:
+        _show_summary(ended, ended.run_in_use)
 
 
-def _show_summary(run_id: int) -> None:
+def _describe_failure(ended: SavedEvaluation | None) -> str:
+    """Returns what is missing after a failure. Only here the operator reads about strategies."""
+    if ended is None or not ended.missing:
+        return "La evaluación no se completó."
+    return (
+        f"La evaluación n.º {ended.number} quedó incompleta. "
+        f"Falta: {name_strategies(ended.missing)}."
+    )
+
+
+def _show_summary(evaluation: SavedEvaluation, saved: SavedRun) -> None:
     """Shows how many notes were evaluated, and where to see them. No result of a patient."""
-    run = load_run(cli.DATABASE, run_id)
-    saved_alerts = {alert.patient_id for alert in load_alerts(cli.DATABASE, run_id)}
-    if run.evaluations:
-        st.success(f"Evaluación n.º {run_id} guardada.")
-    else:
+    run = load_saved_run(saved)
+    saved_alerts = {alert.patient_id for alert in load_alerts(cli.DATABASE, saved.run_id)}
+    if not run.evaluations:
         st.error(
-            f"Evaluación n.º {run_id}: ninguna nota se pudo evaluar. Si el modelo no respondió, lo "
-            "más probable es que falte conexión o cupo, o que su programa sea una versión antigua."
+            f"Evaluación n.º {evaluation.number}: ninguna nota se pudo evaluar. Si el modelo no "
+            "respondió, lo más probable es que falte conexión o cupo, o que su programa sea una "
+            "versión antigua."
         )
+    elif not evaluation.missing:
+        st.success(f"Evaluación n.º {evaluation.number} guardada.")
     evaluated, unprocessed, alerts = st.columns(3)
     evaluated.metric("Notas evaluadas", len(run.evaluations))
     unprocessed.metric("No procesadas", len(run.unprocessed))
@@ -315,28 +294,24 @@ def _show_summary(run_id: int) -> None:
     if lacks_alerts(run, saved_alerts):
         st.warning(
             "Faltan avisos por crear. En una terminal: "
-            f"`uv run trial-screening generate-alerts --run {run_id}`"
+            f"`uv run trial-screening generate-alerts --run {saved.run_id}`"
         )
-    if run.unprocessed:
-        with st.expander("Notas no procesadas, y por qué"):
-            show_table(list_unprocessed(run))
+    warn_of_unprocessed(run)
     with st.container(horizontal=True):
         for label, page in READERS.items():
-            if page == DOCTOR_PAGE and not run.is_for_doctors:
-                continue
             if st.button(label, key=page):
-                st.session_state[RUN_ID] = run_id
+                st.session_state[EVALUATION_NUMBER] = evaluation.number
                 st.switch_page(page)
 
 
-def _show_saved_runs() -> None:
-    """Shows the runs there are, the newest first."""
-    runs = list_runs(cli.DATABASE)
+def _show_saved(evaluations: Sequence[SavedEvaluation]) -> None:
+    """Shows the evaluations there are, the newest first."""
     st.subheader("Evaluaciones guardadas", anchor=False)
-    if not runs:
+    if not evaluations:
         st.markdown("Todavía no hay ninguna.")
-    for run in reversed(runs):
-        st.markdown(describe_run(run))
+    for evaluation in evaluations:
+        missing = " · incompleta" if evaluation.missing else ""
+        st.markdown(f"{describe_evaluation(evaluation)}{missing}")
 
 
 main()

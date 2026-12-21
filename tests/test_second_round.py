@@ -326,7 +326,7 @@ def test_the_name_of_an_exam_does_not_support_the_words_of_the_criterion():
 def test_a_number_without_years_is_not_an_age():
     facts = {"age": found("60", "Pesa 60 kg")}
     assert_gives(
-        SECOND, Criterion.AGE, "Señora, pesa 60 kg.", facts, {Criterion.AGE: facts}, IN_REVIEW
+        SECOND, Criterion.AGE, "Vive sola. Pesa 60 kg.", facts, {Criterion.AGE: facts}, IN_REVIEW
     )
 
 

@@ -1,9 +1,8 @@
-# Private working material
+# Local working files
 tmp/
-CLAUDE.md
 CLAUDE.local.md
 AGENTS.md
-.claude/
+.claude/settings.local.json
 
 # Recorded model answers. Only the published ones are in git, after searching them for personal data
 data/recorded/*

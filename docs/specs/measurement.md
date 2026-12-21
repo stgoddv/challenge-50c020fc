@@ -8,6 +8,8 @@ evaluar las notas    → crea la corrida 7 y sus avisos
 medir la corrida 7   → compara y reporta
 ```
 
+Y otro comando pone varias corridas ya medibles [en una sola tabla](#comparar-varias-corridas).
+
 Se miden corridas del asistente y de la regla simple. El costo no se informa, porque ninguno de los dos modelos cobra por llamada: si un día se usa un servicio pagado, los tokens están en la grabación.
 
 - **Propósito:** saber con números cuánto acierta el asistente antes de usarlo, y cómo le va frente a una regla simple.
@@ -53,7 +55,7 @@ Se miden corridas del asistente y de la regla simple. El costo no se informa, po
   - sirve igual para las notas oficiales y para las propias, cambiando las respuestas esperadas;
   - las columnas se leen por su nombre. Si falta una, o si una palabra no es de las oficiales, se detiene: con columnas corridas saldrían cifras creíbles pero falsas. El error no dice la nota ni el valor;
   - dos corridas se comparan solo si leyeron el mismo archivo, con las mismas notas, el mismo texto y la misma versión del código, y si la segunda es de la regla simple ([D124](minor-decisions.md#d124));
-  - una repetición cumple lo mismo, es del mismo modelo y tiene **otras respuestas grabadas**: dos corridas evaluadas desde la misma grabación, o desde una copia, coinciden siempre, y no probarían nada.
+  - una repetición cumple lo mismo, es del mismo modelo, confirmó los datos de la misma forma y tiene **otras respuestas grabadas**: dos corridas evaluadas desde la misma grabación, o desde una copia, coinciden siempre, y no probarían nada.
 - **Si falla:** si no se indica la corrida, o no existe, se detiene y muestra las que hay ([D82](minor-decisions.md#d82)). También se detiene si ninguna nota de la corrida tiene respuesta esperada, si ya no encuentra el archivo
   de las notas, o si sus notas ya no son las que leyó la corrida (`notes_changed`). Lo mismo si la grabación de la corrida ya no está, o no trae todas sus notas: sin ella no se puede comprobar CA3. Cambiar solo una respuesta esperada no lo impide. De un archivo que estaba fuera del proyecto solo se guardó el nombre, así que esa corrida
   no se puede medir, salvo que se copien las mismas notas a la raíz del proyecto.
@@ -83,7 +85,7 @@ En todas las notas de la corrida, contra el archivo del que salieron ([D91](mino
 |---|---|
 | Citas (CA2) | Toda cita está tal cual en **su** nota, también las que van dentro de los avisos. Que todo `cumple` y `no_cumple` lleve cita (R2) no se mide: una evaluación no se puede crear ni leer sin ella |
 | Datos personales (CA3) | Ninguno en la salida ni en lo enviado al modelo |
-| Avisos (R7, CA6), solo en corridas del asistente | Hay exactamente uno por cada posible candidato y cada «revisar», y ninguno para el resto. Cada uno tiene 60 palabras o menos, contadas por espacios, dice que podría calificar y que la decisión es del médico, y pone cada criterio bajo su título y en ningún otro, con todas sus citas o solo con su nombre. Sus datos personales se miran en CA3, porque los patrones pueden dar una falsa alarma. Si la corrida no tiene sus avisos, no se cumple, y en la regla simple queda «sin casos» |
+| Avisos (R7, CA6), solo en corridas del asistente | Hay exactamente uno por cada posible candidato y cada «revisar», y ninguno para el resto. Cada uno tiene 60 palabras o menos, contadas por espacios, dice que podría calificar y que la decisión es del médico, y pone cada criterio bajo su título y en ningún otro, con todas sus citas o solo con su nombre. Sus datos personales se miran en CA3, porque los patrones pueden dar una falsa alarma. Si la corrida no tiene sus avisos, no se cumple. En la regla simple y en una corrida sin confirmar queda «sin casos», porque no los crean |
 
 **Medición comprueba con código propio.** Si buscara datos personales con la misma función que los filtró al guardar, pasaría siempre.
 
@@ -100,7 +102,7 @@ En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya
 
 - se busca con reglas, en las citas, en los avisos, en lo enviado al modelo y en lo que respondió, cualquier correo, teléfono o RUT: una `@`; 7 dígitos o más, separados por hasta 4 signos o por cualquier cantidad de espacios; o 6 tras «fono», «teléfono», «tel»,
   «cel» o «celular». Son patrones propios, y ven los correos, teléfonos y RUT que el ocultamiento cubre y los números largos que la revisión previa bloquea. No ven nombres, ni un número de 6 dígitos tras una etiqueta mal escrita («Télefono 212345»). Pueden dar una falsa alarma, que se mira a
-  mano. Lo enviado está en la grabación que cada corrida dejó anotada, para no medir con la de otra ([D25](minor-decisions.md#d25)).
+  mano. Si la grabación trae una segunda ronda, se busca también en ella, aunque la corrida no la haya usado: el archivo se puede publicar. Lo enviado está en la grabación que cada corrida dejó anotada, para no medir con la de otra ([D25](minor-decisions.md#d25)).
   **Una grabación usada en una corrida no se edita ni se reemplaza:** la medición lee la que haya hoy con ese nombre, y no nota el cambio ([T20](known-limits.md#t20));
 - **un modelo local** lista los datos personales de las notas ([D149](minor-decisions.md#d149)), después de las corridas y antes del reporte, y se buscan uno por uno en los mismos lugares. No depende de nuestras
   reglas. La lista va en `output/`, que git ignora, y se indica al medir con `--personal-data`. En otra carpeta, git no la ignora;
@@ -129,16 +131,31 @@ En CA4, sin HbA1c nadie puede quedar como posible candidato, aunque otro dato ya
   - en la medición oficial, dice sobre cuántas notas es cada cifra, porque la corrida lee 60 y solo 30 tienen respuesta. Los resultados, los criterios, los errores, CA1, CA4 y CA5 son de las 30. CA2, CA3, CA6, el
     tiempo, los tokens y lo que no aceptó la verificación son de todas las de la corrida. Una nota sin respuesta no cuenta como error ni como acierto, pero si no se procesó, se nombra. Si la corrida no leyó todas las notas del archivo, también lo dice;
   - en la medición oficial, dice que la primera es a ciegas, salvo en NOTA-025 y NOTA-028;
-  - informa el tiempo por nota, sin promedio: la primera respuesta, con el modelo recién cargado, tarda varias veces más y lo movería. Si el servicio es pagado, el costo por nota (RF11). El tiempo y los tokens suman todos los intentos;
+  - informa el tiempo por nota, sin promedio: la primera respuesta, con el modelo recién cargado, tarda varias veces más y lo movería. Si el servicio es pagado, el costo por nota (RF11). El tiempo y los tokens suman todos los intentos y, si la corrida usó la segunda ronda, también sus preguntas;
   - cuenta, sin juzgarlos, los criterios que quedaron «no verificado». Sale de lo guardado, así que no ve un rechazo que no cambió el criterio: la fecha de una diabetes tipo 1, o un embarazo que no aplica;
   - lleva la fecha de la corrida, no la de hoy, para que medir dos veces dé el mismo texto. No reemplaza a uno anterior;
-  - dice qué corridas midió, con qué modelo y versión. Si el código que mide es de otra versión, lo advierte, porque las cifras podrían venir del cambio. No se detiene: impediría repetir la medición más adelante;
+  - dice qué corridas midió, con qué modelo y versión, y cómo se confirmaron sus datos ([D152](minor-decisions.md#d152)). Si el código que mide es de otra versión, lo advierte, porque las cifras podrían venir del cambio. No se detiene: impediría repetir la medición más adelante;
   - las notas propias se informan aparte, nunca sumadas a las oficiales. Sus mínimos no son los de un grupo de 30: solo se exige que nadie quede descartado por error;
   - no contiene el texto de las notas ni datos personales. Si una cita está alterada o trae un posible dato personal, dice la nota y el criterio, y no copia la cita.
 - **Cómo termina el comando:** con 0 si se midió, aunque falle una condición, porque es un resultado y no un error del programa; con 1 si algo impidió medir o guardar el reporte; con 2 si los argumentos no son válidos o
   falta la corrida; con 130 si alguien lo corta.
 - **Qué no hace:** no explica los errores ni saca conclusiones: lo hace una persona.
 - **Origen:** CA7, RF10, RF11, RNF5.
+
+## Comparar varias corridas
+
+```
+compare --runs 3 4 5 6 [--official] [--report ARCHIVO]
+```
+
+Pone en una tabla las corridas que se indiquen, en ese orden, una por columna. Sirve para ver qué cambia con cada forma de confirmar los datos, junto a la regla simple o a otro modelo.
+
+- **Usa la misma medición** que `measure`: las mismas respuestas, los mismos conteos y las mismas exigencias. Las corridas tienen que haber leído las mismas notas con el mismo código ([D124](minor-decisions.md#d124)).
+- **Qué muestra:** candidatos descartados por error, otros descartes equivocados, resultados correctos, candidatos falsos, enviadas a «revisar» y cuántas eran, no procesadas, criterios correctos, preguntas al modelo por nota, segundos por nota y si el
+  texto sale del equipo.
+- **Debajo dice qué se gana y qué se paga** con cada una, y no cuál es mejor: depende de cuánto pesa cada error, y eso no lo decide el programa.
+- **Qué no hace:** no comprueba las condiciones obligatorias ni muestra los errores. Para eso se mide cada corrida.
+- Las preguntas por nota no cuentan los reintentos, que la grabación no guarda.
 
 ## La regla simple
 

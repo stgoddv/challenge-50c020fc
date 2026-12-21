@@ -64,7 +64,7 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
 ### D3. Una sola llamada por nota, sin agentes, RAG ni framework
 
 - **Decisión.** Cada nota se resuelve con una llamada al modelo, que devuelve los datos de los 7 criterios con un esquema fijo. El resto del sistema no depende de
-  cuántas llamadas hay.
+  cuántas llamadas hay. Si se pide la [segunda ronda](specs/verification.md#la-segunda-ronda), algunas notas llevan además una pregunta corta por criterio.
 - **Por qué.** La nota tiene entre 80 y 200 palabras: cabe completa, y los pasos son siempre los mismos. Un agente que decida qué hacer, una búsqueda de fragmentos
   o un framework agregarían partes que medir sin resolver nada.
 - **Alternativas.** Una llamada por criterio o por grupos: más costo y más respuestas que coordinar. Un agente, RAG o un framework:
@@ -85,6 +85,8 @@ comienzo. Lo marcado **por probar** es un punto de partida que las pruebas puede
   - Aceptar solo frases que el código reconoce por completo: en un ensayo rechazó 11 de 19 datos buenos.
   - Pedirle más datos al mismo modelo: los responde el mismo lector que se equivocó.
   - Un segundo modelo: más costo, y menos explicable.
+- **Qué cambió después.** Sigue siendo lo que se hace por defecto. Quien evalúa puede pedir una [segunda ronda](specs/verification.md#la-segunda-ronda): si el código no reconoce la frase, basta que el modelo repita el dato, salvo para descartar. Es
+  «pedirle más datos al mismo modelo», que se había descartado: por eso no descarta, y no vale si el código lee otra cosa ([D153](specs/minor-decisions.md#d153)).
 - **Costo.** Hay que mantener una tabla de nombres. Una nota clara va a «revisar» si el modelo falla, o si está escrita de una forma que el código no lee, como «DM2». Y un error pasa si los dos
   se equivocan igual ([qué queda abierto](specs/verification.md#qué-queda-abierto)).
 

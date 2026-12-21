@@ -63,6 +63,8 @@ Las grabaciones publicadas son las de la segunda medición: `data/recorded/ollam
 uv run trial-screening evaluate --notes unlabeled --recording data/recorded/ARCHIVO.json
 ```
 
+Con `--verify second-round`, si el código no reconoce una frase se le pregunta otra vez al modelo, y para descartar a un paciente sigue haciendo falta el código ([qué cambia](docs/specs/verification.md#elegir-cómo-se-confirma-cada-dato)). Las grabaciones publicadas no la traen.
+
 Una grabación sirve mientras no cambien las instrucciones del modelo ni las notas. El modelo principal es el local ([por qué](docs/decisions.md#d10)). Con las 30 notas oficiales, Claude dio los mismos
 resultados ([reportes](reports/README.md)).
 
@@ -105,7 +107,8 @@ Compara la corrida con las respuestas esperadas y muestra un reporte en Markdown
 - mostrar al lado una corrida de la regla simple, con `--compare-with 2`;
 - ver en cuántas notas cambia el resultado al volver a preguntarle al modelo, con `--repeat 3 4`;
 - buscar los datos personales de una lista hecha aparte, con `--personal-data ARCHIVO`, en las citas, en los avisos y en lo enviado al modelo. Cada línea es un código de nota, una coma y un dato. Va en `output/`, que git ignora;
-- guardar el reporte en un archivo nuevo, con `--report ARCHIVO`. La carpeta debe existir.
+- guardar el reporte en un archivo nuevo, con `--report ARCHIVO`. La carpeta debe existir;
+- poner varias corridas en una tabla, con `compare --runs 1 2 3`.
 
 Sin otra opción, compara con respuestas nuestras: las de las 30 notas sin respuesta oficial y las de los casos propios. Con esas notas se construyó el sistema, así que sirven para encontrar errores y no para decir cuánto acierta. Con
 `--official` compara con las oficiales, como en la [medición oficial](docs/specs/measurement.md#la-medición-oficial). Una medición nueva ya no es a ciegas.

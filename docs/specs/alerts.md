@@ -63,7 +63,7 @@ generan solo los que faltan: si algo falla, la corrida no se pierde y se crean d
   - selecciona todos los posibles candidatos y los «revisar», y ningún otro (R7, S3);
   - correr `generate-alerts` sobre una corrida que ya tiene sus avisos no los repite;
   - solo trabaja sobre una corrida del asistente, nunca de la regla simple, y la corrida se indica siempre ([D82](minor-decisions.md#d82)).
-- **Si falla:** no se genera ninguno y se informa el error: `not_an_assistant_run` si la corrida es de la regla simple. Los resultados no se pierden y se puede volver a correr.
+- **Si falla:** no se genera ninguno y se informa el error: `not_an_assistant_run` si la corrida es de la regla simple, y `not_a_verified_run` si se hizo sin confirmar los datos (`--verify none`). Los resultados no se pierden y se puede volver a correr.
 - **Qué no hace:** no cambia el resultado ni ordena a los pacientes por prioridad.
 - **Origen:** R7, RF6, S3. No repetir avisos es nuestro.
 

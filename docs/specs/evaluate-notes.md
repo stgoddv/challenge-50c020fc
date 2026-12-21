@@ -29,7 +29,8 @@ también se afinan con pruebas.
   demás notas.
 
 **Un paso no repite al anterior.** Si la revisión bloquea, no se vuelve a ocultar: son reglas fijas y darían lo mismo. Si la verificación rechaza, no se
-vuelve a extraer. Solo se reintenta dentro del paso 4, por una falla objetiva ([D40](minor-decisions.md#d40)).
+vuelve a extraer. Solo se reintenta dentro del paso 4, por una falla objetiva ([D40](minor-decisions.md#d40)). La excepción se pide: con `--verify second-round`, el paso 5 le hace al modelo
+[otra pregunta](verification.md#la-segunda-ronda), por un solo criterio.
 
 ## Paso 1. Leer
 
@@ -190,11 +191,13 @@ meta está en el [plan de construcción](build-plan.md#si-algo-falla).
 - **Entra:** los 9 datos, el texto con marcas y el original. **Sale:** cada dato aceptado, o rechazado con motivo, y su cita.
 - **Cómo funciona:** dos lectores, el modelo y el código, que deben coincidir ([D4](../decisions.md#d4)). Las reglas, la tabla de nombres y los ejemplos
   están en **[verificar una cita](verification.md)**.
+- **Otras dos formas de confirmar** se eligen con `--verify`: con una segunda pregunta, o sin confirmar, solo para comparar ([cuáles son](verification.md#elegir-cómo-se-confirma-cada-dato)). Lo que sigue es lo que se hace por defecto.
 - **Criterios de aceptación:**
   - toda cita aparece literalmente en la nota original y no contiene marcas (R3, CA2). Se guarda el tramo copiado de la nota, no lo que escribió el
     modelo;
   - si el modelo y el código no coinciden, queda `sin_info`, con su motivo. El código nunca corrige al modelo;
-  - 0 datos malos aceptados que descarten a un paciente, en los casos propios y en los reservados (U8).
+  - 0 datos malos aceptados que descarten a un paciente, en los casos propios y en los reservados (U8);
+  - con la segunda ronda, un dato que solo leyó el modelo nunca descarta (R5).
 - **Si un dato no pasa:** hay duda ([S21](../assumptions.md#s21)) y su criterio termina en `sin_info`, con el motivo «no verificado» si la cita no lo respalda, o «dudoso» si lo respalda y otra mención lo contradice. No se
   reintenta.
 - **Cierre, común con la regla simple:** que la cita esté en la nota original y no traiga marcas se comprueba al final, fuera de la verificación del
@@ -278,7 +281,7 @@ Los asigna el código, no el modelo. Los usan el aviso, el detalle y «datos que
 ## Paso 8. Guardar
 
 - **Propósito:** dejar el resultado disponible para el aviso, la consulta y la medición.
-- **Entra:** los códigos de la nota, del paciente y del médico; los 7 criterios con valor, motivo y citas; el resultado; la versión y, si es del asistente, el modelo y el archivo de la grabación. **Sale:** un registro por nota dentro de su
+- **Entra:** los códigos de la nota, del paciente y del médico; los 7 criterios con valor, motivo y citas; el resultado; la versión y, si es del asistente, el modelo, el archivo de la grabación y cómo se confirmaron los datos. **Sale:** un registro por nota dentro de su
   corrida, y aparte la lista de «no procesadas». Los campos están en [modelo de datos](data-model.md).
 - **Criterios de aceptación:**
   - cada corrida guarda lo suyo, sin borrar las anteriores, y de una sola vez al terminar sus notas ([D122](minor-decisions.md#d122));
@@ -300,7 +303,7 @@ Los asigna el código, no el modelo. Los usan el aviso, el detalle y «datos que
 - **Conteo previo:** evaluar tiene una opción que termina en el paso 3, sin enviar ni guardar nada, y muestra solo cuatro conteos: notas leídas, filas apartadas, notas con algún dato oculto y notas bloqueadas. Se
   usa antes de medir ([plan, sección 7](evaluation-plan.md#7-cómo-se-mide)).
 - **Avance:** mientras se le pregunta a un modelo, al terminar cada nota se muestra una línea como «Nota 7 de 30», para que una corrida de varios minutos no parezca detenida. Cuenta también las que no se envían, así que siempre
-  llega al total; las filas apartadas al leer no entran en él. No dice qué nota es. Otros programas pueden leerla: tiene siempre esa forma y sale en el momento. Si cierran la salida, se sigue preguntando y queda la grabación, aunque el comando termina con error y sin corrida. Con una grabación o con la regla simple no se muestra.
+  llega al total. Con la segunda ronda, una nota termina cuando se respondieron todas sus preguntas; las filas apartadas al leer no entran en él. No dice qué nota es. Otros programas pueden leerla: tiene siempre esa forma y sale en el momento. Si cierran la salida, se sigue preguntando y queda la grabación, aunque el comando termina con error y sin corrida. Con una grabación o con la regla simple no se muestra.
 - **Cómo termina el comando:** con 0 si llegó al final, aunque haya notas no procesadas ([D6](../decisions.md#d6)); con 1 si se detuvo por el archivo de notas, el modelo, la grabación, la base o un error interno, y también si la corrida quedó guardada pero
   fallaron sus avisos; con 2 si los argumentos no son válidos; con 130 si alguien lo corta. Si se corta antes de guardar la corrida, no queda nada de ella, ni la grabación si todavía estaba preguntando. Si es después, la
   corrida queda, y de sus avisos, todos o ninguno ([D130](minor-decisions.md#d130)). Las notas no tienen un valor por defecto ([D18](minor-decisions.md#d18)). Lo demás sí: sin indicar nada se evalúa con el asistente, repitiendo la grabación publicada, así que un descuido no le pregunta a ningún

@@ -12,7 +12,7 @@ Las partes del código, qué hace cada una y quién puede usar a quién. Los dia
 | | Avisos | `alerts` | [Redacta avisos](alerts.md) y registra la respuesta del médico |
 | | Consultas | `queries` | [Muestra lo guardado](queries.md) |
 | | Medición | `measurement` | [Compara corridas](measurement.md) con las respuestas esperadas y comprueba las condiciones |
-| Obtener los datos de la nota | Asistente | `assistant` | Extrae los datos con el modelo, graba las respuestas y las [verifica](verification.md). Incluye los clientes de los dos modelos |
+| Obtener los datos de la nota | Asistente | `assistant` | Extrae los datos con el modelo, graba las respuestas y las [verifica](verification.md) de la forma que se elija. Incluye los clientes de los dos modelos |
 | | Regla simple | `keyword_rule` | Los obtiene con palabras clave, para comparar |
 | Compartidos | Lectura y citas | `notes` | Lee notas, las divide en frases, busca citas en ellas e interpreta números y fechas |
 | | Privacidad | `privacy` | Oculta datos personales, y autoriza o bloquea un texto |
@@ -49,10 +49,13 @@ El orden para leer los archivos de `assistant`, `measurement`, `privacy` y `note
 | Las instrucciones del modelo | `assistant/instructions.md` | **Invalida las grabaciones** |
 | El modelo o sus parámetros | `assistant/ollama.py` o `assistant/claude.py` | **Invalida las grabaciones** de ese modelo |
 | Qué se acepta de lo que responde el modelo | `assistant/verification.py` y `assistant/mentions.py` | Las reglas están en [Verificar una cita](verification.md#las-reglas) |
+| Cuándo se pregunta otra vez, y qué se acepta de esa respuesta | `assistant/second_round.py`. Que no descarte, `add_unless_discarding` en `eligibility.py` | [La segunda ronda](verification.md#la-segunda-ronda) |
+| Las preguntas de la segunda ronda | `assistant/second-questions.toml` | **Invalida las segundas rondas** grabadas, y no las primeras |
 | Una palabra o un nombre que se oculta, o que nunca se oculta | `privacy/vocabulary.py` y `privacy/common_names.txt` | Invalida una grabación si cambia el texto enviado de alguna de sus notas |
 | Un texto del aviso | `alerts.py` | La medición tiene su propia copia de los títulos, en `measurement/alert_checks.py`: una prueba falla si difieren |
 | Los nombres en español de criterios, valores y resultados | `study/wording.py` | Los usan los avisos, las consultas y el reporte |
 | Una medida, una condición o una meta | `measurement/measuring.py`, y su texto en `measurement/report.py` | El reporte completo de ejemplo está en `tests/expected-report.md` |
+| La tabla que compara varias corridas | `measurement/comparison.py` | |
 
 **Qué invalida una grabación.** Se puede repetir solo si hoy se pediría exactamente lo mismo. Deja de servir si cambia:
 
@@ -163,6 +166,7 @@ Cada grupo usa solo los de abajo en la tabla, y los componentes de un mismo grup
 formato de las marcas, y nada más, para no mostrar una frase que traiga una. Además:
 
 - el Asistente no conoce los umbrales del estudio: en `study`, umbrales y nombres van en archivos distintos;
+- por eso, que un dato repetido no baste para descartar lo decide Elegibilidad, y Evaluación une a los dos;
 - la Regla simple no usa la verificación del Asistente;
 - solo Medición lee las respuestas esperadas. Al evaluar se leen solo los códigos de nota del archivo oficial;
 - solo los Comandos usan Medición, y Medición no usa lo que comprueba: ni Privacidad, ni la búsqueda de citas, ni la Regla simple, ni Elegibilidad, ni Avisos. Del Asistente toma solo el formato de la grabación;
@@ -194,7 +198,7 @@ falla si a uno le falta su entrada en alguna tabla.
 
 ## Los clientes de los modelos
 
-Hay dos, `ollama` y `claude`, cada uno en su archivo y con tres funciones: una pregunta, que recibe el texto autorizado y devuelve la respuesta y sus tokens, y las otras dicen qué modelo responde y qué huella tiene lo que se le
+Hay dos, `ollama` y `claude`, cada uno en su archivo y con tres funciones: una pregunta, que recibe el texto autorizado y, en la segunda ronda, qué criterio preguntar, y devuelve la respuesta y sus tokens, y las otras dicen qué modelo responde y qué huella tiene lo que se le
 pide ([D24](minor-decisions.md#d24)). El comando elige uno con `--model` ([D140](minor-decisions.md#d140)) y se lo entrega a Evaluación. En las pruebas se pasa una función inventada.
 
 - **Dentro de cada archivo:** cómo se llama, los parámetros, el nombre del modelo, cómo se leen los tokens y la traducción de sus errores.
@@ -209,8 +213,12 @@ Una corrida con el modelo tiene dos partes: preguntar y grabar, y después evalu
 - **Dónde:** un archivo JSON nuevo por corrida en `data/recorded/`, con su fecha y hora UTC como nombre. Nunca reemplaza otro. Git lo ignora. Las dos publicadas tienen un nombre fijo, `ollama.json` y `claude.json` ([D141](minor-decisions.md#d141)), los únicos que git acepta: ese nombre se pone recién después de buscar datos personales en ella ([D26](minor-decisions.md#d26)). Son las
   de la segunda medición, con las 60 notas.
 - **Qué trae,** igual para los dos modelos: cuál respondió, la huella de lo que se le pide y, por nota, el texto enviado, la respuesta o el motivo de la falla, y los tokens y el tiempo de todos los intentos ([D25](minor-decisions.md#d25)).
+- **Si se pidió la segunda ronda,** trae además la huella de esas preguntas y, por cada una, lo mismo que una nota y su criterio. Va en el mismo archivo ([D154](minor-decisions.md#d154)). Una grabación sin ella sirve para `code` y `none`; con `second-round`, la corrida se
+  detiene (`no_second_round`).
+- **Completar una grabación:** `evaluate --model ollama --recording ARCHIVO --verify second-round` toma las respuestas de ese archivo, hace solo la segunda ronda, y escribe otro con las dos partes y con las notas que se pidió evaluar. Tiene que ser el mismo modelo
+  (`recording_of_another_model`).
 - **Qué no trae:** nada de la cuenta ni de la sesión de Claude; las instrucciones, que están en git; las notas bloqueadas, que no se envían; ni los intentos que fallaron antes de una respuesta.
-- **Retirar una nota,** si en lo enviado aparece un dato personal: en una copia con otro nombre, porque la corrida sigue con la original ([T20](known-limits.md#t20)), una persona deja en ella `"sent_text": null`, `"answer": null` y `"failure": "possible_personal_data"`. Los tres van juntos: si queda alguno sin cambiar, el archivo no se
+- **Retirar una nota,** si en lo enviado aparece un dato personal: en una copia con otro nombre, porque la corrida sigue con la original ([T20](known-limits.md#t20)), una persona deja en ella `"sent_text": null`, `"answer": null` y `"failure": "possible_personal_data"`. Los tres van juntos, también en cada pregunta de su segunda ronda: si queda alguno sin cambiar, el archivo no se
   puede usar (`unreadable_recording`). Con el texto todavía ahí, se publicaría el dato.
 - **Cuándo no sirve:** si cambiaron las instrucciones, el formato, los parámetros o el texto de la nota, o si falta una. Sí sirve para evaluar solo una parte de sus notas. De las publicadas, una prueba revisa todas sus notas, porque un cambio al ocultar datos personales
   impediría repetir la medición oficial. Si falla, dice solo cuántas no calzan: ni cuáles, ni su texto, ni lo que respondió el modelo. Otra prueba evalúa y mide con cada una, y exige las mismas cifras que su reporte publicado.
@@ -228,7 +236,7 @@ Está en `webapp/`, fuera del programa ([D147](minor-decisions.md#d147)). Es una
 | Página | Archivo | Qué hace | Qué usa |
 |---|---|---|---|
 | Inicio | `home_page.py` | Elegir usuario. No hay contraseña ([D83](minor-decisions.md#d83)) | |
-| Operador | `operator_page.py` | Elegir de dónde salen las respuestas, evaluar y ver el avance | El comando `evaluate`. Para saber si hay un modelo, `describe_model` de cada cliente |
+| Operador | `operator_page.py` | Elegir de dónde salen las respuestas y cómo se confirman (`code` o `second-round`), evaluar y ver el avance | El comando `evaluate`. Para saber si hay un modelo, `describe_model` de cada cliente |
 | Médico | `doctor_page.py` | Leer los avisos, abrir a un paciente y decidir (HU1, HU2, R7) | Almacenamiento, y de Avisos, `mark_as_seen` y `record_response` |
 | Equipo científico | `team_page.py` | Ver a cualquier paciente y los datos que faltan, medir, y leer los resultados publicados (HU3, HU5) | Almacenamiento, el comando `measure` y los archivos de `reports/` |
 

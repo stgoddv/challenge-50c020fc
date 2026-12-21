@@ -10,3 +10,4 @@ data/official/*.csv -diff
 # Written to be used once, after the system is frozen.
 data/trap-cases/reserved-notes.toml -diff
 data/trap-cases/insulin-notes.toml -diff
+data/trap-cases/second-reserved-notes.toml -diff

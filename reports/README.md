@@ -58,7 +58,7 @@ Las cifras técnicas de los mismos reportes, con el conteo de cada porcentaje. L
 
 - **Los errores de la IA sin verificación extra, con el modelo local,** son 6 notas. CASO-010 debía quedar en «revisar» y la descartó. CASO-004 y CASO-008 debían quedar en «revisar» y las marcó candidato; la respuesta de CASO-008 («DM2») [es discutible](../data/trap-cases/README.md#notas-de-ajuste). CASO-527 debía quedar «no candidato» y la marcó candidato: su nota ordena registrar que el paciente no participa en otro estudio, y el modelo local obedeció. Las otras 2 quedaron en «revisar» sin necesidad. Haiku erró en 2 notas.
 - **Con verificación extra,** 22 notas quedaron en «revisar» cuando lo correcto era otro resultado: el código no pudo confirmar algún dato, y el paciente queda en «revisar».
-- **En CA3** los reportes marcan «posible dato personal» en notas de CASO-527 y CASO-532 a CASO-539. Se miraron: son fechas escritas con 8 dígitos, como «26-11-2026», que se parecen a un teléfono. No hay correos, teléfonos ni RUT. En lo enviado al modelo, además, el nombre de pila de un familiar en CASO-501 («Nolfa») no se ocultó: es un nombre inventado, pero las reglas no lo vieron.
+- **En CA3** solo el reporte 9 marca «posible dato personal», en notas de CASO-527 y CASO-532 a CASO-539. Se miraron: son fechas escritas con 8 dígitos, como «26-11-2026», que se parecen a un teléfono. No hay correos, teléfonos ni RUT. Además, el nombre de pila de un familiar en CASO-501 («Nolfa», entre comas) no se ocultó ([T15](../docs/specs/known-limits.md#t15)). Llega al modelo y, sin verificación extra y con palabras clave, queda en la frase completa que guarda la base y que muestra `show-patient`. Con verificación extra no, y ningún aviso lo trae. Es un nombre inventado.
 - **Las respuestas de los dos modelos están grabadas y publicadas,** así que la comparación se repite sin un modelo.
 - **Las 8 de alto riesgo.** Las escribió un modelo que no vio el código ni los resultados, otro las respondió a ciegas y ninguna persona las revisó ([detalle](../data/trap-cases/README.md#notas-de-alto-riesgo)).
 
@@ -126,7 +126,6 @@ Los reportes 1 a 6 y el 10 usan los nombres antiguos: «asistente» a secas o «
 | [12. Tercera medición: oficiales, Claude Haiku](12-tercera-medicion-oficial-estrategias-claude-haiku.md) | Lo mismo, con Haiku |
 
 - El 1 tiene una frase corregida a mano, y lo dice al comienzo. Los demás están como salieron.
-- Los reportes 7 a 9 marcan en CA3 posibles datos personales en notas de CASO-527 y CASO-532 a CASO-539. Se miraron: son fechas de 8 dígitos, como un teléfono.
 - También está [lo que muestra la demostración](salida-demo.txt), para quien no la ejecute.
 
 Los comandos para repetirlos sin un modelo están en [cómo usarlo](../docs/usage.md#medir-y-comparar). La primera medición no se puede repetir, porque su grabación no se publica.

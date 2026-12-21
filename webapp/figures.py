@@ -9,6 +9,7 @@ LOST_CANDIDATES = "Candidatos descartados por error"
 OTHER_DISCARDED = "Otros descartes equivocados"
 RIGHT_OUTCOMES = "Resultados correctos"
 FALSE_CANDIDATES = "Candidatos falsos"
+UNNEEDED_REVIEWS = "Revisión innecesaria"
 UNPROCESSED = "No procesadas"
 CELL_BORDERS = " *"
 RATIO = re.compile(r"(\d+) de (\d+)")
@@ -33,6 +34,7 @@ class Figures:
     total: int
     unneeded_reviews: int
     false_candidates: int
+    unprocessed: int
 
     @property
     def wrongly_discarded(self) -> int:
@@ -67,16 +69,15 @@ def _read_column(cells: dict[str, str]) -> Figures:
     right, total = _read_ratio(cells[RIGHT_OUTCOMES])
     lost, candidates = _read_ratio(cells[LOST_CANDIDATES])
     other_discarded, _ = _read_ratio(cells[OTHER_DISCARDED])
-    false_candidates, unprocessed = int(cells[FALSE_CANDIDATES]), int(cells[UNPROCESSED])
     return Figures(
         lost_candidates=lost,
         candidates=candidates,
         other_discarded=other_discarded,
         right_outcomes=right,
         total=total,
-        # The table does not give it, but every other wrong outcome is in one of its rows.
-        unneeded_reviews=total - right - lost - other_discarded - false_candidates - unprocessed,
-        false_candidates=false_candidates,
+        unneeded_reviews=int(cells[UNNEEDED_REVIEWS]),
+        false_candidates=int(cells[FALSE_CANDIDATES]),
+        unprocessed=int(cells[UNPROCESSED]),
     )
 
 

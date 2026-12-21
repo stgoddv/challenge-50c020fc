@@ -509,19 +509,34 @@ def open_measurement(app):
     return app
 
 
-def write_comparison(*columns):
-    """A table like the one of the command, with the right outcomes of each run."""
+def write_comparison(*columns, unprocessed=()):
+    """A table like the one of the command, with the right outcomes of each run.
+
+    "unprocessed" has the notes that each run left out, in order. A run without one has none.
+    """
     names = (
         "Candidatos descartados por error",
         "Otros descartes equivocados",
         "**Resultados correctos**",
         "Candidatos falsos",
+        "Revisión innecesaria",
         "No procesadas",
         "Criterios correctos, de 7 por nota",
         "Segundos por nota (mediana / máximo)",
     )
+    left_out = [*unprocessed, *[0] * (len(columns) - len(unprocessed))]
     cells = [
-        ("1 de 10", "2 de 6", f"**{right} de 30**", "3", "0", "1 de 2", "5") for right in columns
+        (
+            "1 de 10",
+            "2 de 6",
+            f"**{right} de 30**",
+            "3",
+            str(30 - right - 6),
+            str(out),
+            "1 de 2",
+            "5",
+        )
+        for right, out in zip(columns, left_out, strict=True)
     ]
     return "\n".join(f"| {' | '.join(row)} |" for row in zip(names, *cells, strict=True))
 
@@ -560,6 +575,22 @@ def test_hu5_the_measurement_has_a_row_for_each_strategy_of_the_evaluation(open_
     ]
     assert "evaluación n.º 2" in page
     assert "Prueba más exigente: 48 notas" in page
+
+
+def test_the_unprocessed_notes_are_said_under_the_table_by_strategy(open_page, monkeypatch):
+    monkeypatch.setattr(
+        "commands.compare_with_official",
+        lambda run_ids: write_comparison(20, 21, 22, unprocessed=(3, 0, 1)),
+    )
+    save_press()
+    page = read_page(open_measurement(open_page(TEAM)))
+    assert "IA: 3 notas sin procesar. Palabras clave: 1 nota sin procesar. No cuentan" in page
+    assert "IA con verificación extra: 0" not in page
+
+
+def test_without_unprocessed_notes_nothing_is_said_about_them(open_page, compared):
+    save_press()
+    assert "sin procesar" not in read_page(open_measurement(open_page(TEAM)))
 
 
 def test_a_new_database_does_not_show_the_figures_of_the_previous_one(open_page, compared, project):

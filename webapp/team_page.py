@@ -1,5 +1,7 @@
 """The page of the scientific team: any patient, what to ask for, and how often it is right."""
 
+from collections.abc import Mapping
+
 import streamlit as st
 
 from commands import CommandError, compare_with_official, explain_error
@@ -30,6 +32,10 @@ from strategies import (
 from trial_screening.domain import NoteEvaluation, Outcome, Run
 from trial_screening.measurement.measuring import MINIMUM_CORRECT
 from trial_screening.storage import SavedRun
+
+UNPROCESSED_EXPLANATION = (
+    "No cuentan como error en las otras columnas, y tampoco están entre las bien clasificadas."
+)
 
 
 def main() -> None:
@@ -128,8 +134,28 @@ def _show_official_figures(evaluation: SavedEvaluation) -> None:
     )
     rows = [_write_row(each, measured) for each, measured in zip(runs, figures, strict=True)]
     st.markdown("\n".join((TABLE_HEADER, *rows)))
+    notice = _describe_unprocessed(dict(zip(runs, figures, strict=True)))
+    if notice:
+        st.caption(notice)
     if evaluation.missing:
         st.caption(f"Esta evaluación quedó sin: {name_strategies(evaluation.missing)}.")
+
+
+def _describe_unprocessed(figures: Mapping[Strategy, Figures]) -> str:
+    """Says how many notes each strategy left unprocessed, or nothing if every note was processed.
+
+    The table does not show them: they are in no discard and in no wrong candidate, but neither
+    among the well classified.
+    """
+    unprocessed = [
+        f"{STRATEGY_NAMES[strategy]}: {measured.unprocessed} "
+        f"{'nota sin procesar' if measured.unprocessed == 1 else 'notas sin procesar'}"
+        for strategy, measured in figures.items()
+        if measured.unprocessed
+    ]
+    if not unprocessed:
+        return ""
+    return f"{'. '.join(unprocessed)}. {UNPROCESSED_EXPLANATION}"
 
 
 # The runs themselves identify it, because a new database repeats their numbers.

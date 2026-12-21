@@ -31,11 +31,13 @@ def test_a_discard_is_wrong_for_a_candidate_and_for_anyone_else():
     assert [each.wrongly_discarded for each in read_figures(table)][0] == 3
 
 
-def test_a_note_that_was_not_processed_is_not_an_unneeded_review():
+def test_the_unneeded_reviews_and_the_unprocessed_notes_are_read_from_their_rows():
     table = OFFICIAL.read_text(encoding="utf-8")
-    table = table.replace("**30 de 30**", "**27 de 30**")
+    table = table.replace("| Revisión innecesaria | 0 | 0 ", "| Revisión innecesaria | 0 | 1 ")
     table = table.replace("| No procesadas | 0 | 0 ", "| No procesadas | 3 | 2 ")
-    assert [each.unneeded_reviews for each in read_figures(table)] == [0, 1, 3]
+    figures_by_run = read_figures(table)
+    assert [each.unneeded_reviews for each in figures_by_run] == [0, 1, 0]
+    assert [each.unprocessed for each in figures_by_run] == [3, 2, 0]
 
 
 @pytest.mark.parametrize(
@@ -45,8 +47,9 @@ def test_a_note_that_was_not_processed_is_not_an_unneeded_review():
         ("| Candidatos falsos | 0 ", "| Candidatos falsos | ninguno "),
         ("| Candidatos falsos | 0 ", "| Candidatos falsos "),
         ("**30 de 30**", "todas"),
+        ("Revisión innecesaria", "Revisión de más"),
     ],
-    ids=["name", "word", "missing cell", "ratio"],
+    ids=["name", "word", "missing cell", "ratio", "unneeded reviews"],
 )
 def test_a_table_that_is_not_the_expected_one_gives_no_figure(text, other):
     table = OFFICIAL.read_text(encoding="utf-8")

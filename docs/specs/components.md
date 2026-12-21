@@ -210,8 +210,8 @@ pide ([D24](minor-decisions.md#d24)). El comando elige uno con `--model` ([D140]
 
 Una corrida con el modelo tiene dos partes: preguntar y grabar, y después evaluar leyendo ese archivo. Repetirla es saltarse la primera ([D125](minor-decisions.md#d125)).
 
-- **Dónde:** un archivo JSON nuevo por corrida en `data/recorded/`, con su fecha y hora UTC como nombre. Nunca reemplaza otro. Git lo ignora. Las dos publicadas tienen un nombre fijo, `ollama.json` y `claude.json` ([D141](minor-decisions.md#d141)), los únicos que git acepta: ese nombre se pone recién después de buscar datos personales en ella ([D26](minor-decisions.md#d26)). Son las
-  de la segunda medición, con las 60 notas.
+- **Dónde:** un archivo JSON nuevo por corrida en `data/recorded/`, con su fecha y hora UTC como nombre. Nunca reemplaza otro. Git lo ignora. Las publicadas tienen un nombre fijo ([D141](minor-decisions.md#d141)), los únicos que git acepta: ese nombre se pone recién después de buscar datos personales en ella ([D26](minor-decisions.md#d26)). `ollama.json` y `claude.json` traen las
+  60 notas oficiales, con las respuestas de la segunda medición y la segunda ronda de la tercera. Las dos de `new-notes/`, con los mismos nombres, las 12 [notas nuevas](../../data/trap-cases/README.md#segundos-reservados).
 - **Qué trae,** igual para los dos modelos: cuál respondió, la huella de lo que se le pide y, por nota, el texto enviado, la respuesta o el motivo de la falla, y los tokens y el tiempo de todos los intentos ([D25](minor-decisions.md#d25)).
 - **Si se pidió la segunda ronda,** trae además la huella de esas preguntas y, por cada una, lo mismo que una nota y su criterio. Va en el mismo archivo ([D154](minor-decisions.md#d154)). Una grabación sin ella sirve para `code` y `none`; con `second-round`, la corrida se
   detiene (`no_second_round`).
@@ -220,8 +220,8 @@ Una corrida con el modelo tiene dos partes: preguntar y grabar, y después evalu
 - **Qué no trae:** nada de la cuenta ni de la sesión de Claude; las instrucciones, que están en git; las notas bloqueadas, que no se envían; ni los intentos que fallaron antes de una respuesta.
 - **Retirar una nota,** si en lo enviado aparece un dato personal: en una copia con otro nombre, porque la corrida sigue con la original ([T20](known-limits.md#t20)), una persona deja en ella `"sent_text": null`, `"answer": null` y `"failure": "possible_personal_data"`. Los tres van juntos, también en cada pregunta de su segunda ronda: si queda alguno sin cambiar, el archivo no se
   puede usar (`unreadable_recording`). Con el texto todavía ahí, se publicaría el dato.
-- **Cuándo no sirve:** si cambiaron las instrucciones, el formato, los parámetros o el texto de la nota, o si falta una. Sí sirve para evaluar solo una parte de sus notas. De las publicadas, una prueba revisa todas sus notas, porque un cambio al ocultar datos personales
-  impediría repetir la medición oficial. Si falla, dice solo cuántas no calzan: ni cuáles, ni su texto, ni lo que respondió el modelo. Otra prueba evalúa y mide con cada una, y exige las mismas cifras que su reporte publicado.
+- **Cuándo no sirve:** si cambiaron las instrucciones, el formato, los parámetros o el texto de la nota, o si falta una. Sí sirve para evaluar solo una parte de sus notas. De las dos oficiales, una prueba revisa todas sus notas, porque un cambio al ocultar datos personales
+  impediría repetir la medición oficial. Si falla, dice solo cuántas no calzan: ni cuáles, ni su texto, ni lo que respondió el modelo. Otras evalúan y miden con cada una de las cuatro publicadas, y exigen las mismas cifras que sus reportes.
 
 ## Por dónde entra el usuario
 

@@ -10,6 +10,10 @@ data/recorded/*
 !data/recorded/.gitkeep
 !data/recorded/ollama.json
 !data/recorded/claude.json
+!data/recorded/new-notes/
+data/recorded/new-notes/*
+!data/recorded/new-notes/ollama.json
+!data/recorded/new-notes/claude.json
 
 # Local runs and databases
 output/

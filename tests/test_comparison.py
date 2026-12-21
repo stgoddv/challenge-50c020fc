@@ -49,8 +49,8 @@ def test_each_run_has_its_column_and_each_figure_its_row():
         sent_out={2},
     )
     assert [line for line in report.splitlines() if line.startswith("|")] == [
-        "|  | Corrida 1: Asistente, invented:1b, sin confirmar "
-        "| Corrida 2: Asistente, invented:1b, confirma el código | Corrida 3: Regla simple |",
+        "|  | Corrida 1: Asistente, invented:1b, sin verificación extra "
+        "| Corrida 2: Asistente, invented:1b, con verificación extra | Corrida 3: Regla simple |",
         "| --- | --- | --- | --- |",
         "| Candidatos descartados por error | {0} | {0} | {0} |".format(
             "**1 de 3, fuera del límite**"

@@ -510,7 +510,7 @@ def test_a_run_that_nobody_verified_creates_alerts_as_any_other(project, capsys,
     assert main([*ASK_ABOUT_OWN, "--verify", "none"]) == 0
     output = capsys.readouterr().out
     assert output.endswith(
-        "Corrida 1, asistente, sin confirmar: 1 nota evaluada y 0 no procesadas.\n"
+        "Corrida 1, asistente, sin verificación extra: 1 nota evaluada y 0 no procesadas.\n"
         "Avisos guardados: 1.\n"
     )
     assert main(["generate-alerts", "--run", "1"]) == 0

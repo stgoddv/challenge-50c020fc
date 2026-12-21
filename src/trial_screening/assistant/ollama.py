@@ -7,7 +7,13 @@ from http import HTTPStatus
 from http.client import HTTPConnection, HTTPException
 
 from trial_screening.assistant.extraction import build_schema
-from trial_screening.assistant.model import INSTRUCTIONS, ModelAnswer, ModelError, write_message
+from trial_screening.assistant.model import (
+    INSTRUCTIONS,
+    ModelAnswer,
+    ModelError,
+    Question,
+    write_message,
+)
 from trial_screening.privacy.review import AuthorizedText
 
 # Fixed, because an address taken from the environment could be another computer.
@@ -33,16 +39,16 @@ def describe_model() -> str:
 
 
 def compute_fingerprint() -> str:
-    """Returns a fingerprint of everything that is asked, except the note."""
+    """Returns a fingerprint of everything that is asked first, except the note."""
     return sha256(_build_request("")).hexdigest()
 
 
-def ask_ollama(text: AuthorizedText) -> ModelAnswer:
-    """Asks the model for the facts of a note, or raises ModelError if it does not answer."""
+def ask_ollama(text: AuthorizedText, question: Question | None = None) -> ModelAnswer:
+    """Asks for every fact of a note, or another question. Without an answer, raises ModelError."""
     if not isinstance(text, AuthorizedText):
         # The original note also has a text, and would be sent as it is.
         raise TypeError("only an authorized text can be sent")
-    match _call("POST", "/api/chat", _build_request(text.text)):
+    match _call("POST", "/api/chat", _build_request(text.text, question)):
         case {
             "message": {"content": str(content)},
             "prompt_eval_count": int(input_tokens),
@@ -52,16 +58,17 @@ def ask_ollama(text: AuthorizedText) -> ModelAnswer:
     raise ModelError
 
 
-def _build_request(text: str) -> bytes:
+def _build_request(text: str, question: Question | None = None) -> bytes:
     """Returns the whole request for a note."""
+    question = question or Question(INSTRUCTIONS)
     request = {
         "model": MODEL,
         "stream": False,
         "think": False,
-        "format": build_schema(),
+        "format": build_schema(question.facts),
         "options": OPTIONS,
         "messages": [
-            {"role": "system", "content": INSTRUCTIONS},
+            {"role": "system", "content": question.instructions},
             {"role": "user", "content": write_message(text)},
         ],
     }

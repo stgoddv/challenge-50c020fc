@@ -1,11 +1,17 @@
 """What the model is asked for about a note: nine facts, as it wrote them. None is verified here."""
 
 import json
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field, fields
 from enum import StrEnum
 
-from trial_screening.domain import DiabetesType, InsulinUse, ParticipationStatus, PregnancyStatus
+from trial_screening.domain import (
+    Criterion,
+    DiabetesType,
+    InsulinUse,
+    ParticipationStatus,
+    PregnancyStatus,
+)
 
 
 class FactStatus(StrEnum):
@@ -40,6 +46,19 @@ class Extraction:
     study_date: ExtractedFact
 
 
+FACT_NAMES = tuple(each.name for each in fields(Extraction))
+# The first one is the fact itself, and the second, its date.
+FACTS_BY_CRITERION: Mapping[Criterion, tuple[str, ...]] = {
+    Criterion.AGE: ("age",),
+    Criterion.DIAGNOSIS: ("diabetes_type", "diagnosis_date"),
+    Criterion.HBA1C: ("hba1c",),
+    Criterion.PREGNANCY: ("pregnancy",),
+    Criterion.RENAL: ("renal",),
+    Criterion.INSULIN: ("insulin",),
+    Criterion.OTHER_STUDY: ("other_study", "study_date"),
+}
+_NOT_ASKED = ExtractedFact("", FactStatus.NOT_FOUND, "")
+
 # The order of the members of each one is also asked: changing it makes the recordings useless.
 CHOICES: Mapping[str, type[StrEnum]] = {
     "diabetes_type": DiabetesType,
@@ -53,18 +72,21 @@ class InvalidAnswerError(Exception):
     """The answer does not have the form that was asked. It never carries the answer."""
 
 
-def build_schema() -> dict:
-    """Returns the JSON schema of an extraction, which the model has to follow."""
-    return _describe_object({each.name: _describe_fact(each.name) for each in fields(Extraction)})
+def build_schema(names: Collection[str] = FACT_NAMES) -> dict:
+    """Returns the JSON schema of an answer with these facts, which the model has to follow."""
+    return _describe_object({name: _describe_fact(name) for name in names})
 
 
-def read_answer(answer: str) -> Extraction:
-    """Reads the answer of the model, or raises InvalidAnswerError."""
+def read_answer(answer: str, names: Collection[str] = FACT_NAMES) -> Extraction:
+    """Reads an answer with exactly these facts, or raises InvalidAnswerError."""
     try:
         # Half of an emoji cannot be written in a file, and the recording has the whole run.
         answer.encode()
         facts = json.loads(answer)
-        return Extraction(**{name: _read_fact(name, fact) for name, fact in facts.items()})
+        if set(facts) != set(names):
+            raise ValueError
+        read = {name: _read_fact(name, fact) for name, fact in facts.items()}
+        return Extraction(**dict.fromkeys(FACT_NAMES, _NOT_ASKED) | read)
     except (ValueError, TypeError, AttributeError, KeyError, RecursionError):
         # The original error may repeat the answer.
         raise InvalidAnswerError from None

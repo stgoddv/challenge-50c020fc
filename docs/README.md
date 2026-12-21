@@ -32,9 +32,9 @@ flowchart LR
     class EXT model
 ```
 
-El paso café usa el modelo de lenguaje, que es la IA. El resto es código. Esta es la estrategia en uso, **IA con rieles:** la IA lee la nota y el código comprueba cada dato.
+El paso café usa el modelo de lenguaje, que es la IA. El resto es código. El dibujo es el de la **IA con verificación extra**: la IA lee la nota y el código comprueba cada dato. En la **IA** sola, basta con que la frase esté en la nota. **Palabras clave** no usa IA.
 
-Un ejemplo inventado: «Paciente mujer de 58 años, Sra. Rosa Soto. Diabetes mellitus tipo 2 diagnosticada en marzo de 2020. HbA1c 8,4 %. Suspendió insulina en marzo.»
+Un ejemplo inventado, con verificación extra: «Paciente mujer de 58 años, Sra. Rosa Soto. Diabetes mellitus tipo 2 diagnosticada en marzo de 2020. HbA1c 8,4 %. Suspendió insulina en marzo.»
 
 | Paso | Qué pasa |
 |---|---|
@@ -70,9 +70,9 @@ De CA1 a CA6, cada uno tiene pruebas que se corren aparte, como `uv run pytest -
 
 1. **La primera fue a ciegas,** salvo dos notas cuya respuesta viene en parte con los datos. Ese día también corrí 10 notas difíciles, nuestras, y una falló: decía «insulinoterapia», el código no reconoció la palabra y el paciente quedó en «revisar», cuando debía ser «no candidato» (CA5).
 2. **La segunda,** después de [corregir eso](specs/minor-decisions.md#d150).
-3. **La tercera** compara las estrategias con 12 notas nuevas.
+3. **La tercera** compara las tres formas de evaluar, y se completó con 48 notas propias más difíciles. 28 de ellas se usaron durante el desarrollo, así que no son una prueba a ciegas.
 
-**El empate no sorprende.** Las notas oficiales dicen los datos de forma muy pareja, y lo [esperaba](decisions.md#d1) desde antes de medir. La diferencia aparece con frases nuevas: ahí las palabras clave descartaron a 2 de 5 candidatos, y el asistente en uso a ninguno, aunque dejó a los cinco en «revisar».
+**El empate no sorprende.** Las notas oficiales dicen los datos de forma muy pareja, y lo [esperaba](decisions.md#d1) desde antes de medir. La diferencia aparece con las 48 notas propias, que tienen 21 candidatos: las palabras clave descartaron a 5, y ninguna de las dos formas con IA descartó a uno.
 
 **Son pocas notas.** En otras parecidas, los aciertos podrían bajar a 90 %, y los candidatos perdidos llegar a 26 %. Para afirmar que se pierde menos del 5 % harían falta unos 124 candidatos reales, de varios médicos y centros ([cálculo](specs/evaluation-plan.md#qué-tamaño-tendría-una-prueba-real)).
 
@@ -80,13 +80,13 @@ De CA1 a CA6, cada uno tiene pruebas que se corren aparte, como `uv run pytest -
 
 Aquí está el tradeoff principal del proyecto: mientras más se comprueba lo que dice la IA, más pacientes debe revisar una persona.
 
-**El problema.** Con frases nuevas, el asistente deja en «revisar» a muchos pacientes que estaban claros.
+**El problema.** Con la verificación extra, 22 de las 48 notas quedaron en «revisar» sin necesidad. Sin ella, la IA clasificó mal 6.
 
-**La causa es el código, no el modelo.** En las 12 notas nuevas hay 84 criterios, y los dos modelos que probé leyeron bien 81 y 82. Con la comprobación del código quedan bien 37, porque no reconoce frases como «mujer de 52 años»: espera la palabra «paciente».
+**La causa es el código, no el modelo.** Las 48 notas tienen 336 criterios, y los dos modelos que probé leyeron bien 326 y 329. Con la comprobación del código quedan bien 219, porque no reconoce frases como «mujer de 52 años»: espera la palabra «paciente».
 
-**Qué hice.** Agregar palabras al código no termina nunca, y cada una abre otra forma de descartar mal. Quitar la comprobación tampoco es seguro: en otras notas propias, el modelo local descartó así a un paciente que debía ir a «revisar». Por eso medí las dos: con la comprobación y sin ella.
+**Qué hice.** Agregar palabras al código no termina nunca, y cada una abre otra forma de descartar mal. Quitar la comprobación tampoco es seguro: en las 48 notas propias, el modelo local descartó así a un paciente que debía ir a «revisar». Por eso medí las dos, y también las palabras clave. La clínica compara el costo de un descarte por error con el de revisar más a mano, y elige.
 
-Las cifras de cada estrategia y [cuánto cuesta cada una](../reports/README.md#cuánto-cuesta-cada-forma) están en los reportes, que las comparan sin elegir una. Sus reglas y límites, en [verificar una cita](specs/verification.md#elegir-cómo-se-confirma-cada-dato).
+Las cifras de cada forma y [cuánto cuesta cada una](../reports/README.md#cuánto-cuesta-cada-forma) están en los reportes. Sus reglas y límites, en [verificar una cita](specs/verification.md#elegir-cómo-se-confirma-cada-dato).
 
 ## Dónde se equivoca
 

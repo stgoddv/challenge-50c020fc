@@ -236,16 +236,19 @@ Está en `webapp/`, fuera del programa ([D147](minor-decisions.md#d147)). Es una
 | Página | Archivo | Qué hace | Qué usa |
 |---|---|---|---|
 | Inicio | `home_page.py` | Elegir usuario. No hay contraseña ([D83](minor-decisions.md#d83)) | |
-| Operador | `operator_page.py` | Elegir de dónde salen las respuestas y cómo se confirman (`code` o `second-round`), evaluar y ver el avance | El comando `evaluate`. Para saber si hay un modelo, `describe_model` de cada cliente |
+| Operador | `operator_page.py` | Elegir de dónde salen las respuestas, evaluar y ver el avance | `evaluate_strategies.py`. Para saber si hay un modelo, `describe_model` de cada cliente |
 | Médico | `doctor_page.py` | Leer los avisos, abrir a un paciente y decidir (HU1, HU2, R7) | Almacenamiento, y de Avisos, `mark_as_seen` y `record_response` |
-| Equipo científico | `team_page.py` | Ver a cualquier paciente y los datos que faltan, medir, y leer los resultados publicados (HU3, HU5) | Almacenamiento, el comando `measure` y los archivos de `reports/` |
+| Equipo científico | `team_page.py` | Ver a cualquier paciente y qué dato falta pedir, y medir (HU3, HU5) | Almacenamiento y el comando `compare` |
 
-- **Evaluar y medir son los mismos comandos,** en otro proceso. La página muestra lo que escriben, así que no se congela, y cerrarla no corta la evaluación. Hay una sola a la vez, y todas las pestañas ven la misma.
-- **Lo demás se lee de la base** y se escribe con los textos de Estudio y de Consultas. Cómo se juntan está en `run_rows.py`, y una prueba compara cada texto con el del comando.
+- **Un clic en «Evaluar» son cuatro corridas,** una por estrategia: `second-round`, `code`, `none` y la regla simple. La primera le pregunta al modelo y graba las dos rondas. Las otras dos del asistente leen esa grabación. Si una falla, las demás se guardan, y la página dice cuál falta. Si el modelo no dejó ninguna respuesta, no se guarda nada.
+- **Las cuatro van en un solo proceso,** aparte de la página: no se congela, cerrarla no corta la evaluación, y cancelar detiene todo. Hay una evaluación a la vez, y todas las pestañas ven la misma.
+- **La base no dice qué corridas son del mismo clic:** se deduce al leerlas (`strategies.py`). Una corrida sigue a la anterior si viene después en ese orden, leyó las mismas notas y empezó menos de 60 segundos después. Alcanza, porque una corrida empieza cuando el modelo ya respondió. Las corridas hechas por comando también aparecen, y pueden verse como evaluaciones incompletas.
+- **El médico y el equipo ven solo la corrida de `code`.** La de `second-round` también crea avisos, pero la app no los muestra, y «visto» queda registrado en los de `code`. Una evaluación sin esa corrida aparece solo en la lista del operador.
+- **Lo demás se lee de la base** y se escribe con los textos de Estudio y de Consultas. Cómo se juntan está en `run_rows.py`, y las pruebas los comparan con los del comando.
 - **Abrir a un paciente deja su aviso como visto,** si lo abre su médico ([D148](minor-decisions.md#d148)). En la página del equipo científico, no.
 - **Una decisión queda siempre en el paciente que está a la vista:** el botón lleva su código, así que un clic tardío sobre el anterior no hace nada. Y en el primer segundo no se registra ninguna, porque suele ser el segundo clic de uno doble.
-- **Palabras de la pantalla.** Una corrida se llama «evaluación», con el mismo número. Un aviso que nadie abrió dice «sin ver», donde los comandos dicen «generado»: a un médico esa palabra no le dice nada.
-- **Evalúa las 60 notas, y mide contra las respuestas oficiales o las nuestras** ([D151](minor-decisions.md#d151)). Las oficiales las lee solo el comando `measure`: la página muestra su reporte, y ninguna las abre.
-- **Los resultados publicados** se ven sin haber evaluado nada. `reports/README.md` da el resumen, y sus enlaces, el orden y los nombres de los demás: un reporte que no esté ahí no aparece.
+- **Palabras de la pantalla.** Una evaluación tiene su propio número, que es su lugar en la lista, y no el de sus corridas. Un aviso que nadie abrió dice «Nuevo», donde los comandos dicen «generado»: a un médico esa palabra no le dice nada.
+- **Evalúa las 60 notas, y mide contra las 30 respuestas oficiales** ([D151](minor-decisions.md#d151)). Las lee solo el comando `compare`, en otro proceso, y da totales: ninguna nota se muestra con su respuesta. `figures.py` toma las cifras de su tabla por el nombre de cada fila, y si algo no calza, no muestra ninguna.
+- **Las cifras de las 12 notas nuevas son las publicadas.** Están escritas en `measurement.md`, con los textos de la pestaña, y una prueba las compara con el [reporte 7](../../reports/7-tercera-medicion-estrategias-modelo-local.md).
 - **No muestra una nota ni una grabación** ([D89](minor-decisions.md#d89)). Las citas van como texto simple, porque con formato podrían verse distintas de la nota (R3).
 - **Solo se abre desde el mismo equipo,** no envía estadísticas de uso, y trae su tipografía y su ícono: abrir una página no pide nada a otro equipo. Los colores, los bordes y la letra están en `webapp/.streamlit/config.toml`, y lo que eso no alcanza, en `webapp/style.css`. Ahí una tarjeta completa pasa a ser su botón, que sigue ahí para el teclado y el lector de pantalla.

@@ -103,7 +103,15 @@ Los avisos no se envían: quedan guardados, y cada médico lee los suyos. Si no 
 uv run --group webapp streamlit run webapp/app.py
 ```
 
-Hace lo mismo que los comandos, en una página para quien evalúa, otra para el médico y otra para el equipo científico. Es opcional, instala unos 290 MB y se abre en <http://127.0.0.1:8501>, solo desde el mismo equipo. No tiene contraseña: cada uno elige quién es. No ofrece `--verify none`.
+Es una capa sobre los comandos, con una página para cada persona:
+
+- **Operador:** elige de dónde salen las respuestas y pulsa «Evaluar». Al modelo se le pregunta una sola vez, y con esas respuestas se calculan las cuatro estrategias que se comparan en «Medición».
+- **Médico:** ve sus avisos, si ya los vio, los aceptó o los descartó, y las frases de la nota que los respaldan.
+- **Equipo científico:** en «Pacientes» ve qué dato falta pedir. En «Medición», cuánto acierta cada estrategia en las 30 notas oficiales.
+
+El médico recibe solo los avisos de «IA con rieles», que es `--verify code`: la IA lee la nota y un programa comprueba cada dato. Una evaluación son cuatro corridas, y su número es el de la lista de la app, no el que piden los comandos.
+
+Es opcional, instala unos 290 MB y se abre en <http://127.0.0.1:8501>, solo desde el mismo equipo. No tiene contraseña: cada uno elige quién es.
 
 ## Medir y comparar
 

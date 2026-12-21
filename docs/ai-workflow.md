@@ -10,7 +10,9 @@ Antes de programar conversé cada parte del diseño con los agentes. Muchas vece
 
 Por ejemplo, un agente había agregado la regla de no procesar dos veces la misma nota. Le pregunté de dónde salía: nadie la pedía, y además impedía repetir la medición. [La saqué](decisions.md#d13).
 
-Otra pregunta fue qué nos tocaba decidir a nosotros y qué a la clínica. Por eso los [supuestos](assumptions.md) están escritos como preguntas para ella, aparte de las [decisiones técnicas](decisions.md). Con el mismo criterio propuse que se pudiera [elegir cómo se confirma cada dato](README.md#elegir-cómo-se-confirma-un-dato): mostrar qué se gana y qué se paga con cada opción, y que decida ella.
+Otra pregunta fue qué nos tocaba decidir a nosotros y qué a la clínica. Por eso los [supuestos](assumptions.md) están escritos como preguntas para ella, aparte de las [decisiones técnicas](decisions.md).
+
+Hice lo mismo con el tradeoff principal. El modelo puede leer mal un dato, así que algo tiene que confirmarlo. Si la confirmación es muy estricta, el médico revisa más casos; si es muy laxa, se cuelan errores. En vez de elegir un punto por la clínica, pedí construir varias opciones, medirlas con las mismas notas y [explicar qué se gana y qué se paga con cada una](README.md#elegir-cómo-se-confirma-un-dato). Así elige ella, con los datos a la vista.
 
 ## Qué definí antes de programar
 

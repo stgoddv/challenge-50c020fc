@@ -76,7 +76,7 @@ Con ellas se ajustó el sistema. Cada par es la misma nota con un solo cambio, p
 
 - Los resultados salen de las reglas de [verificar una cita](../../docs/specs/verification.md), y valen si el resto de la nota cumple todo.
 - **«DM2» (CASO-008) queda en «revisar» por un límite declarado del código,** no porque la nota sea dudosa ([plan, sección 7](../../docs/specs/evaluation-plan.md#7-cómo-se-mide)). Esa respuesta vale para la forma por defecto. Al
-  [comparar las tres formas](../../docs/specs/verification.md#elegir-cómo-se-confirma-cada-dato), las otras dos la dan como «posible candidato», y la tabla lo cuenta como un paciente marcado candidato por error. La respuesta no se cambió.
+  [comparar las tres formas](../../docs/specs/verification.md#elegir-cómo-se-confirma-cada-dato), la IA sin verificación extra la da como «posible candidato», y la tabla lo cuenta como un paciente marcado candidato por error. Las palabras clave la dejan en «revisar». La respuesta no se cambió.
 - Cinco de los siete pares tienen una versión que es posible candidato: sin candidatos no se puede ver si se pierde alguno.
 - Los textos varían en estilo: coma y punto decimal, orden de las frases. Una abreviatura o una redacción dudosa va solo donde es lo que se prueba, porque manda la nota a «revisar».
 

@@ -120,7 +120,7 @@ Es opcional, instala unos 290 MB y se abre en <http://127.0.0.1:8501>, solo desd
 
 ## Medir y comparar
 
-Los comandos de esta sección usan las grabaciones publicadas: no piden un modelo, tardan segundos y repiten la tercera medición. Cada `evaluate` muestra el número de su corrida. Aquí se supone que no había otras.
+Los comandos de esta sección usan las grabaciones publicadas: no piden un modelo, tardan segundos y repiten las mediciones de las 30 oficiales y de las 48 notas propias. Cada `evaluate` muestra el número de su corrida. Aquí se supone que no había otras.
 
 **Las 30 notas oficiales.** Se evalúan las mismas notas con las tres formas. `measure` mide la IA con verificación extra junto a las palabras clave, y `compare` pone las tres en una tabla, y dice qué se gana y qué se paga con cada una:
 
@@ -143,7 +143,7 @@ uv run trial-screening evaluate --own-notes data/trap-cases/demanding-notes.toml
 uv run trial-screening compare --runs 4 5 6
 ```
 
-Los errores de esas notas, uno por uno, salen con `measure --run 4 --compare-with 6`. Para Claude Haiku, la grabación es `data/recorded/demanding-notes/claude.json`. Los resultados están en los [reportes](../reports/README.md), y cada uno dice la versión del código que midió.
+Los errores de esas notas, uno por uno, salen con `measure --run 4 --compare-with 6`. Para Claude Haiku, la grabación es `data/recorded/demanding-notes/claude.json`. Los resultados están en los [reportes](../reports/README.md), y los reportes 1 a 6, 9 y 10 dicen la versión del código que midió.
 
 **Qué muestra `measure`.** Los aciertos, las condiciones que se cumplen y cada error, del más grave al menos grave. Con `--official` compara con las 30 respuestas oficiales; sin esa opción, con respuestas propias, que sirven para encontrar errores y no para decir cuánto acierta. Además se puede:
 

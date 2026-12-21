@@ -72,6 +72,22 @@
   z-index: 1;
 }
 
+/* The status of an alert that nobody has opened. */
+
+.new-alert {
+  color: var(--primary);
+}
+
+.new-alert::before {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 /* What is only read. */
 
 .st-key-welcome {

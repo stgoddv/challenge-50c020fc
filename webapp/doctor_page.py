@@ -37,7 +37,9 @@ DECISION_BUTTONS = {
     DoctorResponse.ACCEPTED: "Acepto evaluar",
     DoctorResponse.DISMISSED: "Descarto",
 }
-NEW_ALERT = ":primary[● Nuevo]"
+# The style draws its dot: a symbol of the font could come out empty, and the icons of Streamlit
+# are never filled.
+NEW_ALERT = '<span class="new-alert">Nuevo</span>'
 RESPONSE_STATUSES = {
     DoctorResponse.SEEN: ":material/visibility: Visto",
     DoctorResponse.ACCEPTED: ":green[:material/check: Aceptado]",

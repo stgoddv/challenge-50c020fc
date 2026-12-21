@@ -1,5 +1,6 @@
 """Walks through the pages as each user, without a browser. All the patients are invented."""
 
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -215,7 +216,7 @@ def test_d148_opening_an_alert_shows_it_as_it_was_saved_and_marks_it_once(open_p
     run_id = save_sample(build_run())
     app = open_alerts(open_page)
     assert get_responses(run_id, REVIEW) == []
-    assert read_page(app).count("● Nuevo") == 2
+    assert read_page(app).count('class="new-alert"') == 2
     open_patient(app, REVIEW)
     open_patient(app, CANDIDATE)
     open_patient(app, REVIEW)
@@ -242,7 +243,7 @@ def test_r7_each_card_says_what_the_doctor_did(open_page, responses, status):
         record_response(cli.DATABASE, run_id, CANDIDATE, response)
     page = read_page(open_alerts(open_page))
     names = ("Nuevo", "Visto", "Aceptado", "Descartado")
-    assert [name for name in names if f" {name}" in page] == [status]
+    assert [name for name in names if re.search(rf"\b{name}\b", page)] == [status]
 
 
 def test_d148_an_alert_is_not_marked_for_a_patient_opened_as_the_team(open_page):

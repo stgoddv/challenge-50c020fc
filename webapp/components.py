@@ -108,7 +108,8 @@ def choose_patient(
                 show_outcome(note)
                 if statuses:
                     st.space("stretch")
-                    st.markdown(statuses[patient_id], width="content")
+                    # Only our own texts: nothing of a note or of a person goes in a status.
+                    st.markdown(statuses[patient_id], width="content", unsafe_allow_html=True)
             if patient_id in captions:
                 st.caption(captions[patient_id])
             if press_card(key, f"Abrir {patient_id}") and patient_id != opened:

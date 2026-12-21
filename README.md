@@ -86,6 +86,14 @@ embarazo negativo», «VFG estimada 82 mL/min», «No participa en otros estudio
 - `list-missing --run 2` muestra qué datos faltan, de quién y a qué médico pedirlos.
 - `generate-alerts --run 2` crea los avisos que falten, si no se pudieron guardar al evaluar.
 
+## Cómo abrir la interfaz web
+
+Hace lo mismo que los comandos, en pantallas para quien evalúa, el médico y el equipo científico. Es opcional, e instala unos 290 MB. Se abre en <http://127.0.0.1:8501>, solo desde el mismo equipo:
+
+```bash
+uv run --group webapp streamlit run webapp/app.py
+```
+
 ## Cómo medir una corrida
 
 ```bash

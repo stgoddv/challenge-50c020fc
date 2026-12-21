@@ -9,7 +9,13 @@ from functools import partial
 from pathlib import Path
 from typing import NoReturn
 
-from trial_screening.alerts import AlertError, generate_alerts, record_response
+from trial_screening.alerts import (
+    AlertError,
+    generate_alerts,
+    mark_as_seen,
+    record_response,
+    require_own_patient,
+)
 from trial_screening.assistant import claude, ollama
 from trial_screening.assistant.model import ModelError
 from trial_screening.assistant.recording import (
@@ -109,6 +115,11 @@ RECORDING_ADVICE: Mapping[RecordingProblem, str] = {
     ),
 }
 
+NOT_MARKED_AS_SEEN = (
+    "El detalle está completo, pero no se pudo registrar que el aviso se vio. "
+    "Se registra al abrirlo otra vez."
+)
+
 
 class ModelSource(StrEnum):
     """Where the answers of the model come from."""
@@ -179,6 +190,11 @@ def _build_parser() -> ArgumentParser:
         "muestra en qué se basa el resultado de un paciente",
     )
     patient.add_argument("--patient", required=True, metavar="PAC-###")
+    patient.add_argument(
+        "--doctor",
+        metavar="MED-##",
+        help="el médico del paciente, si es quien lo abre: su aviso queda como visto",
+    )
     _define_use_of_run(
         commands, "list-missing", _list_missing, "muestra los datos que no se pudieron verificar"
     )
@@ -271,7 +287,7 @@ def _define_measure(measure: argparse.ArgumentParser) -> None:
 def _define_use_of_run(
     commands: argparse._SubParsersAction,
     name: str,
-    use: Callable[[argparse.Namespace, Run], None],
+    use: Callable[[argparse.Namespace, Run], int],
     description: str,
 ) -> argparse.ArgumentParser:
     """Adds a command that works on a saved run."""
@@ -438,7 +454,7 @@ def _read_expected(
 
 
 def _use_saved_run(
-    use: Callable[[argparse.Namespace, Run], None], options: argparse.Namespace
+    use: Callable[[argparse.Namespace, Run], int], options: argparse.Namespace
 ) -> int:
     """Loads the chosen run and passes it on, or shows which ones there are."""
     saved_runs = list_runs(DATABASE)
@@ -448,43 +464,59 @@ def _use_saved_run(
         return _report_run_problem("run_not_found", saved_runs, FAILED)
     run = load_run(DATABASE, options.run)
     try:
-        use(options, run)
+        return use(options, run)
     except QueryError as error:
         exit_code = _report_failure(str(error))
         if run.unprocessed:
             # The doctor or the patient may be in one of those notes.
             print(UNPROCESSED_WARNING, file=sys.stderr)
         return exit_code
-    return 0
 
 
-def _generate_alerts(options: argparse.Namespace, run: Run) -> None:
+def _generate_alerts(options: argparse.Namespace, run: Run) -> int:
     """Saves the alerts that the run lacks, and shows only how many."""
     new, previous = generate_alerts(DATABASE, options.run, run)
     print(f"Corrida {options.run}. Avisos nuevos: {new}. Ya estaban: {previous}.")
+    return 0
 
 
-def _list_alerts(options: argparse.Namespace, run: Run) -> None:
+def _list_alerts(options: argparse.Namespace, run: Run) -> int:
     """Shows the alerts of a doctor. It does not mark them as seen."""
     alerts = load_alerts(DATABASE, options.run)
     print(show_alerts(options.run, run, options.doctor, alerts), end="")
+    return 0
 
 
-def _respond_alert(options: argparse.Namespace, run: Run) -> None:
+def _respond_alert(options: argparse.Namespace, run: Run) -> int:
     """Registers the response of the doctor to the alert of a patient."""
     record_response(DATABASE, options.run, options.patient, options.response)
     response = DOCTOR_RESPONSE_NAMES[options.response]
     print(f"Corrida {options.run}, {options.patient}. Se registró: {response}.")
+    return 0
 
 
-def _show_patient(options: argparse.Namespace, run: Run) -> None:
-    """Shows the detail of a patient."""
-    print(show_patient(options.run, run, options.patient), end="")
+def _show_patient(options: argparse.Namespace, run: Run) -> int:
+    """Shows the detail of a patient. If it is their doctor who opens it, marks the alert."""
+    detail = show_patient(options.run, run, options.patient)
+    if options.doctor is None:
+        print(detail, end="")
+        return 0
+    require_own_patient(run, doctor_id=options.doctor, patient_id=options.patient)
+    # It has to be on the screen before it counts as seen.
+    print(detail, end="", flush=True)
+    try:
+        mark_as_seen(
+            DATABASE, options.run, run, doctor_id=options.doctor, patient_id=options.patient
+        )
+    except StorageError as error:
+        return _report_failure(str(error), advice=NOT_MARKED_AS_SEEN)
+    return 0
 
 
-def _list_missing(options: argparse.Namespace, run: Run) -> None:
+def _list_missing(options: argparse.Namespace, run: Run) -> int:
     """Shows the data that could not be verified, and the notes that were not processed."""
     print(show_missing_data(options.run, run), end="")
+    return 0
 
 
 def _show_run(run_id: int, run: Run) -> None:

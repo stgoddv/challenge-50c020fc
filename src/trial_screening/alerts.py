@@ -54,6 +54,7 @@ class AlertProblem(StrEnum):
 
     NOT_AN_ASSISTANT_RUN = "not_an_assistant_run"
     ALERT_NOT_FOUND = "alert_not_found"
+    NOT_A_PATIENT_OF_DOCTOR = "not_a_patient_of_doctor"
 
 
 class AlertError(Exception):
@@ -83,6 +84,28 @@ def record_response(database: Path, run_id: int, patient_id: str, response: Doct
     if patient_id not in {alert.patient_id for alert in load_alerts(database, run_id)}:
         raise AlertError(AlertProblem.ALERT_NOT_FOUND)
     save_response(database, run_id, patient_id, AlertResponse(response, datetime.now(UTC)))
+
+
+def require_own_patient(run: Run, *, doctor_id: str, patient_id: str) -> None:
+    """Raises AlertError if the patient is not of the doctor. It goes before showing anything."""
+    if (doctor_id, patient_id) not in {
+        (note.doctor_id, note.patient_id) for note in run.evaluations
+    }:
+        raise AlertError(AlertProblem.NOT_A_PATIENT_OF_DOCTOR)
+
+
+def mark_as_seen(database: Path, run_id: int, run: Run, *, doctor_id: str, patient_id: str) -> None:
+    """Registers that a doctor saw one of their patients, if the alert has no response yet.
+
+    It goes after showing the detail, because the database may make it wait or fail. Without an
+    alert it does nothing. With a patient of another doctor it raises AlertError.
+    """
+    require_own_patient(run, doctor_id=doctor_id, patient_id=patient_id)
+    unanswered = {
+        alert.patient_id for alert in load_alerts(database, run_id) if not alert.responses
+    }
+    if patient_id in unanswered:
+        record_response(database, run_id, patient_id, DoctorResponse.SEEN)
 
 
 def write_alert(note: NoteEvaluation) -> str:

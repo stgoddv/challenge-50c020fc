@@ -1,6 +1,6 @@
 # Consultar resultados
 
-Muestra lo que ya está guardado, en tres vistas. **Solo lee:** crear avisos y registrar respuestas es de [otro flujo](alerts.md).
+Muestra lo que ya está guardado, en tres vistas. **Solo lee:** crear avisos y registrar respuestas es de [otro flujo](alerts.md). Cuando un médico abre a un paciente suyo, el comando llama a los dos: muestra el detalle y registra que lo vio.
 
 | Vista | Para quién | Qué responde | Cubre |
 |---|---|---|---|
@@ -13,11 +13,12 @@ Los comandos:
 ```
 list-alerts --run 7 --doctor MED-03
 show-patient --run 7 --patient PAC-012
+show-patient --run 7 --patient PAC-012 --doctor MED-03
 list-missing --run 7
 ```
 
-**No hay control de acceso** ([D83](minor-decisions.md#d83)). «Mis avisos» muestra a cada médico los suyos, pero quién es se declara en el comando y se da por cierto, y el detalle y los datos que faltan no
-distinguen quién pregunta. Es un límite: login y roles son [camino a producción](../roadmap.md#5-camino-a-producción).
+**No hay control de acceso** ([D83](minor-decisions.md#d83)). «Mis avisos» muestra a cada médico los suyos, pero quién es se declara en el comando y se da por cierto, y el detalle sin
+`--doctor` y los datos que faltan no distinguen quién pregunta. Es un límite: login y roles son [camino a producción](../roadmap.md#5-camino-a-producción).
 
 ## Reglas comunes a las tres vistas
 
@@ -26,7 +27,7 @@ distinguen quién pregunta. Es un límite: login y roles son [camino a producci�
   - cada vista dice de qué corrida y fecha es, y si la produjo el asistente o la regla simple;
   - no aparecen datos personales, solo códigos y citas (R6, HU4);
   - ningún error repite lo que se escribió ([D69](minor-decisions.md#d69));
-  - mostrar no cambia nada de lo guardado.
+  - mostrar no cambia nada de lo guardado, salvo que el médico abra a un paciente suyo: su aviso queda como «visto» ([D148](minor-decisions.md#d148)).
 - **Si falla:** si la corrida, el médico o el paciente no están, o un código está mal escrito, lo dice con un código (`run_not_found`, `doctor_not_found`, `patient_not_found`) y no muestra nada más. Si la corrida tiene notas sin
   procesar, lo avisa: de ellas no se guarda el paciente ni el médico, y una podría ser del que falta.
 - **Qué no hacen:** no evalúan y no cambian resultados.
@@ -38,7 +39,7 @@ distinguen quién pregunta. Es un límite: login y roles son [camino a producci�
   - muestra todos los avisos de ese médico y ninguno de otro. El paciente se asocia al médico por el `medico_id` de su nota ([S12](../assumptions.md#s12));
   - el texto es el mismo que se guardó, sin cambios;
   - el estado es el vigente: generado, visto, aceptó evaluar o descartó (R7);
-  - mostrarlo no lo marca como visto: eso lo registra el médico ([D85](minor-decisions.md#d85));
+  - mostrarlo no lo marca como visto: mirar la lista no es abrir al paciente ([D148](minor-decisions.md#d148));
   - dice cuántos pacientes suyos quedaron como «no candidato», y sus códigos, para que pueda abrir el detalle si algo le extraña. No es un aviso
     ([D86](minor-decisions.md#d86));
   - si no tiene avisos, lo dice. Si todavía no se generan los de la corrida, también;
@@ -55,7 +56,7 @@ Sin aviso, porque quedaron como «no candidato»: 1 (PAC-304)
 
 ## Vista 2. Detalle de un paciente
 
-- **Entra:** la corrida y un `PAC-###`. **Sale:** el resultado y los 7 criterios.
+- **Entra:** la corrida, un `PAC-###` y, si lo abre su médico, su `MED-##`. **Sale:** el resultado y los 7 criterios.
 - **Criterios de aceptación:**
   - muestra siempre los 7 criterios, con su valor oficial y una explicación: «Uso de insulina (exclusión): cumple. Usa insulina, así que queda fuera del estudio» (R2, HU2,
     [D88](minor-decisions.md#d88));
@@ -63,7 +64,10 @@ Sin aviso, porque quedaron como «no candidato»: 1 (PAC-304)
   - un `sin_info` muestra el motivo y, si la nota trae algo dudoso o incompleto, la frase. Un `no_aplica` muestra si es por sexo o por edad (S1);
   - en una contradicción muestra las dos frases;
   - la explicación no dice más que la nota. «No participa en otros estudios» habla del presente ([L20](../assumptions.md#casos-límite)), así que dice «La nota no indica otro estudio en los últimos 6 meses»;
-  - señala qué criterios causaron el resultado, y muestra el código CIE-10 `E11` junto al diagnóstico.
+  - señala qué criterios causaron el resultado, y muestra el código CIE-10 `E11` junto al diagnóstico;
+  - con `--doctor`, muestra lo mismo y registra que ese médico [vio el aviso](alerts.md#paso-4-registrar-la-respuesta). Si el paciente no es suyo, no muestra nada y da un error (`not_a_patient_of_doctor`). Sin `--doctor` no
+    registra nada: así lo usa el equipo científico.
+- **Si falla al registrar:** el detalle ya se mostró, porque se registra después. Se informa la falla, y el comando termina con 1. Se registra al abrirlo otra vez.
 - **Qué no hace:** no muestra la nota completa, ni la original ni con los datos ocultados ([D89](minor-decisions.md#d89)). Tampoco recomienda qué hacer: la decisión es del
   médico.
 - **Origen:** HU2, RF8, R2, R3, R6, S1.

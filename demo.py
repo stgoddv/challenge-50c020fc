@@ -67,8 +67,9 @@ def main() -> None:
         *("list-alerts", "--run", RUN, "--doctor", DOCTOR),
     )
     show_step(
-        "3. Muestra en qué se basa un resultado: los 7 criterios, con la frase de la nota.",
-        *("show-patient", "--run", RUN, "--patient", PATIENT),
+        "3. El médico abre a uno de sus pacientes, y ve en qué se basa el resultado: los 7\n"
+        "   criterios, con la frase de la nota. Su aviso queda como «visto».",
+        *("show-patient", "--run", RUN, "--patient", PATIENT, "--doctor", DOCTOR),
     )
     show_step(
         "4. Compara los resultados con las respuestas esperadas. Son nuestras, y con estas notas\n"

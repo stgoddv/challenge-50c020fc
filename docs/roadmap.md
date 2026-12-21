@@ -28,6 +28,6 @@ Se describe, no se construye.
 | Acceso | Login y roles, para que cada médico vea solo a sus pacientes, y registro de quién vio qué |
 | Datos | PostgreSQL con tablas casi iguales, cifrado y plazo de borrado. Vigilar el almacenamiento por si alguien guarda notas sin ocultar: un servicio como Amazon Macie detecta y avisa, pero no oculta |
 | Privacidad | Ocultar también direcciones, previsión, empleador y número de ficha. Un modelo local que revise una muestra de los textos ya ocultados. Cruzar con los datos de la ficha |
-| Avisos | Envío al médico apenas se guarda un resultado, aviso que reemplaza a otro si la nota se vuelve a evaluar, «visto» al abrir una pantalla, y cuál corrida es la vigente |
+| Avisos | Envío al médico apenas se guarda un resultado, aviso que reemplaza a otro si la nota se vuelve a evaluar, y cuál corrida es la vigente |
 | Monitoreo | Qué se miraría en uso real: tasa de «revisar», citas rechazadas, fallas del modelo, descartes revisados por una persona y tiempo por nota |
 | Calidad | **Una persona revisa una muestra de los «no candidato»:** en uso real nadie ve un descarte falso, así que es la más importante. Medición periódica con su tabla, costo ponderado con pesos acordados con el equipo del estudio, y validación por alguien clínico |

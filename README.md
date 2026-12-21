@@ -82,7 +82,7 @@ embarazo negativo», «VFG estimada 82 mL/min», «No participa en otros estudio
 ```
 
 - `respond-alert --run 2 --patient PAC-340 --response accepted` registra qué hizo el médico: `seen` (lo vio), `accepted` (aceptó evaluar) o `dismissed` (descartó).
-- `show-patient --run 2 --patient PAC-340` muestra los 7 criterios, cada uno con su frase de la nota.
+- `show-patient --run 2 --patient PAC-340` muestra los 7 criterios, cada uno con su frase de la nota. Con `--doctor MED-06`, cuando lo abre su médico, el aviso queda además como «visto».
 - `list-missing --run 2` muestra qué datos faltan, de quién y a qué médico pedirlos.
 - `generate-alerts --run 2` crea los avisos que falten, si no se pudieron guardar al evaluar.
 

@@ -160,4 +160,4 @@ uv run trial-screening measure --official --run 5 --compare-with 6
 
 Para Claude Haiku, el primero lleva `--recording data/recorded/claude.json`. Dan las mismas cifras, y CA3 queda «pendiente», porque la lista de datos personales no se publica. Con estos mismos comandos salen las cifras de la segunda medición, menos sus repeticiones: se publica una sola grabación de cada modelo.
 
-El código de cada medición está en las etiquetas de git `first-measurement`, `second-measurement` y `third-measurement`. La grabación de la primera no se publica.
+Cada reporte dice la versión del código que midió. La grabación de la primera medición no se publica.

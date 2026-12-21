@@ -65,8 +65,7 @@ OLLAMA = Source(
 CLAUDE = Source(
     "Claude",
     ":material/cloud_upload:",
-    "Usa tu suscripción, sin cobro por nota. Entre 4 y 10 segundos por nota. "
-    "El texto sale del equipo.",
+    "Gasta la cuota de tu suscripción. Entre 4 y 10 segundos por nota. El texto sale del equipo.",
     ("--model", cli.ModelSource.CLAUDE),
 )
 CLIENTS = {OLLAMA: ollama, CLAUDE: claude}
@@ -113,6 +112,10 @@ def _get_evaluation() -> EvaluationProcess:
 def _show_sources() -> tuple[str, ...] | None:
     """Shows every way to get the answers. Returns the options of the chosen one, if it is ready."""
     st.subheader("¿De dónde salen las respuestas?", anchor=False)
+    st.markdown(
+        "Elige según lo que tengas instalado: Ollama o Claude Code. Si no tienes ninguno, usa "
+        "«Grabación», con respuestas que ya dejamos guardadas."
+    )
     # Like in the command, it is a recording unless something else is asked for.
     st.session_state.setdefault("source", RECORDING.name if _find_recordings() else None)
     options = {}

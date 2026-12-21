@@ -5,19 +5,12 @@ from dataclasses import replace
 import pytest
 
 from measurement_cases import ANSWERS, CANDIDATE, OTHER_RUN, RUN, TEXTS, measure, obtain
-from trial_screening.assistant.recording import Exchange, Recording, SecondExchange, SecondRound
-from trial_screening.domain import (
-    Criterion,
-    Evaluator,
-    UnprocessedNote,
-    UnprocessedReason,
-    Verification,
-)
+from trial_screening.assistant.recording import Exchange, Recording
+from trial_screening.domain import Evaluator, UnprocessedNote, UnprocessedReason, Verification
 from trial_screening.measurement.comparison import TRADE_OFFS, write_comparison
 from trial_screening.measurement.measuring import MeasurementError, require_same_conditions
 from trial_screening.measurement.report import AnswerGroup
 
-SECOND = SecondExchange("NOTA-101", TEXTS["NOTA-101"], "{}", None, 900, 60, 1500, Criterion.AGE)
 RECORDING = Recording(
     "invented:1b@0123",
     "5b1f",
@@ -25,7 +18,6 @@ RECORDING = Recording(
         Exchange(note_id, text, "{}", None, 1000, 400, 4000 + 1000 * place)
         for place, (note_id, text) in enumerate(TEXTS.items())
     ),
-    SecondRound("9c2e", (SECOND, replace(SECOND, criterion=Criterion.INSULIN))),
 )
 
 
@@ -51,14 +43,14 @@ def compare(*runs, sent_out=(), version="3f9a"):
 
 def test_each_run_has_its_column_and_each_figure_its_row():
     report = compare(
-        by_assistant(RUN, Verification.CODE),
-        by_assistant(OTHER_RUN, Verification.SECOND_ROUND),
+        by_assistant(RUN, Verification.NONE),
+        by_assistant(OTHER_RUN, Verification.CODE),
         RUN,
         sent_out={2},
     )
     assert [line for line in report.splitlines() if line.startswith("|")] == [
-        "|  | Corrida 1: Asistente, invented:1b, confirma el código "
-        "| Corrida 2: Asistente, invented:1b, segunda ronda | Corrida 3: Regla simple |",
+        "|  | Corrida 1: Asistente, invented:1b, sin confirmar "
+        "| Corrida 2: Asistente, invented:1b, confirma el código | Corrida 3: Regla simple |",
         "| --- | --- | --- | --- |",
         "| Candidatos descartados por error | {0} | {0} | {0} |".format(
             "**1 de 3, fuera del límite**"
@@ -69,7 +61,6 @@ def test_each_run_has_its_column_and_each_figure_its_row():
         "| Enviadas a «revisar» | 3; lo correcto: 2 | 3; lo correcto: 2 | 3; lo correcto: 2 |",
         "| No procesadas | 1 | 0 | 1 |",
         "| Criterios correctos, de 7 por nota | 57 de 70 | 64 de 70 | 57 de 70 |",
-        "| Preguntas al modelo por nota | 1,00 | 1,20 | Sin modelo |",
         "| Segundos por nota (mediana / máximo) | 8,0 / 13,0 | 8,0 / 13,0 | Sin modelo |",
         "| ¿El texto sale del equipo? | No | Sí | No |",
     ]

@@ -261,8 +261,8 @@ def _show_end(evaluation: EvaluationProcess, evaluations: Sequence[SavedEvaluati
         st.warning(f"La evaluación se canceló. {_describe_saved_after_cancel(ended)}".strip())
     elif evaluation.exit_code:
         st.error(f"{_describe_failure(ended)} {explain_error(find_error(output))}")
-    if ended and ended.run_in_use:
-        _show_summary(ended, ended.run_in_use)
+    if ended and ended.run_for_doctors:
+        _show_summary(ended, ended.run_for_doctors)
 
 
 def _describe_saved_after_cancel(ended: SavedEvaluation | None) -> str:

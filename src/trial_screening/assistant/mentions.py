@@ -38,11 +38,6 @@ NAMES = {
     criterion: re.compile(rf"\b(?:{'|'.join(re.escape(fold(name)) for name in names)})\b")
     for criterion, names in MENTION_NAMES.items()
 }
-# "VFGe" is also the exam. Only a second answer of the model may need it.
-NAME_STARTS = {
-    criterion: re.compile(rf"\b(?:{'|'.join(re.escape(fold(name)) for name in names)})")
-    for criterion, names in MENTION_NAMES.items()
-}
 YEARS = re.compile(r"\s*anos\b")
 DIABETES_TYPE = re.compile(r"\btipo [12]\b")
 STUDY = re.compile(r"\bestudios?\b")
@@ -99,19 +94,6 @@ def find_segments(text: str, criterion: Criterion) -> Iterator[Span]:
     """Finds the segments that name a criterion, even if its fact cannot be read."""
     for name in _find_names(text, criterion):
         yield name.segment_start, name.segment_end
-
-
-def find_name_starts(text: str, criterion: Criterion, within: Span) -> Iterator[Span]:
-    """Finds the names of a criterion in a piece of the text, even if a longer word goes on."""
-    for match in NAME_STARTS[criterion].finditer(fold(text), *within):
-        yield match.span()
-
-
-def widen_to_segments(text: str, span: Span) -> Span:
-    """Returns the limits of the segments that a piece of the text touches, all together."""
-    start, end = span
-    touched = [each for each in _split_segments(text) if each[0] < end and start < each[1]]
-    return touched[0][0], touched[-1][1]
 
 
 def find_medication_list(text: str, position: int) -> Span | None:

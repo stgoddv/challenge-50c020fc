@@ -53,7 +53,6 @@ class AlertProblem(StrEnum):
     """Why an alert cannot be generated or answered."""
 
     NOT_AN_ASSISTANT_RUN = "not_an_assistant_run"
-    NOT_A_VERIFIED_RUN = "not_a_verified_run"
     ALERT_NOT_FOUND = "alert_not_found"
     NOT_A_PATIENT_OF_DOCTOR = "not_a_patient_of_doctor"
 
@@ -80,11 +79,9 @@ def generate_alerts(database: Path, run_id: int, run: Run) -> tuple[int, int]:
 
 
 def require_run_for_doctors(run: Run) -> None:
-    """Raises AlertError if a run is only to compare. It goes before showing it to a doctor."""
+    """Raises AlertError if a run is not of the assistant. It goes before showing it to a doctor."""
     if run.evaluator is not Evaluator.ASSISTANT:
         raise AlertError(AlertProblem.NOT_AN_ASSISTANT_RUN)
-    if not run.is_for_doctors:
-        raise AlertError(AlertProblem.NOT_A_VERIFIED_RUN)
 
 
 def record_response(database: Path, run_id: int, patient_id: str, response: DoctorResponse) -> None:

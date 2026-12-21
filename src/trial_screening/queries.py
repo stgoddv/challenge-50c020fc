@@ -8,6 +8,7 @@ from trial_screening.domain import (
     Alert,
     Criterion,
     CriterionEvaluation,
+    Evaluator,
     NoteEvaluation,
     Outcome,
     Run,
@@ -172,7 +173,7 @@ def _write_list(title: str, rows: list[str]) -> str:
 
 def _needs_alerts(run: Run) -> bool:
     """Tells whether generating the alerts of a run would give any."""
-    return run.is_for_doctors and any(
+    return run.evaluator is Evaluator.ASSISTANT and any(
         note.evaluation.outcome is not Outcome.NOT_CANDIDATE for note in run.evaluations
     )
 

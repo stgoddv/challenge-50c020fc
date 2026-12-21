@@ -169,14 +169,8 @@ def test_a_response_to_an_alert_that_does_not_exist_is_rejected(database, patien
     assert all(each.responses == () for each in load_alerts(database, run_id))
 
 
-def test_a_run_that_nobody_verified_never_alerts_a_doctor(database):
+def test_a_run_without_verification_alerts_as_any_other(database):
     unverified = replace(RUN, verification=Verification.NONE)
     run_id = save_run(database, unverified)
-    with pytest.raises(AlertError, match="^not_a_verified_run$"):
-        generate_alerts(database, run_id, unverified)
-    assert load_alerts(database, run_id) == ()
-
-
-def test_a_run_with_a_second_round_alerts_as_any_other(database):
-    run = replace(RUN, verification=Verification.SECOND_ROUND)
-    assert generate_alerts(database, save_run(database, run), run) == (2, 0)
+    assert generate_alerts(database, run_id, unverified) == (2, 0)
+    assert [each.patient_id for each in load_alerts(database, run_id)] == ["PAC-901", "PAC-902"]

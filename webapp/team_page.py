@@ -20,7 +20,7 @@ from components import (
 )
 from figures import Figures, UnreadableFiguresError, read_figures
 from run_rows import describe_evaluation, name_missing, name_model
-from strategies import STRATEGY_IN_USE, STRATEGY_NAMES, SavedEvaluation, name_strategies
+from strategies import STRATEGY_NAMES, SavedEvaluation, name_strategies
 from trial_screening.domain import NoteEvaluation, Outcome, Run
 from trial_screening.measurement.measuring import MINIMUM_CORRECT
 from trial_screening.storage import SavedRun
@@ -42,12 +42,12 @@ def main() -> None:
         "Equipo científico",
         "La evidencia de cada paciente, los datos que hay que pedir y cuánto acierta el sistema.",
     )
-    evaluations = [each for each in list_evaluations() if each.run_in_use]
+    evaluations = [each for each in list_evaluations() if each.run_for_doctors]
     if not evaluations:
         show_nothing_yet("Todavía no hay evaluaciones. Las hace el operador.")
         return
     evaluation = st.selectbox("Evaluación", evaluations, format_func=describe_evaluation)
-    saved = evaluation.run_in_use
+    saved = evaluation.run_for_doctors
     run = load_saved_run(saved)
     warn_of_unprocessed(run)
     # Measuring takes a moment, so it waits until somebody opens it.
@@ -103,7 +103,7 @@ def _write_caption(note: NoteEvaluation) -> str:
 
 
 def _show_measurement(evaluation: SavedEvaluation) -> None:
-    """Shows what each strategy is, its figures and why there are four."""
+    """Shows what each strategy is, its figures and why there are three."""
     before, after = MEASUREMENT.read_text(encoding="utf-8").split(OFFICIAL_FIGURES)
     st.markdown(before)
     _show_official_figures(evaluation)
@@ -112,9 +112,7 @@ def _show_measurement(evaluation: SavedEvaluation) -> None:
 
 def _show_official_figures(evaluation: SavedEvaluation) -> None:
     """Shows a row for each strategy, compared with the official answers. Only totals."""
-    # The one in use goes first.
-    strategies = sorted(STRATEGY_NAMES, key=lambda each: each is not STRATEGY_IN_USE)
-    runs = {each: run for each in strategies if (run := evaluation.find_run(each))}
+    runs = {each: run for each in STRATEGY_NAMES if (run := evaluation.find_run(each))}
     # Those that read a recording are the assistant: the keyword rule has no model.
     origins = {
         (run.model, run.recording_file) for run in map(load_saved_run, runs.values()) if run.model

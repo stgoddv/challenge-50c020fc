@@ -1,11 +1,10 @@
-La IA se puede usar de varias maneras, y cada evaluación las calcula todas para compararlas. Los «rieles» son comprobaciones: buscan que un error de la IA no llegue a la decisión.
+La IA se puede usar de varias maneras, y cada evaluación las calcula todas para compararlas. La verificación extra es una comprobación: busca que un error de la IA no llegue a la decisión.
 
 | Nombre | Qué significa |
 |---|---|
-| **IA con rieles** (en uso) | La IA lee la nota y un programa comprueba cada dato. Si no puede comprobarlo, lo mira una persona |
-| **IA con rieles y segunda lectura** | Antes de pasarlo a una persona, la misma IA lee otra vez ese dato, a ciegas: no sabe qué respondió antes |
-| **IA sin rieles** | Se acepta lo que diga la IA, si su frase está en la nota. Solo para comparar: no crea avisos |
-| **Palabras clave, sin IA** | Busca palabras como «insulina». Solo para comparar: no crea avisos |
+| **IA** | Se acepta lo que diga la IA, si su frase está en la nota |
+| **IA con verificación extra** | La IA lee la nota y un programa comprueba cada dato. Si no puede comprobarlo, lo mira una persona |
+| **Palabras clave** | Busca palabras como «insulina». Solo para comparar: no crea avisos |
 
 ### Medición oficial (30 notas)
 
@@ -27,21 +26,18 @@ Estas cifras son las publicadas, con el modelo local. No salen de la evaluación
 
 | Estrategia | Candidatos que no se pierden | Resultados correctos | A «revisar» de más | Marcados candidatos por error |
 |---|---|---|---|---|
-| IA con rieles (en uso) | **5 de 5** | 5 de 12 | 7 | 0 |
-| IA con rieles y segunda lectura | **5 de 5** | 6 de 12 | 5 | 1 |
-| IA sin rieles | **5 de 5** | 11 de 12 | 0 | 1 |
-| Palabras clave, sin IA | 3 de 5 | 4 de 12 | 5 | 0 |
+| IA | **5 de 5** | 11 de 12 | 0 | 1 |
+| IA con verificación extra | **5 de 5** | 5 de 12 | 7 | 0 |
+| Palabras clave | 3 de 5 | 4 de 12 | 5 | 0 |
 
-Con frases que no reconoce, el asistente no descarta: pide revisar, y ese aviso también le llega al médico. La IA sin rieles acierta más, pero no se usa para avisar, porque nada frena un error del modelo.
+Con frases que no reconoce, la IA con verificación extra no descarta: pide revisar. La IA acierta más, pero nada frena un error del modelo.
 
 Son solo 12 notas: muestran cómo falla cada método, y no prometen una tasa.
 
-### ¿Por qué cuatro estrategias?
+### ¿Por qué tres estrategias?
 
 Porque no hay una mejor para todos. Mientras más se comprueba lo que dice la IA, más pacientes debe revisar una persona. Mientras menos se comprueba, más fácil es que pase un error.
 
 Qué conviene depende de la clínica: cuánto tiempo tiene su equipo para revisar y cuánto riesgo de error acepta. Por eso mostramos las cifras de cada una, para conversarlo.
-
-Mientras tanto se usa **IA con rieles**, la más prudente: ante la duda, pide revisar.
 
 Lo que no se negocia: no descartar a un candidato por error ni mostrar datos personales.

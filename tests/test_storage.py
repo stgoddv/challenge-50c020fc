@@ -748,8 +748,8 @@ def test_in_a_database_from_before_the_strategies_the_assistant_verified_with_th
     assert load_run(database, 1) == ASSISTANT_RUN
     assert load_run(database, 2) == RUN
     assert [each.verification for each in list_runs(database)] == [Verification.CODE, None]
-    second = replace(ASSISTANT_RUN, verification=Verification.SECOND_ROUND)
-    assert load_run(database, save_run(database, second)) == second
+    unverified = replace(ASSISTANT_RUN, verification=Verification.NONE)
+    assert load_run(database, save_run(database, unverified)) == unverified
 
 
 def test_the_database_rejects_a_strategy_that_does_not_exist(database):

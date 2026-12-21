@@ -12,7 +12,6 @@ from components import (
     choose_patient,
     choose_remembered,
     get_open_note,
-    is_just_opened,
     list_evaluations,
     load_saved_run,
     show_criteria,
@@ -158,10 +157,7 @@ def _show_alert(run_id: int, alert: Alert) -> None:
 
 
 def _register(run_id: int, patient_id: str, response: DoctorResponse) -> None:
-    """Saves a decision, unless the click was meant for the list that was there a moment ago."""
-    if is_just_opened():
-        st.warning("No se registró nada, porque el aviso recién se abrió. Léelo y responde.")
-        return
+    """Saves a decision and shows the page again, with the status that it gives."""
     record_response(cli.DATABASE, run_id, patient_id, response)
     st.rerun()
 

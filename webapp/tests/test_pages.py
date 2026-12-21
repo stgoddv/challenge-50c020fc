@@ -42,12 +42,6 @@ OPERATOR, DOCTOR_PAGE, TEAM = "operator_page.py", "doctor_page.py", "team_page.p
 APP = Path(components.__file__).with_name("app.py")
 
 
-@pytest.fixture(autouse=True)
-def answer_at_once(monkeypatch):
-    """A test presses a button sooner than a person."""
-    monkeypatch.setattr(components, "MINIMUM_READING_SECONDS", 0)
-
-
 @pytest.fixture
 def open_page():
     """Opens the app and enters as a user, as someone does from the first page."""
@@ -303,21 +297,37 @@ def test_r7_a_late_click_never_answers_for_the_patient_that_was_just_opened(open
     open_patient(app, REVIEW)
     late = app.button(key=f"respond_{run_id}_{REVIEW}_accepted").click()
     late_state = app.session_state["open_patient"]
-    app.session_state["open_patient"] = (late_state[0], CANDIDATE, late_state[2])
+    app.session_state["open_patient"] = (late_state[0], CANDIDATE)
     late.run()
     assert f"{CANDIDATE} podría calificar" in read_page(app)
     assert get_responses(run_id, REVIEW) == ["seen"]
     assert get_responses(run_id, CANDIDATE) == ["seen"]
 
 
-def test_r7_the_second_click_that_opened_a_patient_is_not_an_answer(open_page, monkeypatch):
-    monkeypatch.setattr(components, "MINIMUM_READING_SECONDS", 60)
+def test_a_decision_is_saved_as_soon_as_the_alert_is_open(open_page):
+    """Nobody asked to wait: the buttons are the same ones from the first moment."""
     run_id = save_sample(build_run())
     app = open_alerts(open_page)
     open_patient(app, REVIEW)
-    respond(app, run_id, REVIEW, DoctorResponse.ACCEPTED)
-    assert get_responses(run_id, REVIEW) == ["seen"]
-    assert "No se registró nada" in app.warning[0].value
+    respond(app, run_id, REVIEW, DoctorResponse.DISMISSED)
+    assert get_responses(run_id, REVIEW) == ["seen", "dismissed"]
+    assert not app.warning
+
+
+def find_scripts(app):
+    """The scripts that the page asks the browser to run."""
+    return [each.proto.body for each in app.get("html") if "<script>" in each.proto.body]
+
+
+def test_the_page_moves_to_the_detail_only_when_it_was_opened(open_page):
+    """Opening an alert marks it as seen and shows the page again: it moves only once."""
+    save_sample(build_run())
+    app = open_alerts(open_page)
+    open_patient(app, REVIEW)
+    assert len(find_scripts(app)) == 1
+    assert "detail_to_show" not in app.session_state
+    app.run()
+    assert not find_scripts(app)
 
 
 def test_r7_a_double_click_registers_a_decision_once(open_page):

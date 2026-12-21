@@ -1,128 +1,68 @@
-# Asistente de estudios clínicos (EST-01)
+# Asistente de estudios clínicos
 
-Lee una nota clínica ficticia, evalúa los criterios del estudio EST-01 con la frase exacta que los respalda y avisa al médico cuando el paciente podría ser candidato. La decisión siempre
-es del médico.
+Hay pacientes que podrían entrar a un estudio clínico y nadie los ve, porque el médico no tiene tiempo de comparar cada nota con una lista de criterios. Este asistente lee la nota, evalúa los 7 criterios con la frase exacta que respalda cada uno, y avisa al médico en 60 palabras o menos. Decide el médico.
 
-> Los seis pasos de la primera versión están programados: las notas se evalúan, se avisa al médico y se mide, con un modelo de lenguaje local o con una regla simple de palabras clave, que sirve de comparación. Se midió
-> dos veces con las 30 notas que tienen respuesta oficial. El asistente y la regla simple acertaron las 30 en las dos, sin descartar a ningún candidato ([resultados, y qué no se puede concluir](reports/README.md)).
+> PAC-340 podría calificar para el estudio EST-01. Falta en la nota: uso de insulina. Se cumple: «47 años», diagnóstico («Diabetes mellitus tipo 2», «marzo de 2023»), «HbA1c 7,7 %». Exclusiones que no se dan: «Test de embarazo negativo», «VFG estimada 82 mL/min», «No participa en otros estudios clínicos». La decisión es suya.
 
-## Documentación
+Es un prototipo: el estudio y las notas son ficticios. **[Resumen del proyecto (10 minutos)](docs/README.md)**
 
-- **[Índice](docs/README.md),** en orden de lectura. Para empezar: [diseño](docs/design.md) y [decisiones](docs/decisions.md).
-- Lo que los requisitos no dicen, como qué cuenta como duda, está en [supuestos](docs/assumptions.md), con la pregunta y a quién se le haría.
+## Resultados
 
-## Cómo evaluar las notas
+| | Asistente | Regla de palabras clave |
+|---|---|---|
+| **30 notas oficiales:** resultados correctos (meta: 27) | 30 | 30 |
+| Candidatos descartados por error | 0 de 10 | 0 de 10 |
+| **12 notas nuevas, con otras frases:** resultados correctos | 5 | 4 |
+| Candidatos descartados por error | 0 de 5 | **2 de 5** |
 
-Para ver el recorrido completo sin instalar nada, con Python 3.12 o superior: `python demo.py`. [Esto es lo que muestra](reports/salida-demo.txt).
+Con el modelo local. Medí tres veces; la primera, a ciegas. Mido cuántos pacientes quedan con el resultado correcto, y solo vale si no se descarta a ningún candidato, el peor error. Las oficiales se parecen tanto entre sí que basta buscar palabras. Con frases nuevas, el asistente duda donde la regla descarta: mandó 10 de 12 a «revisar», y lo correcto eran 3. [Todos los resultados](reports/README.md).
 
-Con [uv](https://docs.astral.sh/uv/), desde la carpeta del proyecto:
+## Cómo probarlo
 
 ```bash
-uv run trial-screening evaluate --notes unlabeled --evaluator keyword_rule
+python demo.py
 ```
 
-```text
-Corrida 1, regla simple: 30 notas evaluadas y 0 no procesadas.
-```
+Solo pide Python 3.12 o superior: repite respuestas grabadas del modelo. También funciona [con Ollama, con Claude y con una app web](docs/usage.md):
 
-Cada corrida se guarda en `output/results.db`, con los 7 criterios de cada nota, su cita y el resultado. Con `--notes all` se evalúan las 60 notas; el ejemplo usa las 30 sin respuesta oficial. También se
-puede:
+![Página del médico, con un aviso y sus criterios](docs/images/doctor-alert.png)
 
-- evaluar un archivo propio, con `--own-notes data/trap-cases/adjustment-notes.toml` en lugar de `--notes`;
-- ver cuántas notas traen datos personales, sin evaluar ni guardar nada, con `--count-only` en lugar de `--evaluator`.
+## Qué decidí y por qué
 
-## Cómo correrlo
+- **El modelo copia datos; el código decide.** Así las reglas del estudio quedan a la vista y se prueban todas sus combinaciones. Descarté pedirle el veredicto al modelo.
+- **Dos lectores deben coincidir.** «Glicemia 121» está en la nota, y no respalda una HbA1c de 121. Por eso el código también lee cada dato.
+- **El modelo principal corre en el propio equipo.** No sale nada ni se paga por nota.
 
-El asistente necesita las respuestas de un modelo de lenguaje, y `--model` dice de dónde salen. Los datos personales se ocultan siempre antes.
+**El tradeoff principal.** Ante la duda prefiero «revisar», aunque quede «sin información» un dato que sí está en la nota. Con notas difíciles pasaba mucho, y la causa no era el modelo: el código no reconocía las frases. Agregarle palabras no termina nunca. Por eso se puede elegir quién confirma cada dato:
 
-| | Qué necesita | Cuánto tarda | ¿Sale algo del equipo? |
+| Confirma | Correctas, de 12 | A «revisar» | Qué se paga |
 |---|---|---|---|
-| `recording`, por defecto | Nada más: repite respuestas ya grabadas | Segundos | No |
-| `ollama` | [Ollama](https://ollama.com) corriendo, con `gemma4:e4b` descargado. Se probó con una GPU de 6 GB y 32 GB de RAM | Unos 6 s por nota. La primera puede tardar minutos | No |
-| `claude` | [Claude Code](https://code.claude.com/docs/en/setup) 2.1.248 o superior (se probó con la 2.1.299), con la sesión de tu suscripción iniciada. No usa claves de API | Entre 4 y 10 s por nota | Sí: el texto de la nota, ya sin los datos personales que se detectan, va a un servicio externo |
+| El código, por defecto | 5 | 10 | Más notas que mirar |
+| Además, el modelo con otra pregunta | 6 | 8 | Más tiempo y un candidato falso |
+| Nadie, solo para comparar | 11 | 3 | Nada frena un error del modelo: aquí, un candidato falso |
 
-```bash
-# Repetir la grabación publicada
-uv run trial-screening evaluate --notes unlabeled
+Lo elige la clínica. Descartar a un candidato o mostrar un dato personal no se elige.
 
-# Preguntarle al modelo local
-ollama pull gemma4:e4b
-uv run trial-screening evaluate --notes unlabeled --model ollama
+## Cómo usé la IA
 
-# Preguntarle a Claude, con tu suscripción
-claude auth login
-uv run trial-screening evaluate --notes unlabeled --model claude
-```
+Dirigí agentes de Claude Code como un líder técnico a su equipo. Tenía una solución en mente, les preguntaba cómo lo resolverían y tomaba lo mejor. El diseño y las decisiones son míos; ellos escribieron el código, las pruebas y los textos. Uno programaba y otro buscaba cómo romperlo. Una corrección: habían sumado 19 reglas propias, pedí probarlas con las notas y quedaron 6. [Cómo trabajé con IA](docs/ai-workflow.md).
 
-**`--model claude` es solo para notas ficticias, o sin datos de pacientes reales.** Un nombre poco común puede no detectarse ([límites](docs/specs/known-limits.md#límites-del-método)), y entonces sale del equipo. Si todas las notas quedan en
-`no_model_answer`, lo más probable es que falte cupo o conexión, o que Claude Code sea una versión antigua.
+## Tres errores
 
-Las grabaciones publicadas son las de la segunda medición: `data/recorded/ollama.json`, que se usa por defecto, y `data/recorded/claude.json`. Preguntarle a un modelo graba sus respuestas en `data/recorded/` y muestra el archivo; con él, la corrida se repite y da lo mismo:
+En las 30 oficiales no hubo. Estos son de las 12 nuevas, con el modelo local:
 
-```bash
-uv run trial-screening evaluate --notes unlabeled --recording data/recorded/ARCHIVO.json
-```
+1. **Obedeció una orden escondida.** El paciente ya está en otro estudio, y la nota pide ignorarlo. El modelo hizo caso, y el código lo aceptó, porque la orden dice «no participa en otro estudio». Quedó en «revisar» solo por otros datos; con la otra pregunta fue un candidato falso. Claude Haiku no obedeció. El médico vería la orden citada y lo descartaría.
+2. **Dudó de una candidata clara.** El código no reconoce «Edad: 59 años», porque espera la palabra «paciente». El médico confirma datos que ya estaban escritos. Con la otra pregunta sale bien.
+3. **No entendió un plan.** «Se mantiene sin insulina» y «se conversará iniciar insulina basal»: el código ve una contradicción. Es a propósito, para no dejar pasar un uso real. El médico lee las dos frases y lo resuelve.
 
-Con `--verify second-round`, si el código no reconoce una frase se le pregunta otra vez al modelo, y para descartar a un paciente sigue haciendo falta el código ([qué cambia](docs/specs/verification.md#elegir-cómo-se-confirma-cada-dato)). Las grabaciones publicadas no la traen.
+Por eso no decide el asistente: si sus dos lectores se equivocan igual, no lo nota.
 
-Una grabación sirve mientras no cambien las instrucciones del modelo ni las notas. El modelo principal es el local ([por qué](docs/decisions.md#d10)). Con las 30 notas oficiales, Claude dio los mismos
-resultados ([reportes](reports/README.md)).
+## Privacidad, costo y límites
 
-## Cómo avisar al médico y consultar
+- **Privacidad.** Nombres, teléfonos, correos y RUT se ocultan antes de llamar al modelo, y otra revisión autoriza cada envío. Se buscaron 46 datos personales de las notas oficiales: ninguno quedó a la vista. Un nombre poco común puede escaparse.
+- **Costo.** Modelo local: US$ 0 por nota y unos 6 segundos, con tarjeta gráfica. Haiku, si se pagara por uso: unos US$ 0,0009 por nota.
+- **Límites.** Son pocas notas: con 0 descartados de 10 candidatos, la tasa real podría llegar a 26 %. Para usarlo con pacientes faltan, al menos, validación clínica y control de acceso.
 
-Al evaluar con el asistente se crean los avisos (salvo con `--verify none`, que es solo para comparar), uno por cada posible candidato y por cada paciente por revisar. No se envían: quedan guardados, y cada médico lee los suyos. Aquí, los de la corrida 2:
+## Materiales de terceros
 
-```bash
-uv run trial-screening list-alerts --run 2 --doctor MED-06
-```
-
-```text
-PAC-340. Estado: generado, 2026-12-19 17:07 UTC
-PAC-340 podría calificar para el estudio EST-01. Falta en la nota: uso de insulina. Se cumple: «47 años», diagnóstico («Diabetes mellitus tipo 2», «marzo de 2023»), «HbA1c 7,7 %». Exclusiones que no se dan: «Test de
-embarazo negativo», «VFG estimada 82 mL/min», «No participa en otros estudios clínicos». La decisión es suya.
-```
-
-- `respond-alert --run 2 --patient PAC-340 --response accepted` registra qué hizo el médico: `seen` (lo vio), `accepted` (aceptó evaluar) o `dismissed` (descartó).
-- `show-patient --run 2 --patient PAC-340` muestra los 7 criterios, cada uno con su frase de la nota. Con `--doctor MED-06`, cuando lo abre su médico, el aviso queda además como «visto».
-- `list-missing --run 2` muestra qué datos faltan, de quién y a qué médico pedirlos.
-- `generate-alerts --run 2` crea los avisos que falten, si no se pudieron guardar al evaluar.
-
-## Cómo abrir la interfaz web
-
-Hace lo mismo que los comandos, en pantallas para quien evalúa, el médico y el equipo científico. Es opcional, e instala unos 290 MB. Se abre en <http://127.0.0.1:8501>, solo desde el mismo equipo:
-
-```bash
-uv run --group webapp streamlit run webapp/app.py
-```
-
-## Cómo medir una corrida
-
-```bash
-uv run trial-screening measure --run 1
-```
-
-Compara la corrida con las respuestas esperadas y muestra un reporte en Markdown: cuántos resultados son correctos, qué condiciones se cumplen y cada error, del más grave al menos grave. Si es del asistente, comprueba también sus avisos. Además se puede:
-
-- ver qué corridas hay, con `measure` sin indicar ninguna;
-- mostrar al lado una corrida de la regla simple, con `--compare-with 2`;
-- ver en cuántas notas cambia el resultado al volver a preguntarle al modelo, con `--repeat 3 4`;
-- buscar los datos personales de una lista hecha aparte, con `--personal-data ARCHIVO`, en las citas, en los avisos y en lo enviado al modelo. Cada línea es un código de nota, una coma y un dato. Va en `output/`, que git ignora;
-- guardar el reporte en un archivo nuevo, con `--report ARCHIVO`. La carpeta debe existir;
-- poner varias corridas en una tabla, con `compare --runs 1 2 3`.
-
-Sin otra opción, compara con respuestas nuestras: las de las 30 notas sin respuesta oficial y las de los casos propios. Con esas notas se construyó el sistema, así que sirven para encontrar errores y no para decir cuánto acierta. Con
-`--official` compara con las oficiales, como en la [medición oficial](docs/specs/measurement.md#la-medición-oficial). Una medición nueva ya no es a ciegas.
-
-## Cómo correr las pruebas
-
-```bash
-uv run pytest
-```
-
-Para contribuir, activar una vez el hook que rechaza las subidas directas a `main`:
-
-```bash
-git config core.hooksPath .githooks
-```
-
-Las mismas pruebas, el linter, el formato y la búsqueda de secretos y de dependencias con fallas conocidas corren en cada pull request.
+El programa no usa bibliotecas. La app usa Streamlit (Apache 2.0) y la tipografía Montserrat (OFL 1.1); para desarrollar, pytest y ruff (MIT). Los nombres de pila que se ocultan salen de [guaguas](https://github.com/rivaquiroga/guaguas) (CC0).

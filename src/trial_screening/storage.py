@@ -86,6 +86,9 @@ CREATE TABLE IF NOT EXISTS quotes (
     full_sentence TEXT CHECK (trim(full_sentence) <> '')
 ) STRICT;
 
+-- Reading a run looks for the quotes of each criterion; without it every look scans the table.
+CREATE INDEX IF NOT EXISTS quotes_by_criterion ON quotes (criterion_evaluation_id);
+
 CREATE TABLE IF NOT EXISTS unprocessed_notes (
     id INTEGER PRIMARY KEY,
     run_id INTEGER NOT NULL REFERENCES runs (id),

@@ -11,7 +11,7 @@ from decimal import Decimal
 
 import pytest
 
-from test_screening import ADJUSTMENT_PATH, DATA, read_adjustment, read_unlabeled
+from test_screening import DATA, DEMANDING_PATH, read_adjustment, read_unlabeled
 from trial_screening import keyword_rule
 from trial_screening.assistant.extraction import (
     CHOICES,
@@ -122,7 +122,7 @@ def test_the_second_reader_understands_every_unlabeled_note():
 
 
 def test_only_an_answer_that_was_already_wrong_differs_in_the_adjustment_notes():
-    assert find_differences(read_adjustment().notes, read_own_answers(ADJUSTMENT_PATH)) == {
+    assert find_differences(read_adjustment().notes, read_own_answers(DEMANDING_PATH)) == {
         ("CASO-004", "insulin"),
         ("CASO-004", "outcome"),
         ("CASO-011", "insulin"),

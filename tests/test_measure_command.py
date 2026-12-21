@@ -16,7 +16,7 @@ from trial_screening.cli import main
 from trial_screening.screening import compute_version
 
 PROJECT = Path(__file__).parent.parent
-ADJUSTMENT_NOTES = "data/trap-cases/adjustment-notes.toml"
+DEMANDING_NOTES = "data/trap-cases/demanding-notes.toml"
 CANDIDATE_ID, OTHER_CANDIDATE_ID = "NOTA-001", "NOTA-002"
 
 EMAIL, PHONE, RUT = "ana.soto@example.com", "+56 9 8765 4321", "14.222.333-1"
@@ -139,15 +139,18 @@ def test_the_keyword_rule_is_right_in_the_30_unlabeled_notes(run, unlabeled_run)
     assert report.endswith("No hay errores.\n")
 
 
-def test_the_keyword_rule_discards_two_of_our_own_cases_by_error(run):
-    run("evaluate", "--own-notes", ADJUSTMENT_NOTES, "--evaluator", "keyword_rule")
+def test_the_keyword_rule_discards_eight_of_our_own_cases_by_error(run):
+    run("evaluate", "--own-notes", DEMANDING_NOTES, "--evaluator", "keyword_rule")
     _, report, _ = run("measure", "--run", "1")
-    assert report.startswith("# Medición: 14 casos propios\n")
-    assert find_row(report, "| **Resultados correctos**").endswith("| **12 de 14** |")
-    assert find_row(report, "| Uso de insulina (exclusión) | 12 de 14: 2 inventados |")
-    assert report.count("| 14 de 14 |") == 6
-    titles = [line.split(":")[0] for line in report.splitlines() if line.startswith("### ")]
-    assert titles == ["### 1. CASO-004", "### 2. CASO-011"]
+    assert report.startswith("# Medición: 48 casos propios\n")
+    assert find_row(report, "| Candidatos descartados por error").endswith(
+        "5 de 21, fuera del límite** |"
+    )
+    assert find_row(report, "| **Resultados correctos**").endswith("| **23 de 48** |")
+    assert find_row(report, "| Uso de insulina (exclusión) | 28 de 48: 2 inventados, 12 omitidos")
+    # Every note that is not fully correct has its own errors, and 13 of the 48 are.
+    titles = [line for line in report.splitlines() if line.startswith("### ")]
+    assert len(titles) == 48 - 13
 
 
 def test_measuring_again_gives_the_same_report(run, unlabeled_run):
@@ -308,7 +311,7 @@ def test_a_report_is_never_replaced(run, database, unlabeled_run, tmp_path):
 def test_d82_without_a_valid_run_the_command_lists_the_saved_ones(
     run, database, unlabeled_run, arguments, code, problem
 ):
-    run("evaluate", "--own-notes", ADJUSTMENT_NOTES, "--evaluator", "keyword_rule")
+    run("evaluate", "--own-notes", DEMANDING_NOTES, "--evaluator", "keyword_rule")
     for run_id in (1, 2):
         started_at = f"2026-12-20T15:0{run_id}:30+00:00"
         execute(database, "UPDATE runs SET started_at = ? WHERE id = ?", started_at, run_id)
@@ -318,7 +321,7 @@ def test_d82_without_a_valid_run_the_command_lists_the_saved_ones(
         f"Error: {problem}\n"
         "Corridas disponibles, con su fecha en hora UTC:\n"
         "  1  regla simple  30 notas  2026-12-20 15:01  data/official/notas_clinicas.csv\n"
-        f"  2  regla simple  14 notas  2026-12-20 15:02  {ADJUSTMENT_NOTES}\n",
+        f"  2  regla simple  48 notas  2026-12-20 15:02  {DEMANDING_NOTES}\n",
     )
 
 
@@ -427,5 +430,5 @@ def test_d82_comparing_without_valid_runs_lists_the_saved_ones(run, unlabeled_ru
 
 
 def test_d124_runs_of_other_notes_are_not_compared(run, unlabeled_run):
-    run("evaluate", "--own-notes", ADJUSTMENT_NOTES, "--evaluator", "keyword_rule")
+    run("evaluate", "--own-notes", DEMANDING_NOTES, "--evaluator", "keyword_rule")
     assert run("compare", "--runs", "1", "2") == (1, "", "Error: runs_not_comparable\n")

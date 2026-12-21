@@ -43,8 +43,8 @@ def project(tmp_path):
         path.write_text(content, encoding="utf-8")
     # These notes are ours, so the published ones are used.
     for name in (
-        "data/trap-cases/second-reserved-notes.toml",
-        "data/recorded/new-notes/ollama.json",
+        "data/trap-cases/demanding-notes.toml",
+        "data/recorded/demanding-notes/ollama.json",
     ):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(PROJECT / name, tmp_path / name)
@@ -90,7 +90,7 @@ def test_the_demo_shows_every_step_and_can_be_repeated(project, recording):
         assert "Los resultados son solo de las 1 notas con respuesta oficial." in output
         assert "CA3. Ningún dato personal a la vista | Pendiente" in output
         assert "Aciertos por criterio" not in output
-        assert "# Comparación: 12 casos propios" in output
+        assert "# Comparación: 48 casos propios" in output
 
 
 def test_the_published_output_is_the_one_of_today(tmp_path):

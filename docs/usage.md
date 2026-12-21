@@ -29,7 +29,7 @@ Avisos guardados: 16.
 
 Cada corrida se guarda en `output/results.db` con un número, que piden los demás comandos. `unlabeled` son las 30 notas de desarrollo, sin respuesta oficial, con las que se construyó el sistema; con `--notes all` se evalúan las 60 del paquete.
 
-Los avisos se crean solos: uno por cada posible candidato y por cada paciente por revisar.
+Con la IA, los avisos se crean solos: uno por cada posible candidato y por cada paciente por revisar.
 
 ### De dónde salen las respuestas
 
@@ -59,14 +59,12 @@ Cada vez que se le pregunta a un modelo, sus respuestas quedan en una grabación
 
 ### Cómo se confirma cada dato
 
-Lo dice `--verify`, y cada opción es una estrategia. Sus resultados están en los [reportes](../reports/README.md#las-48-notas-propias).
+Lo dice `--verify`. La tercera forma, las palabras clave, se pide aparte. Sus resultados están en los [reportes](../reports/README.md#las-48-notas-propias).
 
-| Estrategia y su `--verify` | Qué dato se usa | ¿Crea avisos? |
-|---|---|---|
-| **IA con rieles:** `code`, por defecto | El que el código también lee en la nota | Sí |
-| **IA sin rieles:** `none` | El que dio el modelo, si su cita está en la nota | Sí |
-
-Los rieles evitan que un error de la IA llegue a la decisión: el código comprueba cada dato, y si no puede, lo mira una persona.
+| Forma y su `--verify` | Qué dato se usa |
+|---|---|
+| **IA con verificación extra:** `code`, el valor por defecto | El que el código también lee en la nota. Si no puede comprobarlo, lo mira una persona |
+| **IA:** `none` | El que dio el modelo, si su cita está en la nota |
 
 ```bash
 uv run trial-screening evaluate --notes unlabeled --model ollama --verify none
@@ -74,7 +72,7 @@ uv run trial-screening evaluate --notes unlabeled --model ollama --verify none
 
 ### Otras opciones
 
-- `--evaluator keyword_rule` usa la tercera estrategia, **palabras clave, sin IA**. El programa la llama «regla simple». Es solo para comparar y no crea avisos.
+- `--evaluator keyword_rule` usa **palabras clave**, que no usa IA. El programa la llama «regla simple». No crea avisos.
 - `--own-notes ARCHIVO`, en vez de `--notes`, evalúa un archivo propio, con este [formato](../data/trap-cases/README.md#cómo-escribir-las-notas). Pide un modelo, las palabras clave o una grabación de esas notas.
 - `--count-only` cuenta cuántas notas traen datos personales, sin evaluar ni guardar nada.
 
@@ -110,11 +108,11 @@ uv run --group webapp streamlit run webapp/app.py
 
 Es una capa sobre los comandos, con una página para cada persona:
 
-- **Operador:** elige de dónde salen las respuestas y pulsa «Evaluar». Al modelo se le pregunta una sola vez, y con esas respuestas se calculan las tres estrategias que se comparan en «Medición».
+- **Operador:** elige de dónde salen las respuestas y pulsa «Evaluar». Al modelo se le pregunta una sola vez, y con esas respuestas se calculan las tres formas que se comparan en «Medición».
 - **Médico:** ve sus avisos, si ya los vio, los aceptó o los descartó, y las frases de la nota que los respaldan.
-- **Equipo científico:** en «Pacientes» ve qué dato falta pedir. En «Medición», cuánto acierta cada estrategia en las 30 notas oficiales.
+- **Equipo científico:** en «Pacientes» ve qué dato falta pedir. En «Medición», cuánto acierta cada forma en las 30 notas oficiales y en las 48 propias.
 
-El médico recibe solo los avisos de «IA con rieles», que es `--verify code`: la IA lee la nota y un programa comprueba cada dato. Una evaluación son tres corridas, y su número es el de la lista de la app, no el que piden los comandos.
+Una evaluación son tres corridas, y su número es el de la lista de la app, no el que piden los comandos.
 
 Es opcional, instala unos 290 MB y se abre en <http://127.0.0.1:8501>, solo desde el mismo equipo. No tiene contraseña: cada uno elige quién es.
 

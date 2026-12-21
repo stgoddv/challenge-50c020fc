@@ -429,8 +429,8 @@ def test_every_published_report_is_in_the_index(open_page, project):
     shutil.copytree(published, project / "reports")
     labels = [each.label for each in open_page(TEAM).expander]
     reports = [path for path in published.glob("*.md") if path.name != "README.md"]
-    numbered = [label for label in labels if label[0].isdigit()]
-    assert [label[0] for label in numbered] == [path.name[0] for path in sorted(reports)]
+    shown = sorted(int(label.split(".")[0]) for label in labels if label[0].isdigit())
+    assert shown == sorted(int(path.name.split("-")[0]) for path in reports)
 
 
 # The operator

@@ -312,7 +312,7 @@ def _write_results(group: AnswerGroup, measurements: Sequence[Measurement]) -> s
     )
     # A margin estimates how the system does with notes it has not seen, and it was built with the
     # ones of the other groups.
-    margin = _describe_margin if is_official else _omit_margin
+    margin = _describe_margin if is_official else omit_margin
     figures_by_run = [
         _list_figures(measurement, minimum_correct, minimum_detected, margin)
         for measurement in measurements
@@ -340,10 +340,10 @@ def _list_figures(
     """Returns the column of a run, in the order of the rows of the table."""
     counts = count_outcomes(measurement.comparisons)
     return (
-        _describe_discarded(Outcome.CANDIDATE, MAXIMUM_DISCARDED_CANDIDATES, margin, counts),
+        describe_discarded(Outcome.CANDIDATE, MAXIMUM_DISCARDED_CANDIDATES, margin, counts),
         _describe_correct(minimum_correct, margin, counts),
         _describe_fully_correct(margin, measurement),
-        _describe_discarded(Outcome.REVIEW, MAXIMUM_DISCARDED_REVIEWS, margin, counts),
+        describe_discarded(Outcome.REVIEW, MAXIMUM_DISCARDED_REVIEWS, margin, counts),
         _describe_detected(minimum_detected, margin, counts),
         _describe_right_candidates(counts),
         str(count_obtained(Outcome.REVIEW, counts)),
@@ -355,7 +355,7 @@ def _describe_minimum(minimum: int) -> str:
     return f"{minimum} o más (meta propia)" if minimum else "—"
 
 
-def _describe_discarded(expected: Outcome, maximum: int, margin: Margin, counts: Counter) -> str:
+def describe_discarded(expected: Outcome, maximum: int, margin: Margin, counts: Counter) -> str:
     """Returns how many notes that should not be discarded were, out of the processed ones."""
     discarded, unprocessed = counts[expected, Outcome.NOT_CANDIDATE], counts[expected, None]
     processed = count_expected(expected, counts) - unprocessed
@@ -402,7 +402,7 @@ def _describe_margin(successes: int, total: int) -> str:
     return f"; al menos {low}" if successes == total else f"; entre {low} y {high}"
 
 
-def _omit_margin(successes: int, total: int) -> str:
+def omit_margin(successes: int, total: int) -> str:
     """Returns nothing, for the groups where a margin would not mean anything."""
     return ""
 

@@ -4,9 +4,15 @@ from dataclasses import replace
 
 import pytest
 
-from measurement_cases import ANSWERS, OTHER_RUN, RUN, TEXTS, measure
+from measurement_cases import ANSWERS, CANDIDATE, OTHER_RUN, RUN, TEXTS, measure, obtain
 from trial_screening.assistant.recording import Exchange, Recording, SecondExchange, SecondRound
-from trial_screening.domain import Criterion, Evaluator, Verification
+from trial_screening.domain import (
+    Criterion,
+    Evaluator,
+    UnprocessedNote,
+    UnprocessedReason,
+    Verification,
+)
 from trial_screening.measurement.comparison import TRADE_OFFS, write_comparison
 from trial_screening.measurement.measuring import MeasurementError, require_same_conditions
 from trial_screening.measurement.report import AnswerGroup
@@ -54,8 +60,10 @@ def test_each_run_has_its_column_and_each_figure_its_row():
         "|  | Corrida 1: Asistente, invented:1b, confirma el código "
         "| Corrida 2: Asistente, invented:1b, segunda ronda | Corrida 3: Regla simple |",
         "| --- | --- | --- | --- |",
-        "| Candidatos descartados por error | 1 de 3 | 1 de 3 | 1 de 3 |",
-        "| Otros descartes equivocados | 1 | 1 | 1 |",
+        "| Candidatos descartados por error | {0} | {0} | {0} |".format(
+            "**1 de 3, fuera del límite**"
+        ),
+        "| Otros descartes equivocados | {0} | {0} | {0} |".format("**1 de 2, fuera del límite**"),
         "| **Resultados correctos** | **4 de 10** | **5 de 10** | **4 de 10** |",
         "| Candidatos falsos | 1 | 1 | 1 |",
         "| Enviadas a «revisar» | 3; lo correcto: 2 | 3; lo correcto: 2 | 3; lo correcto: 2 |",
@@ -65,6 +73,27 @@ def test_each_run_has_its_column_and_each_figure_its_row():
         "| Segundos por nota (mediana / máximo) | 8,0 / 13,0 | 8,0 / 13,0 | Sin modelo |",
         "| ¿El texto sale del equipo? | No | Sí | No |",
     ]
+
+
+def test_a_candidate_that_was_not_processed_is_not_counted_as_kept():
+    """With "0 de 3", a run that evaluated nothing would seem to have discarded nobody."""
+    note_ids = [note_id for note_id, answer in ANSWERS.items() if answer.outcome is CANDIDATE]
+    kept = [note for note in RUN.evaluations if note.note_id not in note_ids]
+    failed = tuple(
+        UnprocessedNote(place, note_id, UnprocessedReason.NO_MODEL_ANSWER)
+        for place, note_id in enumerate(note_ids, start=1)
+    )
+    report = compare(replace(RUN, evaluations=tuple(kept), unprocessed=failed))
+    assert "| Candidatos descartados por error | Sin casos; 3 no procesadas |" in report
+
+
+def test_every_wrong_candidate_counts_as_a_false_one():
+    """Whether it had to be discarded, as the 105, or reviewed, as the 107."""
+    evaluations = tuple(
+        obtain("NOTA-107", CANDIDATE) if note.note_id == "NOTA-107" else note
+        for note in RUN.evaluations
+    )
+    assert "| Candidatos falsos | 2 |" in compare(replace(RUN, evaluations=evaluations))
 
 
 def test_each_strategy_says_once_what_is_gained_and_what_is_paid():

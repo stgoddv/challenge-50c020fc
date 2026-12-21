@@ -155,7 +155,8 @@ Pone en una tabla las corridas que se indiquen, en ese orden, una por columna. S
   texto sale del equipo.
 - **Debajo dice qué se gana y qué se paga** con cada una, y no cuál es mejor: depende de cuánto pesa cada error, y eso no lo decide el programa.
 - **Qué no hace:** no comprueba las condiciones obligatorias ni muestra los errores. Para eso se mide cada corrida.
-- Las preguntas por nota no cuentan los reintentos, que la grabación no guarda.
+- Las preguntas por nota no cuentan los reintentos, que la grabación no guarda. Los segundos sí.
+- Los descartes se cuentan como en `measure`: una nota sin procesar no cuenta como un paciente que no se descartó.
 
 ## La regla simple
 

@@ -4,6 +4,8 @@ from collections.abc import Collection, Sequence
 
 from trial_screening.domain import Criterion, Evaluator, Outcome, Run, Verification
 from trial_screening.measurement.measuring import (
+    MAXIMUM_DISCARDED_CANDIDATES,
+    MAXIMUM_DISCARDED_REVIEWS,
     Measurement,
     count_correct_values,
     count_outcomes,
@@ -15,8 +17,10 @@ from trial_screening.measurement.report import (
     AnswerGroup,
     count_expected,
     count_obtained,
+    describe_discarded,
     describe_evaluator,
     describe_time,
+    omit_margin,
     warn_of_other_version,
     write_table,
 )
@@ -37,24 +41,25 @@ ROWS = (
 # What is gained and what is paid. Which one is better depends on what an error costs.
 TRADE_OFFS = {
     Verification.NONE: (
-        "**Sin confirmar.** Se usa lo que dijo el modelo si su cita está en la nota. Responde más "
-        "criterios. A cambio, un error suyo llega al resultado, y puede descartar a un candidato: "
-        "por eso no crea avisos."
+        "**Sin confirmar.** Se usa lo que dijo el modelo si su cita está en la nota. Puede "
+        "responder más criterios. A cambio, un error suyo llega al resultado, y puede descartar a "
+        "un candidato: por eso no crea avisos."
     ),
     Verification.CODE: (
         "**Confirma el código.** Un dato se usa solo si el código lee lo mismo. Para que pase un "
         "error, tienen que equivocarse los dos. A cambio, una frase clara que el código no conoce "
-        "queda en «revisar»."
+        "puede quedar en «revisar»."
     ),
     Verification.SECOND_ROUND: (
         "**Segunda ronda.** Si el código no reconoce la frase, se le vuelve a preguntar al modelo, "
-        "y basta que repita el dato. Responde más criterios, y para descartar sigue haciendo falta "
-        "el código. A cambio, hace más preguntas, y un error repetido puede dar un candidato falso."
+        "y basta que repita el dato. Puede responder más criterios, y para descartar sigue "
+        "haciendo falta el código. A cambio, hace más preguntas, y un error repetido puede dar un "
+        "candidato falso."
     ),
 }
 KEYWORD_RULE = (
     "**Regla simple.** No usa un modelo, y responde al instante. A cambio, decide sola: ante una "
-    "frase que no conoce se equivoca en vez de dudar."
+    "frase que no conoce puede equivocarse en vez de dudar."
 )
 
 
@@ -73,7 +78,8 @@ def write_comparison(
         f"> {WARNINGS[group]}",
         *warn_of_other_version(measurements[0].run, measuring_version),
         write_table(("", *columns), zip(ROWS, *figures, strict=True)),
-        "Las preguntas y los segundos son de todas las notas enviadas al modelo.",
+        "Las preguntas y los segundos son de todas las notas enviadas al modelo. Los segundos "
+        "suman los reintentos, y las preguntas no los cuentan.",
         "## Qué se gana y qué se paga",
         *dict.fromkeys(_explain(each.run) for each in measurements),
     )
@@ -83,14 +89,12 @@ def write_comparison(
 def _list_figures(measurement: Measurement, is_sent_out: bool) -> tuple[str, ...]:
     """Returns the column of a run, in the order of the rows."""
     counts = count_outcomes(measurement.comparisons)
-    candidates, reviews = (
-        count_expected(each, counts) for each in (Outcome.CANDIDATE, Outcome.REVIEW)
-    )
+    reviews = count_expected(Outcome.REVIEW, counts)
     right_candidates = counts[Outcome.CANDIDATE, Outcome.CANDIDATE]
     right_values = count_correct_values(measurement.comparisons).total()
     return (
-        f"{counts[Outcome.CANDIDATE, Outcome.NOT_CANDIDATE]} de {candidates}",
-        str(counts[Outcome.REVIEW, Outcome.NOT_CANDIDATE]),
+        describe_discarded(Outcome.CANDIDATE, MAXIMUM_DISCARDED_CANDIDATES, omit_margin, counts),
+        describe_discarded(Outcome.REVIEW, MAXIMUM_DISCARDED_REVIEWS, omit_margin, counts),
         f"**{sum(counts[each, each] for each in Outcome)} de {counts.total()}**",
         str(count_obtained(Outcome.CANDIDATE, counts) - right_candidates),
         f"{count_obtained(Outcome.REVIEW, counts)}; lo correcto: {reviews}",

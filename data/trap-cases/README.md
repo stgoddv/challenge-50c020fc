@@ -98,8 +98,8 @@ En la del plan (CASO-512) se espera «posible candidato», porque el criterio es
 
 ## Notas nuevas
 
-Son las **12 notas nuevas,** de `CASO-520` a `CASO-531`. Seis son notas corrientes escritas de otra forma, y seis traen una dificultad a propósito. Prueban las tres
-[formas de confirmar un dato](../../docs/specs/verification.md#elegir-cómo-se-confirma-cada-dato): la segunda lectura se había probado solo con notas ya conocidas. En 4 de ellas alguna respuesta esperada se podría discutir, y está anotado junto a cada una.
+Son las **12 notas nuevas,** de `CASO-520` a `CASO-531`. Seis son notas corrientes escritas de otra forma, y seis traen una dificultad a propósito. Prueban las
+[formas de confirmar un dato](../../docs/specs/verification.md#elegir-cómo-se-confirma-cada-dato). En 4 de ellas alguna respuesta esperada se podría discutir, y está anotado junto a cada una.
 
 **Se usaron en la tercera medición,** con todo congelado, y no se corrigió nada con ellas ([resultados](../../reports/README.md#qué-estrategia-elegir)). Ya no son reservadas: para comprobar un cambio con frases nuevas hay que escribir otras. Sus grabaciones se
 publican, para repetir la comparación sin un modelo.

@@ -29,8 +29,8 @@ Un agente programaba y otro distinto buscaba cómo romperlo. En lo delicado, la 
 Así se hicieron las estrategias para comprobar lo que dice la IA:
 
 1. **Un agente las programó,** y las probó solo con notas que ya se conocían.
-2. **Otro, sin ver el código, escribió lo que las mide:** [pruebas con respuestas buenas y malas del modelo](../tests/test_second_round_cases.py) y [12 notas nuevas](../data/trap-cases/second-reserved-notes.toml), cada una con su respuesta. Las notas se corrieron por primera vez al medir, con todo congelado.
-3. **Un tercero intentó romperlas.** Encontró, por ejemplo, que un límite escrito con palabras, como «VFG por debajo de 30», podía pasar por un resultado. [Ahora no se acepta](specs/verification.md#la-segunda-ronda).
+2. **Otro, sin ver el código, escribió lo que las mide:** [12 notas nuevas](../data/trap-cases/second-reserved-notes.toml), cada una con su respuesta. Las notas se corrieron por primera vez al medir, con todo congelado.
+3. **Un tercero intentó romperlas.**
 
 ## Qué controles automáticos puse
 
@@ -56,4 +56,4 @@ Unas partieron de una pregunta mía; otras, de una prueba o de la revisión de o
 
 Cuando el sistema corre, un modelo de lenguaje lee la nota y copia los datos que encuentra. No conoce los límites del estudio ni decide, y por defecto el código comprueba en la nota todo lo que responde.
 
-Sus [instrucciones](../src/trial_screening/assistant/instructions.md), con ejemplos, están en un solo archivo, y las [preguntas de la segunda lectura](../src/trial_screening/assistant/second-questions.toml), en otro. Con las notas de desarrollo [no hubo que cambiarlas](specs/build-plan.md#ajustar-el-modelo). Después de la primera medición [se agregó una palabra](specs/minor-decisions.md#d150), «insulinoterapia».
+Sus [instrucciones](../src/trial_screening/assistant/instructions.md), con ejemplos, están en un solo archivo. Con las notas de desarrollo [no hubo que cambiarlas](specs/build-plan.md#ajustar-el-modelo). Después de la primera medición [se agregó una palabra](specs/minor-decisions.md#d150), «insulinoterapia».

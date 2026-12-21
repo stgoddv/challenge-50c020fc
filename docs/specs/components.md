@@ -54,8 +54,6 @@ El orden para leer los archivos de `assistant`, `measurement`, `privacy` y `note
 | Las instrucciones del modelo | `assistant/instructions.md` | **Invalida las grabaciones** |
 | El modelo o sus parámetros | `assistant/ollama.py` o `assistant/claude.py` | **Invalida las grabaciones** de ese modelo |
 | Qué se acepta de lo que responde el modelo | `assistant/verification.py` y `assistant/mentions.py` | Las reglas están en [Verificar una cita](verification.md#las-reglas) |
-| Cuándo se pregunta otra vez, y qué se acepta de esa respuesta | `assistant/second_round.py`. Que no descarte, `add_unless_discarding` en `eligibility.py` | [La segunda lectura](verification.md#la-segunda-ronda) |
-| Las preguntas de la segunda lectura | `assistant/second-questions.toml` | **Invalida las segundas lecturas** grabadas, y no las primeras |
 | Una palabra o un nombre que se oculta, o que nunca se oculta | `privacy/vocabulary.py` y `privacy/common_names.txt` | Invalida una grabación si cambia el texto enviado de alguna de sus notas |
 | Un texto del aviso | `alerts.py` | La medición tiene su propia copia de los títulos, en `measurement/alert_checks.py`: una prueba falla si difieren |
 | Los nombres en español de criterios, valores y resultados | `study/wording.py` | Los usan los avisos, las consultas y el reporte |
@@ -114,7 +112,7 @@ flowchart TB
 
 Las flechas van de quien usa a lo que usa. En azul, lo que construimos; en gris, lo que está fuera. La línea punteada es la Regla simple, que reemplaza al Asistente en la corrida de comparación.
 
-Con la corrida ya guardada, Comandos llama también a Avisos, que está en el [diagrama siguiente](#avisar-y-consultar), salvo que sea solo para comparar ([D146](minor-decisions.md#d146)).
+Con la corrida ya guardada, Comandos llama también a Avisos, que está en el [diagrama siguiente](#avisar-y-consultar), salvo que sea de la regla simple ([D146](minor-decisions.md#d146)).
 
 En los tres diagramas faltan, para no llenarlos de flechas, dos componentes que usan casi todos: **Tipos comunes** y **Estudio**.
 
@@ -211,7 +209,7 @@ alguna tabla.
 
 Hay dos, `ollama` y `claude`, cada uno en su archivo y con tres funciones ([D24](minor-decisions.md#d24)):
 
-- preguntar: recibe el texto autorizado y, en la segunda lectura, el criterio, y devuelve la respuesta y sus tokens;
+- preguntar: recibe el texto autorizado y devuelve la respuesta y sus tokens;
 - decir qué modelo responde;
 - dar la huella de lo que se le pide, un código que cambia si cambian las instrucciones, el formato o los parámetros.
 
@@ -232,7 +230,7 @@ después de buscar datos personales en la grabación ([D26](minor-decisions.md#d
 
 | Archivos | Qué traen |
 |---|---|
-| `ollama.json` y `claude.json` | Las 60 notas del paquete, con las respuestas de la segunda medición y la segunda lectura de la tercera |
+| `ollama.json` y `claude.json` | Las 60 notas del paquete, con las respuestas de la segunda medición |
 | Los mismos nombres, en `new-notes/` | Las 12 [notas nuevas](../../data/trap-cases/README.md#notas-nuevas) |
 
 Varias pruebas evalúan y miden con cada una de las cuatro, y exigen las mismas cifras que sus reportes.
@@ -240,8 +238,7 @@ Varias pruebas evalúan y miden con cada una de las cuatro, y exigen las mismas 
 **Qué trae** ([D25](minor-decisions.md#d25)), igual para los dos modelos:
 
 - qué modelo respondió y la huella de lo que se le pide;
-- por cada nota, su código, el texto enviado, la respuesta o el motivo de la falla, y los tokens y el tiempo de todos los intentos;
-- si se pidió la segunda lectura, la huella de esas preguntas y, por cada una, lo mismo que una nota y su criterio ([D154](minor-decisions.md#d154)).
+- por cada nota, su código, el texto enviado, la respuesta o el motivo de la falla, y los tokens y el tiempo de todos los intentos.
 
 **Qué no trae:** nada de la cuenta ni de la sesión de Claude; las instrucciones, que están en git; las notas bloqueadas, que no se envían; ni los intentos que fallaron antes de una respuesta.
 
@@ -251,16 +248,10 @@ Varias pruebas evalúan y miden con cada una de las cuatro, y exigen las mismas 
 - Cada nota se busca por su código. Se pueden evaluar solo algunas de sus notas, pero si falta una de las pedidas, la corrida se detiene.
 - Una nota que falló vuelve a quedar «no procesada».
 - No sirve si cambió [algo de lo que la invalida](#si-quieres-cambiar-algo).
-- Sin la segunda lectura, sirve para `code` y `none`. Con `second-round`, la corrida se detiene (`no_second_round`).
+- Sirve para `code` y `none`.
+- Con `--model ollama` o `--model claude` no se puede dar una grabación: el modelo escribe una nueva, y es un error de argumentos pedir las dos cosas.
 
-**Completar una grabación.** `evaluate --model ollama --recording ARCHIVO --verify second-round` toma las respuestas de ese archivo, hace solo la segunda lectura, y escribe otro con las dos partes y con las notas que se pidió evaluar.
-
-- Tiene que ser el mismo modelo (`recording_of_another_model`).
-- Antes de preguntar se comprueba que estén todas las notas, con el mismo texto.
-- Si ya trae la segunda lectura de hoy, no pregunta nada ni escribe otro archivo.
-
-**Retirar una nota,** si en lo enviado aparece un dato personal. Se hace en una copia con otro nombre, porque la corrida sigue con la original ([T20](known-limits.md#t20)). Una persona deja en la copia `"sent_text": null`, `"answer": null` y `"failure": "possible_personal_data"`, también en
-cada pregunta de la segunda lectura de esa nota. Si falta uno de los tres, el archivo no se puede usar (`unreadable_recording`): con el texto todavía ahí, se publicaría el dato.
+**Retirar una nota,** si en lo enviado aparece un dato personal. Se hace en una copia con otro nombre, porque la corrida sigue con la original ([T20](known-limits.md#t20)). Una persona deja en la copia `"sent_text": null`, `"answer": null` y `"failure": "possible_personal_data"`. Si falta uno de los tres, el archivo no se puede usar (`unreadable_recording`): con el texto todavía ahí, se publicaría el dato.
 
 ## Por dónde entra el usuario
 
@@ -280,10 +271,10 @@ Está en `webapp/`, fuera del programa ([D147](minor-decisions.md#d147)). Es una
 | Médico | `doctor_page.py` | Leer los avisos, abrir a un paciente y decidir (HU1, HU2, R7) | Almacenamiento, y de Avisos, `mark_as_seen` y `record_response` |
 | Equipo científico | `team_page.py` | Ver a cualquier paciente y qué dato falta pedir, y medir (HU3, HU5) | Almacenamiento y el comando `compare` |
 
-- **Un clic en «Evaluar» son cuatro corridas,** una por estrategia: `second-round`, `code`, `none` y la regla simple. La primera le pregunta al modelo y graba las dos rondas. Las otras dos del asistente leen esa grabación. Si una falla, las demás se guardan, y la página dice cuál falta. Si el modelo no dejó ninguna respuesta, no se guarda nada. La lista del operador marca esas evaluaciones como «incompleta: no se pudo calcular todo», y el mensaje de la falla las explica en pocas palabras.
-- **Las cuatro van en un solo proceso,** aparte de la página: no se congela, cerrarla no corta la evaluación, y cancelar detiene todo, y el mensaje dice qué quedó: nada, o la evaluación n.º N, incompleta. Hay una evaluación a la vez, y todas las pestañas ven la misma.
+- **Un clic en «Evaluar» son tres corridas,** una por estrategia, en este orden: `code`, `none` y la regla simple. La primera le pregunta al modelo y graba, y es la que ve el médico: así una cancelación la deja guardada. La otra del asistente lee esa grabación. En las tablas, el orden es `none`, `code` y la regla simple. Si una falla, las demás se guardan, y la página dice cuál falta. Si el modelo no dejó ninguna respuesta, no se guarda nada. La lista del operador marca esas evaluaciones como «incompleta: no se pudo calcular todo», y el mensaje de la falla las explica en pocas palabras.
+- **Las tres van en un solo proceso,** aparte de la página: no se congela, cerrarla no corta la evaluación, y cancelar detiene todo, y el mensaje dice qué quedó: nada, o la evaluación n.º N, incompleta. Hay una evaluación a la vez, y todas las pestañas ven la misma.
 - **La base no dice qué corridas son del mismo clic:** se deduce al leerlas (`strategies.py`). Una corrida sigue a la anterior si viene después en ese orden, leyó las mismas notas y empezó menos de 60 segundos después. Alcanza, porque una corrida empieza cuando el modelo ya respondió. Las corridas hechas por comando también aparecen, y pueden verse como evaluaciones incompletas. Si las corridas de una evaluación vienen de modelos o grabaciones distintos, «Medición» no calcula nada y pide una evaluación nueva: compararlas sería comparar modelos y no estrategias. Las cifras dicen qué modelo respondió.
-- **El médico y el equipo ven solo la corrida de `code`.** La de `second-round` también crea avisos, pero la app no los muestra, y «visto» queda registrado en los de `code`. Una evaluación sin esa corrida aparece solo en la lista del operador.
+- **El médico y el equipo ven solo la corrida de `code`.** La de `none` también crea avisos, pero la app no los muestra, y «visto» queda registrado en los de `code`. Una evaluación sin esa corrida aparece solo en la lista del operador.
 - **Lo demás se lee de la base** y se escribe con los textos de Estudio y de Consultas. Cómo se juntan está en `run_rows.py`, y las pruebas los comparan con los del comando.
 - **Abrir a un paciente deja su aviso como visto,** si lo abre su médico ([D148](minor-decisions.md#d148)). En la página del equipo científico, no.
 - **Una decisión queda siempre en el paciente que está a la vista:** el botón lleva su código, así que un clic tardío sobre el anterior no hace nada. Y en el primer segundo no se registra ninguna, porque suele ser el segundo clic de uno doble.

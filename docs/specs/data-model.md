@@ -98,7 +98,7 @@ erDiagram
         text version "huella de instrucciones y codigo"
         text model "cual respondio. Solo del asistente"
         text recording_file "ruta relativa. Solo del asistente"
-        text verification "none, code o second-round. Solo del asistente"
+        text verification "none o code. Solo del asistente"
     }
     evaluations {
         int id PK

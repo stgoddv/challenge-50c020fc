@@ -51,7 +51,7 @@ R1 a R8 son las reglas que debe cumplir el sistema, y CA1 a CA7, sus criterios d
 <a id="d3"></a>
 ### D3. Una sola llamada por nota, sin agentes, RAG ni framework
 
-- **Decisión.** Una llamada devuelve los datos de los 7 criterios, con un formato fijo. Si se pide la [segunda lectura](specs/verification.md#la-segunda-ronda), algunas notas llevan además una pregunta corta por criterio.
+- **Decisión.** Una llamada devuelve los datos de los 7 criterios, con un formato fijo.
 - **Por qué.** La nota tiene entre 80 y 200 palabras: cabe completa, y los pasos son siempre los mismos.
 - **Se descartó.** Una llamada por criterio o por grupos: más costo y más respuestas que coordinar. Un agente, una búsqueda de fragmentos (RAG) o un framework: agregan partes que medir y resuelven problemas que aquí no existen.
 - **Costo.** Un error de formato invalida la nota completa. Se cubre con reintentos ([D40](specs/minor-decisions.md#d40)).
@@ -61,12 +61,12 @@ R1 a R8 son las reglas que debe cumplir el sistema, y CA1 a CA7, sus criterios d
 
 - **Decisión.** El código comprueba que la cita exista, lee por su cuenta todas las menciones de cada criterio y compara. Si no lee lo mismo que el modelo, o la nota se contradice, el criterio queda sin información. Nunca reemplaza la respuesta del modelo por la suya ([las reglas](specs/verification.md)).
 - **Por qué.** «Glicemia 121» está en la nota y no respalda una HbA1c de 121 (R2, R5). Para que pase un error tienen que equivocarse los dos sobre el mismo texto.
-- **Se puede elegir.** Esto es **IA con rieles**, la forma por defecto: los rieles reducen la posibilidad de que un error del modelo llegue a la decisión. Con la **segunda lectura**, si el código no reconoce la frase, basta que el modelo repita el dato. Como puede repetir su error, no puede descartar a un paciente, y no vale si el código lee otra cosa ([D153](specs/minor-decisions.md#d153)).
+- **Se puede elegir.** Esto es **IA con rieles**, la forma por defecto: los rieles reducen la posibilidad de que un error del modelo llegue a la decisión.
 - **Se descartó.**
   - Aceptar si la cita existe: no detecta un dato mal atribuido.
   - Buscar un «no» en toda la frase: el de «no fuma» contamina «usa insulina».
   - Aceptar solo frases que el código reconoce por completo: en un ensayo rechazó 11 de 19 datos buenos.
-  - Pedirle más datos al mismo modelo: los responde quien se equivocó. Por eso la segunda lectura tiene límites y hay que pedirla.
+  - Pedirle más datos al mismo modelo: los responde quien se equivocó.
   - Un segundo modelo: más costo, y menos explicable.
 - **Costo.** Hay que mantener una tabla de nombres. Una nota clara va a «revisar» si usa una forma que el código no lee, como «DM2», o si el modelo falla. Y un error pasa si los dos se equivocan igual ([qué queda abierto](specs/verification.md#qué-queda-abierto)).
 

@@ -83,35 +83,9 @@ Se elige al evaluar, con `--verify`, y solo vale con el asistente ([D152](minor-
 | Estrategia | `--verify` | Qué dato se acepta | ¿Crea avisos? |
 |---|---|---|---|
 | **IA con rieles,** por defecto | `code` | El que el código también lee, con las reglas V1 a V6 | Sí |
-| **IA con rieles y segunda lectura** | `second-round` | Los de la IA con rieles. Si el código no reconoció la frase, también el que el modelo repite ante una segunda pregunta | Sí |
-| **IA sin rieles** | `none` | Lo que dijo el modelo, si su cita está literal en la nota y trae el número o la fecha. Una glicemia tomada por HbA1c pasa | No: sirve solo para comparar |
+| **IA sin rieles** | `none` | Lo que dijo el modelo, si su cita está literal en la nota y trae el número o la fecha. Una glicemia tomada por HbA1c pasa | Sí |
 
-En las tres toda cita es literal (R3), y las tres evalúan y deciden igual. Qué dio cada una, cuánto cuesta y cuál conviene está en los [resultados](../../reports/README.md#qué-estrategia-elegir).
-
-### La segunda ronda
-
-Es la segunda lectura de `second-round`: otra pregunta al mismo modelo, sobre un solo criterio.
-
-**El problema que resuelve.** «DM2 diagnosticada en 2018» es clara, pero el código no conoce «DM2», y con IA con rieles queda en «revisar». Agregar palabras a la tabla no termina nunca.
-
-1. **Cuándo se pregunta.** Si se dan las tres cosas:
-   - el criterio quedó «no verificado»;
-   - el modelo encontró el dato (`found`), con una cita literal y un valor que se sabe leer;
-   - ninguna mención que lee el código dice otra cosa. Una diabetes sin tipo o sin fecha no dice otra cosa.
-2. **Qué se pregunta.** Un solo criterio, con el mismo texto ya autorizado. No se le dice que ya respondió, ni qué. Las preguntas están en `assistant/second-questions.toml`, y la respuesta tiene la misma forma que la primera.
-3. **Cuándo se acepta.** Los dos valores son iguales, ya convertidos, y las dos citas están en la nota. «2018» y «marzo de 2018» no son iguales. Se muestra la primera cita, que además tiene que poder respaldar el dato:
-   - **en la HbA1c y la VFG, las dos citas nombran el examen** (CA4, el criterio de la HbA1c ausente), con un nombre de la [tabla](#nombres-de-cada-criterio). Basta que una palabra empiece con él: «VFGe»;
-   - **un límite o un número negado no es un resultado** ([D5](../decisions.md#d5)): «VFG < 30», «VFG por debajo de 30», «VFG no llega a 30». Se mira el tramo de la nota donde están el examen y su número, aunque la cita lo haya dejado fuera;
-   - **el número es del examen que nombra.** Es de otra cosa si entre los dos hay un signo que separa tramos y después una letra: «HbA1c pendiente; glicemia 8,4 mmol/L». «La VFG, 52 mL/min» sí vale;
-   - **la edad** trae «año» o «años»;
-   - **un «sí o no»** (embarazo, insulina, otro estudio) trae al menos dos palabras. El tipo de diabetes no lo exige: «DM2» es una sola.
-4. **No cambia lo que descarta** (R5). Un dato no se usa si con él algún criterio pasa a descartar al paciente, ni si deja de hacerlo. Por ejemplo, una edad que solo leyó el modelo no anula un embarazo que el código sí leyó. Si nadie leyó un embarazo, esa edad
-   sí sirve para «embarazo no aplica».
-5. **Si falla,** el criterio queda como con IA con rieles, y la nota se procesa igual. Los reintentos son los mismos que la primera vez ([D40](minor-decisions.md#d40)).
-
-**Si el código lee otra cosa, no se pregunta, aunque lea mal.** «Nunca ha necesitado insulina» trae una negación que el código no conoce: lee un uso, y queda en «revisar». Es a propósito: el código sí reconoce que se nombra la insulina, y CA5 pide no dejarla pasar.
-
-El porqué de estos límites está en [D153](minor-decisions.md#d153).
+En las dos toda cita es literal (R3), y las dos evalúan y deciden igual. Qué dio cada una, cuánto cuesta y cuál conviene está en los [resultados](../../reports/README.md#qué-estrategia-elegir).
 
 ## Nombres de cada criterio
 
@@ -189,4 +163,4 @@ Ninguna de estas frases aparece en las 30 notas de desarrollo.
 | «Diabetes tipo 2 diagnosticada en 2015. Control de diabetes en marzo de 2026» | La fecha del control se lee como otra fecha de la diabetes (V6) |
 | «Sin hipoglicemias con insulina NPH» | El código lee el «sin» como que no la usa. Incumple CA5, que pide «no candidato»; queda en «revisar» |
 
-Con la segunda lectura se agregan otros. Todos pueden **marcar candidato a alguien por error, y ninguno descartarlo.** Están en los [límites](known-limits.md#límites-del-método).
+Los [límites](known-limits.md#límites-del-método) tienen el resto.

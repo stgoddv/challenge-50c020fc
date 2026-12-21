@@ -55,7 +55,7 @@ uv run trial-screening evaluate --notes unlabeled --model claude
 
 Cada vez que se le pregunta a un modelo, sus respuestas quedan en una grabación en `data/recorded/`, y el comando muestra el nombre del archivo. Con `--recording ARCHIVO` se repiten sin volver a preguntar. De las notas del paquete hay dos publicadas: la que se usa por defecto, del modelo local, y `data/recorded/claude.json`. Una grabación sirve mientras no cambien las instrucciones del modelo ni las notas.
 
-`--model`, `--recording` y `--verify` valen solo para el asistente: con las palabras clave (`--evaluator keyword_rule`) o con `--count-only` dan un error. Tampoco se pueden pedir juntos un modelo y una grabación, salvo para completarla con la segunda lectura.
+`--model`, `--recording` y `--verify` valen solo para el asistente: con las palabras clave (`--evaluator keyword_rule`) o con `--count-only` dan un error. Tampoco se pueden pedir juntos un modelo y una grabación.
 
 ### Cómo se confirma cada dato
 
@@ -64,20 +64,17 @@ Lo dice `--verify`, y cada opción es una estrategia. Cuál conviene según el c
 | Estrategia y su `--verify` | Qué dato se usa | ¿Crea avisos? |
 |---|---|---|
 | **IA con rieles:** `code`, por defecto | El que el código también lee en la nota | Sí |
-| **IA con rieles y segunda lectura:** `second-round` | Además, si el código no reconoce la frase, el que el modelo repite al leerlo otra vez, sin saber qué respondió antes. Para descartar a un paciente sigue haciendo falta el código | Sí |
-| **IA sin rieles:** `none` | El que dio el modelo, si su cita está en la nota | No: es solo para comparar |
+| **IA sin rieles:** `none` | El que dio el modelo, si su cita está en la nota | Sí |
 
 Los rieles evitan que un error de la IA llegue a la decisión: el código comprueba cada dato, y si no puede, lo mira una persona.
 
 ```bash
-uv run trial-screening evaluate --notes unlabeled --model ollama --verify second-round
+uv run trial-screening evaluate --notes unlabeled --model ollama --verify none
 ```
-
-Para usar la segunda lectura sin un modelo, la grabación tiene que incluir esas preguntas. Si no las trae, el comando lo dice, y se completa con `--model ollama --recording ARCHIVO --verify second-round`, que pregunta solo lo que falta.
 
 ### Otras opciones
 
-- `--evaluator keyword_rule` usa la cuarta estrategia, **palabras clave, sin IA**. El programa la llama «regla simple». Es solo para comparar y no crea avisos.
+- `--evaluator keyword_rule` usa la tercera estrategia, **palabras clave, sin IA**. El programa la llama «regla simple». Es solo para comparar y no crea avisos.
 - `--own-notes ARCHIVO`, en vez de `--notes`, evalúa un archivo propio, con este [formato](../data/trap-cases/README.md#cómo-escribir-las-notas). Pide un modelo, las palabras clave o una grabación de esas notas.
 - `--count-only` cuenta cuántas notas traen datos personales, sin evaluar ni guardar nada.
 
@@ -113,11 +110,11 @@ uv run --group webapp streamlit run webapp/app.py
 
 Es una capa sobre los comandos, con una página para cada persona:
 
-- **Operador:** elige de dónde salen las respuestas y pulsa «Evaluar». Al modelo se le pregunta una sola vez, y con esas respuestas se calculan las cuatro estrategias que se comparan en «Medición».
+- **Operador:** elige de dónde salen las respuestas y pulsa «Evaluar». Al modelo se le pregunta una sola vez, y con esas respuestas se calculan las tres estrategias que se comparan en «Medición».
 - **Médico:** ve sus avisos, si ya los vio, los aceptó o los descartó, y las frases de la nota que los respaldan.
 - **Equipo científico:** en «Pacientes» ve qué dato falta pedir. En «Medición», cuánto acierta cada estrategia en las 30 notas oficiales.
 
-El médico recibe solo los avisos de «IA con rieles», que es `--verify code`: la IA lee la nota y un programa comprueba cada dato. Una evaluación son cuatro corridas, y su número es el de la lista de la app, no el que piden los comandos.
+El médico recibe solo los avisos de «IA con rieles», que es `--verify code`: la IA lee la nota y un programa comprueba cada dato. Una evaluación son tres corridas, y su número es el de la lista de la app, no el que piden los comandos.
 
 Es opcional, instala unos 290 MB y se abre en <http://127.0.0.1:8501>, solo desde el mismo equipo. No tiene contraseña: cada uno elige quién es.
 
@@ -125,27 +122,25 @@ Es opcional, instala unos 290 MB y se abre en <http://127.0.0.1:8501>, solo desd
 
 Los comandos de esta sección usan las grabaciones publicadas: no piden un modelo, tardan segundos y repiten la tercera medición. Cada `evaluate` muestra el número de su corrida. Aquí se supone que no había otras.
 
-**Las 30 notas oficiales.** Se evalúan las mismas notas con las cuatro estrategias. `measure` mide la IA con rieles junto a las palabras clave, y `compare` pone las cuatro en una tabla, y dice qué se gana y qué se paga con cada una:
+**Las 30 notas oficiales.** Se evalúan las mismas notas con las tres estrategias. `measure` mide la IA con rieles junto a las palabras clave, y `compare` pone las tres en una tabla, y dice qué se gana y qué se paga con cada una:
 
 ```bash
 uv run trial-screening evaluate --notes all
 uv run trial-screening evaluate --notes all --evaluator keyword_rule
 uv run trial-screening evaluate --notes all --verify none
-uv run trial-screening evaluate --notes all --verify second-round
 uv run trial-screening measure --official --run 1 --compare-with 2
-uv run trial-screening compare --official --runs 3 1 4 2
+uv run trial-screening compare --official --runs 3 1 2
 ```
 
-Para Claude Haiku, los tres que usan el asistente llevan `--recording data/recorded/claude.json`. Dan las cifras publicadas, y CA3 (ningún dato personal a la vista) queda «pendiente», porque la lista de datos personales no se publica. También son las de la segunda medición, menos sus repeticiones. La grabación de la primera medición no se publica.
+Para Claude Haiku, los dos que usan el asistente llevan `--recording data/recorded/claude.json`. Dan las cifras publicadas, y CA3 (ningún dato personal a la vista) queda «pendiente», porque la lista de datos personales no se publica. También son las de la segunda medición, menos sus repeticiones. La grabación de la primera medición no se publica.
 
-**Las cuatro estrategias, en las 12 notas nuevas.** Son las corridas 5 a 8:
+**Las tres estrategias, en las 12 notas nuevas.** Son las corridas 5 a 7:
 
 ```bash
 uv run trial-screening evaluate --own-notes data/trap-cases/second-reserved-notes.toml --recording data/recorded/new-notes/ollama.json --verify none
 uv run trial-screening evaluate --own-notes data/trap-cases/second-reserved-notes.toml --recording data/recorded/new-notes/ollama.json --verify code
-uv run trial-screening evaluate --own-notes data/trap-cases/second-reserved-notes.toml --recording data/recorded/new-notes/ollama.json --verify second-round
 uv run trial-screening evaluate --own-notes data/trap-cases/second-reserved-notes.toml --evaluator keyword_rule
-uv run trial-screening compare --runs 5 6 7 8
+uv run trial-screening compare --runs 5 6 7
 ```
 
 Los errores de esas notas, uno por uno, salen con `measure --run 6 --compare-with 8`. Para Claude Haiku, la grabación es `data/recorded/new-notes/claude.json`. Los resultados están en los [reportes](../reports/README.md), y cada uno dice la versión del código que midió.

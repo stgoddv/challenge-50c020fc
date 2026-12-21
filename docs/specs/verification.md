@@ -71,8 +71,12 @@ En las tres toda cita es literal (R3), y las tres evalúan y deciden igual.
    dice otra cosa.
 2. **Qué se pregunta.** Un solo criterio, con el mismo texto ya autorizado. No se le dice que ya respondió, ni qué. Las preguntas están en `assistant/second-questions.toml`, y la respuesta tiene la misma forma que la primera.
 3. **Cuándo se acepta.** Los dos valores son iguales, ya convertidos, y las dos citas están en la nota. «2018» y «marzo de 2018» no son iguales. En la HbA1c y la VFG, las dos citas nombran el examen (CA4), con un nombre de la tabla de abajo. Basta que
-   una palabra empiece con él: «VFGe». Un número que es un límite, como «VFG < 30» o «VFG menor de 30», no es un resultado ([D5](../decisions.md#d5)). Se muestra la cita de la primera respuesta.
-4. **Para descartar no basta.** Si con ese valor el criterio descartaría al paciente, no se usa, y queda como con `code` (R5). Una edad aceptada sí sirve para «embarazo no aplica».
+   una palabra empiece con él: «VFGe». Se muestra la cita de la primera respuesta. Además, la cita tiene que poder respaldar el dato:
+   - **un límite o un número negado no es un resultado** ([D5](../decisions.md#d5)): «VFG < 30», «VFG por debajo de 30», «VFG no llega a 30». Se mira el tramo de la nota donde están el examen y su número, aunque la cita lo haya dejado fuera;
+   - **el número es del examen que nombra:** si entre los dos hay una coma, un punto, un punto y coma o un salto de línea, y después una letra, es de otra cosa: «HbA1c pendiente; glicemia 8,4 mmol/L». «La VFG, 52 mL/min» sí vale;
+   - **la edad** trae «año» o «años», y **un «sí o no»** (embarazo, insulina, otro estudio), al menos dos palabras. El tipo de diabetes no lo exige: «DM2» es una sola.
+4. **No cambia lo que descarta.** Un dato no se usa si con él algún criterio pasa a descartar al paciente (R5), ni si deja de hacerlo: una edad que solo leyó el modelo no anula un embarazo que el código sí leyó. Si nadie leyó un embarazo, una edad aceptada sí
+   sirve para «embarazo no aplica».
 5. **Si falla,** el criterio queda como con `code`. La nota nunca deja de procesarse por eso. Son los mismos reintentos que la primera vez ([D40](minor-decisions.md#d40)).
 
 **Si el código lee otra cosa, no se pregunta, aunque lea mal.** «Nunca ha necesitado insulina» nombra la insulina con una negación que el código no conoce: lee un uso, y queda en «revisar». Es a propósito: el código no reconoce la frase, pero sí que se

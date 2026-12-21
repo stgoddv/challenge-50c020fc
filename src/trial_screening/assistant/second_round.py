@@ -8,7 +8,6 @@ import json
 import re
 import tomllib
 from collections.abc import Iterable
-from decimal import Decimal
 from functools import partial
 from hashlib import sha256
 from importlib import resources
@@ -21,7 +20,12 @@ from trial_screening.assistant.extraction import (
     build_schema,
     read_answer,
 )
-from trial_screening.assistant.mentions import names_criterion, read_mentions
+from trial_screening.assistant.mentions import (
+    Span,
+    find_name_starts,
+    read_mentions,
+    widen_to_segments,
+)
 from trial_screening.assistant.model import Question
 from trial_screening.assistant.recording import (
     AskModel,
@@ -33,7 +37,10 @@ from trial_screening.assistant.recording import (
 )
 from trial_screening.assistant.verification import adds_nothing
 from trial_screening.domain import Criterion, NoReading, Reading, Readings, UnknownReason
+from trial_screening.notes.quotes import find_fragment
+from trial_screening.notes.values import find_numbers
 from trial_screening.privacy.review import AuthorizedText
+from trial_screening.privacy.text import fold
 
 _TEXTS = tomllib.loads((resources.files(__package__) / "second-questions.toml").read_text("utf-8"))
 QUESTIONS = {
@@ -41,9 +48,19 @@ QUESTIONS = {
     for criterion in Criterion
 }
 EXAMS = (Criterion.HBA1C, Criterion.RENAL)
-# "VFG menor de 30" is not a rate of 30, and the model may leave the sign out of the value. With
-# its accents, because "bajó a 8,1 %" is not a limit.
-LIMIT = re.compile(r"[<>≤≥]|\b(?:menor|mayor|inferior|superior|bajo|sobre|entre)\b")
+# "VFG menor de 30" or "no llega a 30" is not a rate of 30, and the model may leave those words out.
+# With its accents, because "bajó a 8,1 %" is not a limit.
+LIMIT = re.compile(
+    r"[<>≤≥]|\b(?:menor|mayor|menos|m[aá]s|inferior|superior|bajo|debajo|sobre|encima|entre|hasta"
+    r"|no|sin)\b",
+    re.IGNORECASE,
+)
+# "HbA1c pendiente; glicemia 8,4": what follows is about something else. "la VFG, 52" is not.
+OTHER_THING = re.compile(r"[,.;\r\n]\s*[^\W\d_]")
+YEARS = re.compile(r"\banos?\b")
+# Their value is a word of a list, so nothing else compares it with the quote.
+STATEMENTS = (Criterion.PREGNANCY, Criterion.INSULIN, Criterion.OTHER_STUDY)
+MINIMUM_WORDS = 2
 
 
 def compute_fingerprint() -> str:
@@ -52,11 +69,10 @@ def compute_fingerprint() -> str:
     return sha256(json.dumps(questions).encode()).hexdigest()
 
 
-def require_second_round(recording: Recording) -> None:
-    """Raises RecordingError unless the recording has the questions that are asked today."""
+def is_current(recording: Recording) -> bool:
+    """Tells whether a recording has a second round, made with the questions of today."""
     second_round = recording.second_round
-    if second_round is None or second_round.fingerprint != compute_fingerprint():
-        raise RecordingError(RecordingProblem.NO_SECOND_ROUND)
+    return second_round is not None and second_round.fingerprint == compute_fingerprint()
 
 
 def choose_criteria(
@@ -133,13 +149,35 @@ def _read_whole_claim(
     date = getattr(claim.content, "date", None)
     if isinstance(date, NoReading) and date.reason is not UnknownReason.MISSING:
         return None
-    if criterion in EXAMS and not _shows_exam(criterion, claim):
-        return None
-    return claim
+    return claim if _shows_fact(criterion, claim, text.text) else None
 
 
-def _shows_exam(criterion: Criterion, claim: Reading) -> bool:
-    """Tells whether the words name the exam, so that a glucose is never taken for an HbA1c."""
-    [quote] = claim.quotes
-    is_limit = isinstance(claim.content, Decimal) and LIMIT.search(quote.fragment.lower())
-    return names_criterion(quote.fragment, criterion) and not is_limit
+def _shows_fact(criterion: Criterion, claim: Reading, note: str) -> bool:
+    """Tells whether the quote may support the fact. It does not know what the quote is about."""
+    fragment = claim.quotes[0].fragment
+    if criterion in EXAMS:
+        return _shows_exam(criterion, claim, note)
+    if criterion is Criterion.AGE:
+        return YEARS.search(fold(fragment)) is not None
+    if criterion in STATEMENTS:
+        return len(re.findall(r"\w+", fragment)) >= MINIMUM_WORDS
+    return True
+
+
+def _shows_exam(criterion: Criterion, claim: Reading, note: str) -> bool:
+    """Tells whether the quote names the exam and has its result.
+
+    Without a number it never does: the code always reads the words of the renal criterion.
+    """
+    span = next(find_fragment(note, claim.quotes[0].fragment))
+    names = list(find_name_starts(note, criterion, span))
+    numbers = [found.span for found in find_numbers(note, *span) if found.content == claim.content]
+    return any(_is_result(note, name, number) for name in names for number in numbers)
+
+
+def _is_result(note: str, name: Span, number: Span) -> bool:
+    """Tells whether a number is the one of the exam next to it, and not a limit or a denial."""
+    first, second = sorted((name, number))
+    if OTHER_THING.search(note, first[1], second[0] + 1):
+        return False
+    return not LIMIT.search(note, *widen_to_segments(note, (first[0], second[1])))

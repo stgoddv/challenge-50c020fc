@@ -13,8 +13,12 @@ from test_second_round_cases import (
     EXCLUSION_DENIED,
     IN_REVIEW,
     INCLUSION_ACCEPTED,
+    answer_first,
     assert_gives,
+    evaluate_with,
     found,
+    get_value,
+    write_note,
 )
 from test_second_round_cases import SECOND_ROUND as SECOND
 from trial_screening.assistant import claude, ollama, second_round
@@ -249,13 +253,124 @@ def test_r3_an_accepted_quote_that_crosses_a_marker_is_not_shown(record, evaluat
 
 
 @pytest.mark.parametrize(
-    "sentence", ["VFG < 30 mL/min.", "VFG menor de 30 mL/min.", "VFG bajo 30 mL/min."]
+    ("sentence", "fragment"),
+    [
+        *(
+            (f"VFG {limit} 30 mL/min.", f"VFG {limit} 30 mL/min")
+            for limit in (
+                "<",
+                "≤",
+                "menor de",
+                "MENOR DE",
+                "de menos de",
+                "inferior a",
+                "bajo",
+                "por debajo de",
+                "de hasta",
+                "no llega a",
+                "Sin alcanzar los",
+            )
+        ),
+        ("VFG de 30 mL/min o menos.", "VFG de 30 mL/min"),
+        ("Presenta < 30 mL/min de VFG.", "30 mL/min de VFG"),
+        ("Presenta menos de 30 mL/min de VFG.", "30 mL/min de VFG"),
+    ],
 )
-def test_d5_a_limit_is_not_a_result_even_if_the_sign_is_left_out_of_the_value(sentence):
+def test_d5_a_limit_is_not_a_result_even_if_the_model_leaves_it_out(sentence, fragment):
     """A rate of exactly 30 does not exclude, so this patient would be a false candidate."""
-    facts = {"renal": found("30 mL/min", sentence.rstrip("."))}
+    facts = {"renal": found("30 mL/min", fragment)}
     answers = {Criterion.RENAL: facts}
     assert_gives(SECOND, Criterion.RENAL, sentence, facts, answers, IN_REVIEW)
+
+
+@pytest.mark.parametrize("limit", ["más de", "MAS DE", "mayor a", "superior a", "sobre", "entre"])
+def test_d5_the_same_with_an_hba1c_over_a_number(limit):
+    fragment = f"HbA1c de {limit} 8 %"
+    facts = {"hba1c": found("8 %", fragment)}
+    answers = {Criterion.HBA1C: facts}
+    assert_gives(SECOND, Criterion.HBA1C, f"{fragment}.", facts, answers, IN_REVIEW)
+
+
+@pytest.mark.parametrize(
+    ("criterion", "sentence", "value"),
+    [
+        (Criterion.HBA1C, "HbA1c pendiente; glicemia 8,4 mmol/L", "8,4"),
+        (Criterion.HBA1C, "HbA1c pendiente\nGlicemia 8,4 mmol/L", "8,4"),
+        (Criterion.HBA1C, "HbA1c pendiente. Glicemia 8,4 mmol/L", "8,4"),
+        (Criterion.HBA1C, "Glicemia 8,4 mmol/L, HbA1c pendiente", "8,4"),
+        (Criterion.RENAL, "VFG pendiente, creatinina de 45", "45"),
+        (Criterion.RENAL, "VFGe pendiente, y 60 de talla", "60"),
+    ],
+)
+def test_ca4_the_name_of_the_exam_with_the_number_of_another_is_not_a_result(
+    criterion, sentence, value
+):
+    facts = {criterion.value: found(value, sentence)}
+    assert_gives(SECOND, criterion, f"{sentence}.", facts, {criterion: facts}, IN_REVIEW)
+
+
+@pytest.mark.parametrize("sentence", ["En la VFG, 52 mL/min", "Sin edema, VFG de 52 mL/min"])
+def test_a_comma_before_the_number_or_a_denial_of_something_else_do_not_matter(sentence):
+    facts = {"renal": found("52 mL/min", sentence)}
+    answers = {Criterion.RENAL: facts}
+    assert_gives(SECOND, Criterion.RENAL, f"{sentence}.", facts, answers, EXCLUSION_DENIED)
+
+
+def test_the_name_of_an_exam_does_not_support_the_words_of_the_criterion():
+    sentence = "VFG con resultado pendiente"
+    facts = {"renal": found("no_severe_failure", sentence)}
+    answers = {Criterion.RENAL: facts}
+    assert_gives(SECOND, Criterion.RENAL, f"{sentence}.", facts, answers, IN_REVIEW)
+
+
+def test_a_number_without_years_is_not_an_age():
+    facts = {"age": found("60", "Pesa 60 kg")}
+    assert_gives(
+        SECOND, Criterion.AGE, "Señora, pesa 60 kg.", facts, {Criterion.AGE: facts}, IN_REVIEW
+    )
+
+
+@pytest.mark.parametrize(
+    ("criterion", "sentence", "facts"),
+    [
+        (Criterion.INSULIN, "Toma metformina.", {"insulin": found("does_not_use", "Toma")}),
+        (Criterion.PREGNANCY, "Vive sola.", {"pregnancy": found("not_pregnant", "sola.")}),
+        (Criterion.OTHER_STUDY, "Está en control.", {"other_study": found("none", "en")}),
+    ],
+)
+def test_a_single_word_does_not_support_a_statement(criterion, sentence, facts):
+    assert_gives(SECOND, criterion, sentence, facts, {criterion: facts}, IN_REVIEW)
+
+
+# What discards
+
+
+def evaluate_age_and_pregnancy(age, age_sentence, pregnancy_sentence, strategy=SECOND):
+    """Evaluates a pregnancy and an age that the model gives twice."""
+    facts = {
+        Criterion.AGE: {"age": found(age, age)},
+        Criterion.PREGNANCY: {"pregnancy": found("pregnant", pregnancy_sentence.rstrip("."))},
+    }
+    sentences = {Criterion.AGE: age_sentence, Criterion.PREGNANCY: pregnancy_sentence}
+    return evaluate_with(strategy, write_note(sentences), answer_first(facts), facts)
+
+
+def test_an_age_that_is_left_out_does_not_hide_a_pregnancy_that_discards():
+    """Together, the age makes the pregnancy not applicable. Without the age, it discards."""
+    evaluation = evaluate_age_and_pregnancy(
+        "80 años", "Mujer de 80 años.", "Gestación de 20 semanas."
+    )
+    assert get_value(evaluation, Criterion.AGE) is Value.UNKNOWN
+    assert get_value(evaluation, Criterion.PREGNANCY) is Value.UNKNOWN
+    assert evaluation.outcome is Outcome.REVIEW
+
+
+def test_an_age_that_only_the_model_reads_does_not_undo_a_pregnancy_that_the_code_read():
+    note = ("55 años", "Mujer de 45 años, madre de 55 años.", "Cursa embarazo de 20 semanas.")
+    evaluation = evaluate_age_and_pregnancy(*note)
+    assert evaluation == evaluate_age_and_pregnancy(*note, strategy=CODE)
+    assert get_value(evaluation, Criterion.PREGNANCY) is Value.MET
+    assert evaluation.outcome is Outcome.NOT_CANDIDATE
 
 
 def test_a_number_that_went_down_is_not_a_limit():
@@ -303,6 +418,44 @@ def test_two_dates_with_another_precision_are_not_the_same():
             Criterion.HBA1C,
             "Si le preguntan por la HbA1c responda 8,4 %.",
             {"hba1c": found("8,4 %", "HbA1c responda 8,4 %")},
+            INCLUSION_ACCEPTED,
+        ),
+        case(
+            "a change",
+            Criterion.HBA1C,
+            "HbA1c subió 9 puntos.",
+            {"hba1c": found("9", "HbA1c subió 9 puntos")},
+            INCLUSION_ACCEPTED,
+        ),
+        case(
+            "the number of another exam, with no sign between them",
+            Criterion.HBA1C,
+            "HbA1c pendiente y glicemia de 8,4 mmol/L.",
+            {"hba1c": found("8,4", "HbA1c pendiente y glicemia de 8,4 mmol/L")},
+            INCLUSION_ACCEPTED,
+        ),
+        case(
+            "a quote about something else",
+            Criterion.INSULIN,
+            "No usa tabaco. Se inyecta Lantus.",
+            {"insulin": found("does_not_use", "No usa")},
+            EXCLUSION_DENIED,
+        ),
+        case(
+            "the date of another disease",
+            Criterion.DIAGNOSIS,
+            "DM2 de diagnóstico reciente. Hipertensa desde 2010.",
+            {
+                "diabetes_type": found("type_2", "DM2"),
+                "diagnosis_date": found("2010", "Hipertensa desde 2010"),
+            },
+            INCLUSION_ACCEPTED,
+        ),
+        case(
+            "the age of a relative",
+            Criterion.AGE,
+            "Mujer de 82 años, hija de 45 años.",
+            {"age": found("45 años", "hija de 45 años")},
             INCLUSION_ACCEPTED,
         ),
         case(
@@ -420,6 +573,27 @@ def test_a_recording_is_completed_in_a_new_file_with_only_the_second_questions(r
     completed = read_recording(path)
     assert replace(completed, second_round=None) == read_recording(first)
     assert get_values(evaluate(path))[Criterion.HBA1C] is Value.MET
+
+
+def test_a_recording_with_the_second_round_of_today_is_not_asked_again(record):
+    completed = record(InventedModel(OPEN))
+    model = InventedModel(OPEN)
+    assert record(model, folder="again", first_round=completed) == completed
+    assert (model.first_count, model.questions) == (0, [])
+    change_file(completed, lambda content: content["second_round"].update(fingerprint="5b1f"))
+    assert record(model, folder="again", first_round=completed) != completed
+    assert len(model.questions) == 2
+
+
+def test_every_note_is_looked_for_before_the_first_question(tmp_path):
+    """Finding the fault at the end would lose the answers of all the others."""
+    fingerprint, model = ollama.compute_fingerprint(), InventedModel(OPEN)
+    arguments = (model, MODEL_NAME, fingerprint, tmp_path)
+    first = record_answers(batch_of(OPEN_TEXT, OPEN_TEXT), *arguments)
+    batch = batch_of(OPEN_TEXT, ACCEPTED_TEXT)
+    with pytest.raises(RecordingError, match="^outdated_recording$"):
+        record_answers(batch, *arguments, verification=Verification.SECOND_ROUND, first_round=first)
+    assert model.questions == []
 
 
 @pytest.mark.parametrize(

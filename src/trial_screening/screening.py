@@ -1,6 +1,7 @@
 """Runs the steps that evaluate a group of notes, and saves the results as a run."""
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import partial
@@ -78,18 +79,18 @@ def record_answers(
 ) -> Path:
     """Asks the model about every note, and returns the new file with what was sent and answered.
 
-    With the recording of a first round, it takes those answers and asks only the second one.
+    With the recording of a first round, it takes those answers and asks only the second one. If the
+    recording already has it, there is nothing to ask and no new file.
     """
-    recorded = first_round and _load_first_round(first_round, model, fingerprint)
+    texts = _authorize_texts(batch)
+    recorded = first_round and _load_first_round(first_round, model, fingerprint, texts)
+    if recorded and _has_second_round(recorded, batch, texts):
+        return first_round
     exchanges: list[Exchange] = []
     second_exchanges: list[SecondExchange] = []
     for position, note in enumerate(batch.notes, start=1):
-        try:
-            text = AuthorizedText(redact(note.text))
-        except Exception:
-            # It fails again when it is evaluated, and there the reason is kept.
-            pass
-        else:
+        text = texts.get(note.note_id)
+        if text is not None:
             if recorded:
                 exchange = find_exchange(recorded, note.note_id, text)
             else:
@@ -127,8 +128,8 @@ def run_screening(
     recording = None
     if recording_file is not None:
         recording = load_recording(recording_file, _list_fingerprints())
-        if verification is Verification.SECOND_ROUND:
-            second_round.require_second_round(recording)
+        if verification is Verification.SECOND_ROUND and not second_round.is_current(recording):
+            raise RecordingError(RecordingProblem.NO_SECOND_ROUND)
     results = [
         _process_note(note, _choose_finder(recording, note.note_id, verification))
         for note in batch.notes
@@ -195,12 +196,45 @@ def _list_fingerprints() -> set[str]:
     return {ollama.compute_fingerprint(), claude.compute_fingerprint()}
 
 
-def _load_first_round(path: Path, model: str, fingerprint: str) -> Recording:
-    """Reads the answers that a second round completes, which have to be of the same model."""
+def _authorize_texts(batch: NoteBatch) -> dict[str, AuthorizedText]:
+    """Returns the text of each note that can be sent, by note id."""
+    texts = {}
+    for note in batch.notes:
+        # What fails here fails again when it is evaluated, and there the reason is kept.
+        with suppress(Exception):
+            texts[note.note_id] = AuthorizedText(redact(note.text))
+    return texts
+
+
+def _load_first_round(
+    path: Path, model: str, fingerprint: str, texts: Mapping[str, AuthorizedText]
+) -> Recording:
+    """Reads the answers that a second round completes: of the same model, and about every text."""
     recording = load_recording(path, _list_fingerprints())
     if (recording.model, recording.fingerprint) != (model, fingerprint):
         raise RecordingError(RecordingProblem.OTHER_MODEL)
+    for note_id, text in texts.items():
+        find_exchange(recording, note_id, text)
     return recording
+
+
+def _has_second_round(
+    recording: Recording, batch: NoteBatch, texts: Mapping[str, AuthorizedText]
+) -> bool:
+    """Tells whether a recording already has every question that would be asked again today."""
+    if not second_round.is_current(recording):
+        return False
+    asked = {(each.note_id, each.criterion) for each in recording.second_round.exchanges}
+    return all(
+        (note.note_id, criterion) in asked
+        for note in batch.notes
+        if note.note_id in texts
+        for criterion in _choose_questions(
+            find_exchange(recording, note.note_id, texts[note.note_id]),
+            texts[note.note_id],
+            note.sex,
+        )
+    )
 
 
 def _choose_questions(exchange: Exchange, text: AuthorizedText, sex: Sex) -> Iterable[Criterion]:

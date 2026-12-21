@@ -99,20 +99,24 @@ def find_unverified(facts: NoteFacts) -> tuple[Criterion, ...]:
 
 
 def add_unless_discarding(facts: NoteFacts, added: Mapping[Criterion, Readings]) -> NoteFacts:
-    """Adds the facts that only the model reads, except each one that would discard the patient."""
+    """Adds the facts that only the model reads, except each one that changes what discards.
+
+    With it, no criterion may start to discard the patient. None may stop either: an age that only
+    the model reads does not undo a pregnancy that the code did read.
+    """
+    discarding = _list_discarding(facts)
     # One by one: together, an age that is left out could hide a pregnancy that discards.
     accepted = {
         criterion.value: readings
         for criterion, readings in added.items()
-        if not _is_discarding(criterion, replace(facts, **{criterion.value: readings}))
+        if _list_discarding(replace(facts, **{criterion.value: readings})) == discarding
     }
     return replace(facts, **accepted)
 
 
-def _is_discarding(criterion: Criterion, facts: NoteFacts) -> bool:
-    """Tells whether a criterion discards the patient with these facts."""
-    values = {each.criterion: each.value for each in evaluate_criteria(facts)}
-    return values[criterion] is DISCARDING_VALUES[criterion]
+def _list_discarding(facts: NoteFacts) -> tuple[Criterion, ...]:
+    """Returns the criteria that discard the patient with these facts."""
+    return _find_discarding({each.criterion: each.value for each in evaluate_criteria(facts)})
 
 
 def _check_values(values: Mapping[Criterion, Value]) -> None:

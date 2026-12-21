@@ -101,9 +101,17 @@ def find_segments(text: str, criterion: Criterion) -> Iterator[Span]:
         yield name.segment_start, name.segment_end
 
 
-def names_criterion(fragment: str, criterion: Criterion) -> bool:
-    """Tells whether some words have a name of the criterion, even as the start of a longer one."""
-    return NAME_STARTS[criterion].search(fold(fragment)) is not None
+def find_name_starts(text: str, criterion: Criterion, within: Span) -> Iterator[Span]:
+    """Finds the names of a criterion in a piece of the text, even if a longer word goes on."""
+    for match in NAME_STARTS[criterion].finditer(fold(text), *within):
+        yield match.span()
+
+
+def widen_to_segments(text: str, span: Span) -> Span:
+    """Returns the limits of the segments that a piece of the text touches, all together."""
+    start, end = span
+    touched = [each for each in _split_segments(text) if each[0] < end and start < each[1]]
+    return touched[0][0], touched[-1][1]
 
 
 def find_medication_list(text: str, position: int) -> Span | None:

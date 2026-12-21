@@ -105,7 +105,7 @@ flowchart TB
     class NOTES,MODEL external
 ```
 
-Con el asistente, cuando la corrida ya está guardada, Comandos llama también a Avisos, que está en el [diagrama siguiente](#avisar-y-consultar) ([D146](minor-decisions.md#d146)).
+Con el asistente, cuando la corrida ya está guardada, y salvo que sea solo para comparar, Comandos llama también a Avisos, que está en el [diagrama siguiente](#avisar-y-consultar) ([D146](minor-decisions.md#d146)).
 
 Línea punteada: reemplaza al Asistente en la corrida de comparación. Azul, lo que construimos. Gris, lo que está fuera. Las flechas van de quien usa a lo que usa.
 
@@ -216,7 +216,7 @@ Una corrida con el modelo tiene dos partes: preguntar y grabar, y después evalu
 - **Si se pidió la segunda ronda,** trae además la huella de esas preguntas y, por cada una, lo mismo que una nota y su criterio. Va en el mismo archivo ([D154](minor-decisions.md#d154)). Una grabación sin ella sirve para `code` y `none`; con `second-round`, la corrida se
   detiene (`no_second_round`).
 - **Completar una grabación:** `evaluate --model ollama --recording ARCHIVO --verify second-round` toma las respuestas de ese archivo, hace solo la segunda ronda, y escribe otro con las dos partes y con las notas que se pidió evaluar. Tiene que ser el mismo modelo
-  (`recording_of_another_model`).
+  (`recording_of_another_model`), y antes de preguntar se comprueba que estén todas las notas, con el mismo texto. Si ya trae la segunda ronda de hoy, no pregunta nada ni escribe otro archivo.
 - **Qué no trae:** nada de la cuenta ni de la sesión de Claude; las instrucciones, que están en git; las notas bloqueadas, que no se envían; ni los intentos que fallaron antes de una respuesta.
 - **Retirar una nota,** si en lo enviado aparece un dato personal: en una copia con otro nombre, porque la corrida sigue con la original ([T20](known-limits.md#t20)), una persona deja en ella `"sent_text": null`, `"answer": null` y `"failure": "possible_personal_data"`. Los tres van juntos, también en cada pregunta de su segunda ronda: si queda alguno sin cambiar, el archivo no se
   puede usar (`unreadable_recording`). Con el texto todavía ahí, se publicaría el dato.

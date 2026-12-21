@@ -20,7 +20,13 @@ from components import (
 from figures import Figures, UnreadableFiguresError, read_figures
 from measurement_text import TABLE_HEADER, describe_time_and_cost, read_measurement_text
 from run_rows import describe_evaluation, name_missing, name_model
-from strategies import STRATEGY_NAMES, SavedEvaluation, Strategy, name_strategies
+from strategies import (
+    OFFICIAL_COST,
+    STRATEGY_NAMES,
+    SavedEvaluation,
+    Strategy,
+    name_strategies,
+)
 from trial_screening.domain import NoteEvaluation, Outcome, Run
 from trial_screening.measurement.measuring import MINIMUM_CORRECT
 from trial_screening.storage import SavedRun
@@ -141,7 +147,7 @@ def _write_row(strategy: Strategy, figures: Figures) -> str:
         str(figures.false_candidates),
         str(figures.unneeded_reviews),
         f"{figures.right_outcomes} de {figures.total}",
-        describe_time_and_cost(strategy),
+        describe_time_and_cost(strategy, OFFICIAL_COST),
     )
     return f"| {' | '.join(cells)} |"
 

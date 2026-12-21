@@ -1,16 +1,22 @@
 """Checks the text of the page of the measurement against the published report of the 48 notes."""
 
+import json
 import re
 from pathlib import Path
+from statistics import median
 
 import pytest
 
 import figures
 from figures import read_columns, read_figures
 from measurement_text import TABLE_HEADER, describe_time_and_cost, read_measurement_text
-from strategies import STRATEGY_NAMES
+from strategies import HARDER_COST, OFFICIAL_COST, SECONDS_PER_NOTE, STRATEGY_NAMES
 
-REPORT = Path(figures.__file__).parent.parent / "reports/7-comparacion-48-notas-modelo-local.md"
+PROJECT = Path(figures.__file__).parent.parent
+REPORT = PROJECT / "reports/7-comparacion-48-notas-modelo-local.md"
+RECORDINGS = PROJECT / "data/recorded"
+# Dollars for a million tokens, from the table of costs of the reports.
+INPUT_PRICE, OUTPUT_PRICE = 0.10, 0.50
 # The same order in the page and in the columns of the report.
 STRATEGIES = tuple(STRATEGY_NAMES)
 ANNEX_METRICS = ("Recall", "Precision", "NPV", "Accuracy", "Abstention rate")
@@ -85,10 +91,32 @@ def test_the_figures_of_the_harder_test_are_the_ones_of_the_report():
             str(each.false_candidates),
             str(each.unneeded_reviews),
             f"{each.right_outcomes} de {each.total}",
-            describe_time_and_cost(strategy),
+            describe_time_and_cost(strategy, HARDER_COST),
         ]
     shown.pop("Forma")
     assert shown == expected
+
+
+@pytest.mark.parametrize(
+    ("folder", "cost"),
+    [
+        pytest.param("", OFFICIAL_COST, id="official notes"),
+        pytest.param("demanding-notes", HARDER_COST, id="own notes"),
+    ],
+)
+def test_the_time_and_the_costs_are_the_ones_of_the_recordings(folder, cost):
+    paid, local = (
+        json.loads((RECORDINGS / folder / name).read_text(encoding="utf-8"))["exchanges"]
+        for name in ("claude.json", "ollama.json")
+    )
+    # For a thousand notes, at the price of a million tokens.
+    dollars = (
+        median(each["input_tokens"] for each in paid) * INPUT_PRICE
+        + median(each["output_tokens"] for each in paid) * OUTPUT_PRICE
+    ) / 1000
+    assert f"{dollars:.2f}".replace(".", ",") == cost
+    seconds = median(each["duration_ms"] for each in local) / 1000
+    assert f"{seconds:.0f}" == SECONDS_PER_NOTE
 
 
 def test_the_technical_annex_has_the_percentages_of_the_report():

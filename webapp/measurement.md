@@ -28,7 +28,7 @@ Por eso preparamos 48 notas más exigentes. Por ejemplo:
 
 Estas cifras son las publicadas, con el modelo local. No salen de la evaluación elegida.
 
-| Forma | **Descartadas por error** | Marcadas candidato por error | Revisión innecesaria | Bien clasificadas | Tiempo y costo |
+| Forma | Descartadas por error | Marcadas candidato por error | Revisión innecesaria | Bien clasificadas | Tiempo y costo |
 |---|---|---|---|---|---|
 | IA | **1** | 3 | 2 | 42 de 48 | {time_and_cost[none]} |
 | IA con verificación extra | **0** | 0 | 22 | 26 de 48 | {time_and_cost[code]} |

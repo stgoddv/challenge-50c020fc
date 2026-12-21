@@ -25,7 +25,7 @@ import components
 from commands import CommandError, EvaluationProcess
 from evaluation_cases import build_note, missing
 from measurement_text import describe_time_and_cost
-from strategies import STRATEGY_NAMES, TIME_AND_COST
+from strategies import OFFICIAL_COST, STRATEGY_NAMES
 from trial_screening import cli
 from trial_screening.alerts import record_response
 from trial_screening.assistant import claude, ollama
@@ -551,7 +551,7 @@ def test_hu5_the_measurement_has_a_row_for_each_strategy_of_the_evaluation(open_
     )
     assert compared == [[unverified, verified, rule]]
     page = read_page(app)
-    costs = {each: describe_time_and_cost(each) for each in TIME_AND_COST}
+    costs = {each: describe_time_and_cost(each, OFFICIAL_COST) for each in STRATEGY_NAMES}
     rows = [line for line in page.splitlines() if " de 30 | " in line]
     assert rows == [
         f"| IA | **3** | 3 | 4 | 20 de 30 | {costs[Verification.NONE]} |",

@@ -187,7 +187,7 @@ compare --runs 3 4 5 6 [--official] [--report ARCHIVO]
 Pone en una tabla las corridas que se indiquen, en ese orden, una por columna. Sirve para ver qué cambia con cada forma de confirmar los datos, junto a la regla simple o a otro modelo.
 
 - **Usa la misma medición** que `measure`: las mismas respuestas, conteos y exigencias. Las corridas tienen que haber leído las mismas notas con el mismo código ([D124](minor-decisions.md#d124)).
-- **Qué muestra:** candidatos descartados por error, otros descartes equivocados, resultados correctos, marcados candidatos por error, enviadas a «revisar» y cuántas eran, no procesadas, criterios correctos, preguntas al modelo por nota, segundos por nota y si el
+- **Qué muestra:** candidatos descartados por error, otros descartes equivocados, resultados correctos, marcados candidatos por error, enviadas a «revisar» y cuántas eran, no procesadas, criterios correctos, segundos por nota y si el
   texto sale del equipo.
 - **Debajo dice qué se gana y qué se paga** con cada una, y no cuál es mejor: depende de cuánto pesa cada error, y eso no lo decide el programa.
 - **Qué no hace:** no comprueba las condiciones obligatorias ni muestra los errores. Para eso se mide cada corrida.

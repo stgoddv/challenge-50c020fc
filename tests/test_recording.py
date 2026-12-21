@@ -263,11 +263,11 @@ def test_a_recording_with_a_repeated_note_is_not_read(path):
     assert_hides_the_detail(raised.value, "unreadable_recording")
 
 
-def test_a_recording_with_the_key_of_a_second_round_is_not_read(path):
+def test_a_recording_with_an_unknown_key_is_not_read(path):
     """The reading is strict: a part that is not known could hide texts that nothing checks."""
     path.parent.mkdir()
     content = json.loads(describe_exchange())
-    content["second_round"] = {"fingerprint": "551977002b", "exchanges": []}
+    content["another_key"] = {}
     path.write_text(json.dumps(content), encoding="utf-8")
     with pytest.raises(RecordingError) as raised:
         load_recording(path, FINGERPRINTS)

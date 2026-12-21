@@ -12,7 +12,7 @@ Por ejemplo, un agente había agregado la regla de no procesar dos veces la mism
 
 Otra pregunta fue qué nos tocaba decidir a nosotros y qué a la clínica. Por eso los [supuestos](assumptions.md) están escritos como preguntas para ella, aparte de las [decisiones técnicas](decisions.md).
 
-Hice lo mismo con el tradeoff principal. El modelo puede leer mal un dato, así que algo tiene que confirmarlo. Si la confirmación es muy estricta, el médico revisa más casos; si es muy laxa, se cuelan errores. En vez de elegir un punto por la clínica, pedí construir varias opciones, medirlas con las mismas notas y [explicar qué se gana y qué se paga con cada una](README.md#elegir-cómo-se-confirma-un-dato). Así elige ella, con los datos a la vista.
+Hice lo mismo con el tradeoff principal. Hay que elegir entre más trabajo para el médico o más riesgo de error, y eso no lo decido yo. Por eso construí varias opciones y las medí, para mostrar [qué se gana y qué se pierde con cada una](README.md#elegir-cómo-se-confirma-un-dato). Lo que sigue es conversarlo con la clínica: qué prefiere, con las métricas a la vista.
 
 ## Qué definí antes de programar
 

@@ -11,6 +11,7 @@ from trial_screening.domain import (
     UnknownReason,
     UnprocessedReason,
     Value,
+    Verification,
 )
 
 # The words of the official files
@@ -39,6 +40,11 @@ OUTCOME_BY_WORD = {
 # The words for the reader
 
 EVALUATOR_NAMES = {Evaluator.ASSISTANT: "asistente", Evaluator.KEYWORD_RULE: "regla simple"}
+VERIFICATION_NAMES = {
+    Verification.NONE: "sin confirmar",
+    Verification.CODE: "confirma el código",
+    Verification.SECOND_ROUND: "segunda ronda",
+}
 CRITERION_NAMES = {
     Criterion.AGE: "Edad",
     Criterion.DIAGNOSIS: "Diagnóstico",
@@ -88,6 +94,14 @@ DOCTOR_RESPONSE_NAMES = {
     DoctorResponse.ACCEPTED: "aceptó evaluar",
     DoctorResponse.DISMISSED: "descartó",
 }
+
+
+def name_evaluator(evaluator: Evaluator, verification: Verification | None) -> str:
+    """Returns who obtained the facts, and how they were confirmed if it is not the usual way."""
+    name = EVALUATOR_NAMES[evaluator]
+    if verification in (None, Verification.CODE):
+        return name
+    return f"{name}, {VERIFICATION_NAMES[verification]}"
 
 
 def name_criterion(criterion: Criterion) -> str:

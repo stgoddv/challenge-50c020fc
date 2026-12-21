@@ -1,6 +1,6 @@
 # Métricas para evaluar un clasificador de tres resultados con 30 notas
 
-Fecha de la investigación: 2026-12-18. Los cálculos son propios y usan sistemas inventados: el asistente todavía no se ha medido.
+Fecha de la investigación: 2026-12-18. Los cálculos son propios y usan sistemas inventados: en esa fecha el asistente no se había medido. Qué dio está en los [reportes](../../reports/README.md).
 
 ## Pregunta
 
@@ -176,7 +176,7 @@ Es la propuesta inicial. Lo que se informa hoy está en el [plan](../specs/evalu
 | Enviadas a «revisar» (lo correcto: 6) | — | _ | _ | 30 |
 | Costo por nota | — | _ | 0 | 0 |
 
-Los espacios se llenan con la primera medición. Debajo van, en este orden:
+Era una propuesta de formato, y por eso tiene espacios en blanco: los resultados están en los [reportes](../../reports/README.md). Debajo irían, en este orden:
 
 1. La matriz de 3 × 3 del asistente, con los errores graves marcados.
 2. «Solo acierta el asistente: _. Solo acierta la regla: _.»

@@ -13,6 +13,8 @@ hacer: «Ante la duda se prefiere «revisar»».
 - Cada regla sale de una frase de los requisitos. Las que se pensaron y las notas todavía no piden están en
   [posibles reglas](possible-rules.md#posibles-reglas-si-aparecen-casos).
 
+Esto es lo que se hace por defecto. Quien evalúa puede [elegir otra forma](#elegir-cómo-se-confirma-cada-dato).
+
 ## Cuándo hay duda
 
 Los requisitos no la definen. Es un supuesto nuestro ([S21](../assumptions.md#s21)), con tres casos:
@@ -49,9 +51,42 @@ En los tres, el criterio queda `sin_info`. Se miran en ese orden: si la cita no 
   fecha se compara también con la de la frase del tipo. El paso 5 no conoce los umbrales, así que no sabe si dos números llevan al mismo valor. Entrega la mención que dio el modelo y las que dicen algo distinto, y el paso 6 las compara
   ([D118](minor-decisions.md#d118)).
 
+## Elegir cómo se confirma cada dato
+
+Se elige al evaluar, con `--verify`, y solo vale con el asistente ([D152](minor-decisions.md#d152)).
+
+| Valor | Qué dato se acepta | Avisos |
+|---|---|---|
+| `code`, por defecto | El que el código también lee: las reglas V1 a V6 | Sí |
+| `second-round` | Los de `code` y, si el código no reconoció la frase, el que el modelo repite ante una segunda pregunta | Sí |
+| `none` | Lo que dijo el modelo, si su cita está literal en la nota y el número o la fecha está en esa cita. Una glicemia tomada por HbA1c pasa | No: sirve solo para comparar |
+
+En las tres toda cita es literal (R3), y las tres evalúan y deciden igual. Qué dio cada una, cuánto cuesta y cuál conviene está en los [resultados](../../reports/README.md#qué-estrategia-elegir).
+
+### La segunda ronda
+
+**El problema que resuelve.** «DM2 diagnosticada en 2018» es clara, pero el código no conoce «DM2», y con `code` queda en «revisar». Agregar palabras a la tabla no termina nunca.
+
+1. **Cuándo se pregunta.** Si el criterio quedó «no verificado», el modelo respondió `found` con una cita literal y un valor que se sabe leer, y ninguna mención que lee el código dice otra cosa. Una mención de diabetes sin tipo o sin fecha no
+   dice otra cosa.
+2. **Qué se pregunta.** Un solo criterio, con el mismo texto ya autorizado. No se le dice que ya respondió, ni qué. Las preguntas están en `assistant/second-questions.toml`, y la respuesta tiene la misma forma que la primera.
+3. **Cuándo se acepta.** Los dos valores son iguales, ya convertidos, y las dos citas están en la nota. «2018» y «marzo de 2018» no son iguales. En la HbA1c y la VFG, las dos citas nombran el examen (CA4), con un nombre de la tabla de abajo. Basta que
+   una palabra empiece con él: «VFGe». Se muestra la cita de la primera respuesta. Además, la cita tiene que poder respaldar el dato:
+   - **un límite o un número negado no es un resultado** ([D5](../decisions.md#d5)): «VFG < 30», «VFG por debajo de 30», «VFG no llega a 30». Se mira el tramo de la nota donde están el examen y su número, aunque la cita lo haya dejado fuera;
+   - **el número es del examen que nombra:** si entre los dos hay una coma, un punto, un punto y coma o un salto de línea, y después una letra, es de otra cosa: «HbA1c pendiente; glicemia 8,4 mmol/L». «La VFG, 52 mL/min» sí vale;
+   - **la edad** trae «año» o «años», y **un «sí o no»** (embarazo, insulina, otro estudio), al menos dos palabras. El tipo de diabetes no lo exige: «DM2» es una sola.
+4. **No cambia lo que descarta.** Un dato no se usa si con él algún criterio pasa a descartar al paciente (R5), ni si deja de hacerlo: una edad que solo leyó el modelo no anula un embarazo que el código sí leyó. Si nadie leyó un embarazo, una edad aceptada sí
+   sirve para «embarazo no aplica».
+5. **Si falla,** el criterio queda como con `code`. La nota nunca deja de procesarse por eso. Son los mismos reintentos que la primera vez ([D40](minor-decisions.md#d40)).
+
+**Si el código lee otra cosa, no se pregunta, aunque lea mal.** «Nunca ha necesitado insulina» nombra la insulina con una negación que el código no conoce: lee un uso, y queda en «revisar». Es a propósito: el código no reconoce la frase, pero sí que se
+nombra la insulina, y CA5 pide no dejarla pasar.
+
+Los porqués de estos límites están en [D153](minor-decisions.md#d153).
+
 ## Nombres de cada criterio
 
-Una sola tabla, para verificar y para instruir al modelo ([D49](minor-decisions.md#d49)). Cada nombre está en los criterios del estudio o en las notas sin etiqueta.
+Una sola tabla, para verificar y para instruir al modelo ([D49](minor-decisions.md#d49)). Cada nombre está en los criterios del estudio o en las notas sin etiqueta, salvo «insulinoterapia», que salió de un caso propio ([D150](minor-decisions.md#d150)).
 
 | Criterio | Nombres | Dato que lo acompaña |
 |---|---|---|
@@ -61,7 +96,7 @@ Una sola tabla, para verificar y para instruir al modelo ([D49](minor-decisions.
 | `embarazo` | embarazo | Si ocurre: «Cursa embarazo de 12 semanas», «Test de embarazo negativo» |
 | `renal` | VFG, velocidad de filtración glomerular | Un número, en mL/min o sin unidad |
 | `renal` | insuficiencia renal grave | Si ocurre. Son las palabras del criterio ([S7](../assumptions.md#s7)) |
-| `insulina` | insulina | Si la usa |
+| `insulina` | insulina, insulinoterapia | Si la usa |
 | `otro_estudio` | «participa» o «participó», con «estudio» o «estudios» en el mismo tramo | Si participa hoy, o la fecha que trae: «No participa en otros estudios clínicos», «Participa actualmente en el estudio ABC-123», «Participó en un estudio que terminó en enero de 2025» |
 
 Se comparan sin mirar mayúsculas ni tildes, y como palabras completas: «prediabetes» no es «diabetes».
@@ -106,5 +141,7 @@ Del 14 al 18 no hay una regla para cada uno: caen en la duda. Cubren el opcional
 | **Un candidato falso** | «Medicamentos: metformina, Lantus 10 UI», si el modelo no reconoce la marca: el código tampoco ([T4](known-limits.md#t4)) | Un aviso de más. El médico ve la lista en el [detalle](queries.md#vista-2-detalle-de-un-paciente): en el aviso casi nunca [cabe](alerts.md#que-siempre-quepa) |
 | **Lo mismo, con una lista que no nombra nada** | «Medicamentos: sin cambios», y el modelo responde que no la usa | Igual |
 | **Lo mismo, con una participación escrita de otra forma** | «Ha participado en un estudio hasta agosto de 2026. No participa en otros estudios», y el modelo cita solo la segunda | Igual: el código no ve la primera, y no hay contradicción |
+
+Con `second-round` se agregan otros, y todos pueden dar **un candidato falso, nunca un descarte.** Están en los [límites](known-limits.md#límites-del-método).
 
 Ninguno aparece en las 30 notas sin etiqueta.

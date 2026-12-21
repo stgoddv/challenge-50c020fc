@@ -1,5 +1,7 @@
 """Walks through the pages as each user, without a browser. All the patients are invented."""
 
+import shutil
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -22,7 +24,7 @@ import components
 from commands import EvaluationProcess
 from trial_screening import cli
 from trial_screening.assistant import claude, ollama
-from trial_screening.domain import DoctorResponse, Evaluator, Outcome
+from trial_screening.domain import DoctorResponse, Evaluator, Outcome, Verification
 from trial_screening.storage import StorageError, load_alerts
 
 OPERATOR, DOCTOR_PAGE, TEAM = "operator_page.py", "doctor_page.py", "team_page.py"
@@ -371,15 +373,64 @@ def test_a_measurement_that_fails_says_why(open_page):
     assert "No se pudo medir. El archivo de la grabación no está" in app.error[0].value
 
 
-def test_the_official_measurement_is_only_read_once_it_is_published(open_page, project):
+def test_hu5_the_official_answers_are_the_usual_choice_and_can_be_changed(open_page, monkeypatch):
+    asked = []
+
+    def measure(*choice):
+        asked.append(choice)
+        return True, "# Medición"
+
+    monkeypatch.setattr("commands.measure", measure)
     run_id = save_sample(build_run())
     app = open_page(TEAM)
     choose(app, "Evaluación", run_id)
-    assert "Todavía no se hace" in read_page(app)
+    press(app, "Medir")
+    assert "Medición\n" in read_page(app)
+    app.radio[0].set_value(False).run()
+    assert "Medición\n" not in read_page(app)
+    press(app, "Medir")
+    assert asked == [(run_id, None, True), (run_id, None, False)]
+
+
+def test_a_run_of_our_own_notes_does_not_offer_the_official_answers(open_page):
+    run = replace(build_run(), source_file="data/trap-cases/invented.toml")
+    run_id = save_sample(run)
+    app = open_page(TEAM)
+    choose(app, "Evaluación", run_id)
+    assert "Medir" in find_buttons(app)
+    assert not app.radio
+
+
+def test_the_published_reports_follow_the_order_and_the_names_of_their_index(open_page, project):
+    """They are shown even without a run of one's own."""
+    assert "No se encuentran los reportes" in read_page(open_page(TEAM))
+    reports = {
+        "README.md": "# Resultados\n\n[Segunda](2.md), [Primera](1.md), [salida](demo.txt) y "
+        "[plan](../docs/plan.md)\n\n## Resumen\n\nEmpataron",
+        "1.md": "# Medición: 30 notas\n\n## Errores\n\nNinguno",
+        "2.md": "# Medición: 10 casos",
+        "3.md": "# Sin publicar",
+    }
     (project / "reports").mkdir()
-    (project / "reports/2026-12-21.md").write_text("# Medición: 30 notas", encoding="utf-8")
-    app.run()
-    assert "Medición: 30 notas" in read_page(app)
+    for name, content in reports.items():
+        (project / "reports" / name).write_text(content, encoding="utf-8")
+    app = open_page(TEAM)
+    assert [each.label for each in app.expander] == ["Segunda", "Primera", "Errores"]
+    page = read_page(app)
+    assert "Segunda, Primera, salida y plan" in page
+    assert "Resumen\nEmpataron" in page
+    assert "Medición: 30 notas" in page
+    assert "Sin publicar" not in page
+
+
+def test_every_published_report_is_in_the_index(open_page, project):
+    """One that is not would never be seen in the app."""
+    published = Path(components.__file__).parent.parent / "reports"
+    shutil.copytree(published, project / "reports")
+    labels = [each.label for each in open_page(TEAM).expander]
+    reports = [path for path in published.glob("*.md") if path.name != "README.md"]
+    shown = sorted(int(label.split(".")[0]) for label in labels if label[0].isdigit())
+    assert shown == sorted(int(path.name.split("-")[0]) for path in reports)
 
 
 # The operator
@@ -510,14 +561,51 @@ def test_a_run_of_the_keyword_rule_does_not_lead_to_the_doctor(open_page, monkey
     assert "Ver como médico" not in buttons
 
 
+def test_the_second_round_is_chosen_by_whoever_evaluates(open_page, project, started):
+    path = project / cli.PUBLISHED_RECORDING
+    path.parent.mkdir(parents=True)
+    path.write_text("{}", encoding="utf-8")
+    app = open_page(OPERATOR)
+    [choice] = app.radio
+    assert choice.options == ["Confirma el código", "Segunda ronda"]
+    choice.set_value(Verification.SECOND_ROUND).run()
+    assert "Para descartar a un paciente sigue haciendo falta el código" in read_page(app)
+    press(app, "Evaluar")
+    [(_, options)] = started
+    assert options[-2:] == ("--verify", "second-round")
+
+
+def test_the_keyword_rule_does_not_ask_how_to_confirm(open_page, started):
+    app = open_page(OPERATOR)
+    press(app, "Elegir Regla simple")
+    assert not app.radio
+
+
+def test_each_run_says_how_it_was_confirmed(open_page):
+    save_sample(build_run(verification=Verification.SECOND_ROUND))
+    save_sample(build_run())
+    page = read_page(open_page(OPERATOR))
+    assert "N.º 1 · asistente, segunda ronda · 4 notas" in page
+    assert "N.º 2 · asistente, confirma el código · 4 notas" in page
+
+
+def test_a_run_that_was_not_confirmed_does_not_lead_to_the_doctor(open_page, monkeypatch):
+    run_id = save_sample(build_run(verification=Verification.NONE))
+    show_ended(monkeypatch, f"Corrida {run_id}, asistente, sin confirmar: 4 notas evaluadas")
+    app = open_page(OPERATOR)
+    assert "Ver como médico" not in find_buttons(app)
+    assert not app.warning
+    assert "Todavía no hay avisos" in open_page(DOCTOR_PAGE).info[0].value
+
+
 # Faults
 
 
 def test_an_unexpected_fault_is_explained_without_its_message(open_page, project):
     run_id = save_sample(build_run())
-    (project / "reports").mkdir()
-    (project / "reports/broken.md").write_bytes(b"\xff\xfe")
     app = open_page(TEAM)
+    (project / "reports").mkdir()
+    (project / "reports/README.md").write_bytes(b"\xff\xfe")
     app.selectbox[0].select(run_id).run()
     assert not app.exception
     assert [each.value for each in app.error] == [

@@ -365,7 +365,7 @@ def test_without_claude_code_it_is_an_error(tmp_path, monkeypatch):
         ("OPTIONS", ("--print",)),
         ("SETTINGS", {}),
         ("INSTRUCTIONS", "Copia los datos."),
-        ("build_schema", dict),
+        ("build_schema", lambda names: {}),
         ("write_message", str),
     ],
 )

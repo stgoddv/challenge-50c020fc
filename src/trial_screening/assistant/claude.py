@@ -9,7 +9,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from trial_screening.assistant.extraction import build_schema
-from trial_screening.assistant.model import INSTRUCTIONS, ModelAnswer, ModelError, write_message
+from trial_screening.assistant.model import (
+    INSTRUCTIONS,
+    ModelAnswer,
+    ModelError,
+    Question,
+    write_message,
+)
 from trial_screening.privacy.review import AuthorizedText
 
 # The full name, because an alias may mean another model tomorrow.
@@ -64,17 +70,19 @@ def describe_model() -> str:
 
 
 def compute_fingerprint() -> str:
-    """Returns a fingerprint of everything that is asked, except the note."""
-    request = [_build_arguments(), SETTINGS, INSTRUCTIONS, write_message("")]
+    """Returns a fingerprint of everything that is asked first, except the note."""
+    request = [_build_arguments(Question(INSTRUCTIONS)), SETTINGS, INSTRUCTIONS, write_message("")]
     return sha256(json.dumps(request).encode()).hexdigest()
 
 
-def ask_claude(text: AuthorizedText) -> ModelAnswer:
-    """Asks the model for the facts of a note, or raises ModelError if it does not answer."""
+def ask_claude(text: AuthorizedText, question: Question | None = None) -> ModelAnswer:
+    """Asks for every fact of a note, or another question. Without an answer, raises ModelError."""
     if not isinstance(text, AuthorizedText):
         # The original note also has a text, and would be sent as it is.
         raise TypeError("only an authorized text can be sent")
-    reply = _run_claude(_build_arguments(), write_message(text.text))
+    question = question or Question(INSTRUCTIONS)
+    message = write_message(text.text)
+    reply = _run_claude(_build_arguments(question), message, question.instructions)
     try:
         if not _is_answered(reply):
             raise ModelError
@@ -105,9 +113,10 @@ def _read_content(reply: dict) -> str:
     return json.dumps(answer, ensure_ascii=False)
 
 
-def _build_arguments() -> list[str]:
+def _build_arguments(question: Question) -> list[str]:
     """Returns the arguments of a question. The note is not here: other programs can see them."""
-    return [*OPTIONS, "--model", MODEL, "--json-schema", json.dumps(build_schema())]
+    schema = json.dumps(build_schema(question.facts))
+    return [*OPTIONS, "--model", MODEL, "--json-schema", schema]
 
 
 def _build_environment() -> dict[str, str]:
@@ -120,7 +129,7 @@ def _build_environment() -> dict[str, str]:
     return {name: os.environ[name] for name in names} | SETTINGS
 
 
-def _run_claude(arguments: list[str], message: str = "") -> object:
+def _run_claude(arguments: list[str], message: str = "", instructions: str = "") -> object:
     """Runs Claude Code in a new folder and returns its reply, or raises ModelError."""
     # Windows would look first in the current folder, and run whatever file has that name there.
     os.environ["NODEFAULTCURRENTDIRECTORYINEXEPATH"] = "1"
@@ -130,7 +139,7 @@ def _run_claude(arguments: list[str], message: str = "") -> object:
         raise ModelError
     try:
         with TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-            (Path(folder) / INSTRUCTIONS_FILE).write_bytes(INSTRUCTIONS.encode())
+            (Path(folder) / INSTRUCTIONS_FILE).write_bytes(instructions.encode())
             finished = subprocess.run(
                 [program, *arguments],
                 input=message.encode(),

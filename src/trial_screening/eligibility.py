@@ -1,6 +1,7 @@
 """Applies the criteria of the study to the facts of a note, and classifies the patient."""
 
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from decimal import Decimal
 
 from trial_screening.domain import (
@@ -83,6 +84,39 @@ def find_causes(values: Mapping[Criterion, Value]) -> tuple[Criterion, ...]:
     """Returns the criteria that explain the outcome. A candidate has none."""
     _check_values(values)
     return _find_discarding(values) or _find_unknown(values)
+
+
+# The facts that only the model reads
+
+
+def find_unverified(facts: NoteFacts) -> tuple[Criterion, ...]:
+    """Returns the criteria without an answer because the code did not confirm the model."""
+    return tuple(
+        evaluation.criterion
+        for evaluation in evaluate_criteria(facts)
+        if evaluation.unknown_reason is UnknownReason.UNVERIFIED
+    )
+
+
+def add_unless_discarding(facts: NoteFacts, added: Mapping[Criterion, Readings]) -> NoteFacts:
+    """Adds the facts that only the model reads, except each one that changes what discards.
+
+    With it, no criterion may start to discard the patient. None may stop either: an age that only
+    the model reads does not undo a pregnancy that the code did read.
+    """
+    discarding = _list_discarding(facts)
+    # One by one: together, an age that is left out could hide a pregnancy that discards.
+    accepted = {
+        criterion.value: readings
+        for criterion, readings in added.items()
+        if _list_discarding(replace(facts, **{criterion.value: readings})) == discarding
+    }
+    return replace(facts, **accepted)
+
+
+def _list_discarding(facts: NoteFacts) -> tuple[Criterion, ...]:
+    """Returns the criteria that discard the patient with these facts."""
+    return _find_discarding({each.criterion: each.value for each in evaluate_criteria(facts)})
 
 
 def _check_values(values: Mapping[Criterion, Value]) -> None:

@@ -162,7 +162,7 @@ def test_a_recording_of_any_of_the_models_serves(record, evaluate, client):
 
 
 @pytest.mark.parametrize(
-    ("client", "fingerprint"), [(ollama, "2bd6b45855620eac"), (claude, "89baf3c8e0452df5")]
+    ("client", "fingerprint"), [(ollama, "673139e138f52b62"), (claude, "6557b4a3e112c039")]
 )
 def test_what_is_asked_changes_only_on_purpose(client, fingerprint):
     """If it did, ask again, publish the new recording and write its fingerprint here."""

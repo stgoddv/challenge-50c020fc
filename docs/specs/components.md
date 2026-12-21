@@ -1,7 +1,7 @@
 # Componentes
 
-Las partes del código, qué hace cada una y quién puede usar a quién. Los diagramas siguen el modelo C4 ([D105](minor-decisions.md#d105)); el de contexto está en
-[diseño](../design.md).
+Las partes del código, qué hace cada una y quién puede usar a quién. Los diagramas siguen el modelo C4 ([D105](minor-decisions.md#d105)); el recorrido de una nota está en el
+[resumen](../README.md#cómo-funciona).
 
 ## Cuáles son
 
@@ -12,7 +12,7 @@ Las partes del código, qué hace cada una y quién puede usar a quién. Los dia
 | | Avisos | `alerts` | [Redacta avisos](alerts.md) y registra la respuesta del médico |
 | | Consultas | `queries` | [Muestra lo guardado](queries.md) |
 | | Medición | `measurement` | [Compara corridas](measurement.md) con las respuestas esperadas y comprueba las condiciones |
-| Obtener los datos de la nota | Asistente | `assistant` | Extrae los datos con el modelo, graba las respuestas y las [verifica](verification.md). Incluye los clientes de los dos modelos |
+| Obtener los datos de la nota | Asistente | `assistant` | Extrae los datos con el modelo, graba las respuestas y las [verifica](verification.md) de la forma que se elija. Incluye los clientes de los dos modelos |
 | | Regla simple | `keyword_rule` | Los obtiene con palabras clave, para comparar |
 | Compartidos | Lectura y citas | `notes` | Lee notas, las divide en frases, busca citas en ellas e interpreta números y fechas |
 | | Privacidad | `privacy` | Oculta datos personales, y autoriza o bloquea un texto |
@@ -49,10 +49,13 @@ El orden para leer los archivos de `assistant`, `measurement`, `privacy` y `note
 | Las instrucciones del modelo | `assistant/instructions.md` | **Invalida las grabaciones** |
 | El modelo o sus parámetros | `assistant/ollama.py` o `assistant/claude.py` | **Invalida las grabaciones** de ese modelo |
 | Qué se acepta de lo que responde el modelo | `assistant/verification.py` y `assistant/mentions.py` | Las reglas están en [Verificar una cita](verification.md#las-reglas) |
+| Cuándo se pregunta otra vez, y qué se acepta de esa respuesta | `assistant/second_round.py`. Que no descarte, `add_unless_discarding` en `eligibility.py` | [La segunda ronda](verification.md#la-segunda-ronda) |
+| Las preguntas de la segunda ronda | `assistant/second-questions.toml` | **Invalida las segundas rondas** grabadas, y no las primeras |
 | Una palabra o un nombre que se oculta, o que nunca se oculta | `privacy/vocabulary.py` y `privacy/common_names.txt` | Invalida una grabación si cambia el texto enviado de alguna de sus notas |
 | Un texto del aviso | `alerts.py` | La medición tiene su propia copia de los títulos, en `measurement/alert_checks.py`: una prueba falla si difieren |
 | Los nombres en español de criterios, valores y resultados | `study/wording.py` | Los usan los avisos, las consultas y el reporte |
 | Una medida, una condición o una meta | `measurement/measuring.py`, y su texto en `measurement/report.py` | El reporte completo de ejemplo está en `tests/expected-report.md` |
+| La tabla que compara varias corridas | `measurement/comparison.py` | |
 
 **Qué invalida una grabación.** Se puede repetir solo si hoy se pediría exactamente lo mismo. Deja de servir si cambia:
 
@@ -102,7 +105,7 @@ flowchart TB
     class NOTES,MODEL external
 ```
 
-Con el asistente, cuando la corrida ya está guardada, Comandos llama también a Avisos, que está en el [diagrama siguiente](#avisar-y-consultar) ([D146](minor-decisions.md#d146)).
+Con el asistente, cuando la corrida ya está guardada, y salvo que sea solo para comparar, Comandos llama también a Avisos, que está en el [diagrama siguiente](#avisar-y-consultar) ([D146](minor-decisions.md#d146)).
 
 Línea punteada: reemplaza al Asistente en la corrida de comparación. Azul, lo que construimos. Gris, lo que está fuera. Las flechas van de quien usa a lo que usa.
 
@@ -163,6 +166,7 @@ Cada grupo usa solo los de abajo en la tabla, y los componentes de un mismo grup
 formato de las marcas, y nada más, para no mostrar una frase que traiga una. Además:
 
 - el Asistente no conoce los umbrales del estudio: en `study`, umbrales y nombres van en archivos distintos;
+- por eso, que un dato repetido no baste para descartar lo decide Elegibilidad, y Evaluación une a los dos;
 - la Regla simple no usa la verificación del Asistente;
 - solo Medición lee las respuestas esperadas. Al evaluar se leen solo los códigos de nota del archivo oficial;
 - solo los Comandos usan Medición, y Medición no usa lo que comprueba: ni Privacidad, ni la búsqueda de citas, ni la Regla simple, ni Elegibilidad, ni Avisos. Del Asistente toma solo el formato de la grabación;
@@ -194,7 +198,7 @@ falla si a uno le falta su entrada en alguna tabla.
 
 ## Los clientes de los modelos
 
-Hay dos, `ollama` y `claude`, cada uno en su archivo y con tres funciones: una pregunta, que recibe el texto autorizado y devuelve la respuesta y sus tokens, y las otras dicen qué modelo responde y qué huella tiene lo que se le
+Hay dos, `ollama` y `claude`, cada uno en su archivo y con tres funciones: una pregunta, que recibe el texto autorizado y, en la segunda ronda, qué criterio preguntar, y devuelve la respuesta y sus tokens, y las otras dicen qué modelo responde y qué huella tiene lo que se le
 pide ([D24](minor-decisions.md#d24)). El comando elige uno con `--model` ([D140](minor-decisions.md#d140)) y se lo entrega a Evaluación. En las pruebas se pasa una función inventada.
 
 - **Dentro de cada archivo:** cómo se llama, los parámetros, el nombre del modelo, cómo se leen los tokens y la traducción de sus errores.
@@ -206,14 +210,18 @@ pide ([D24](minor-decisions.md#d24)). El comando elige uno con `--model` ([D140]
 
 Una corrida con el modelo tiene dos partes: preguntar y grabar, y después evaluar leyendo ese archivo. Repetirla es saltarse la primera ([D125](minor-decisions.md#d125)).
 
-- **Dónde:** un archivo JSON nuevo por corrida en `data/recorded/`, con su fecha y hora UTC como nombre. Nunca reemplaza otro. Git lo ignora. Una publicada tiene un nombre fijo, `ollama.json` o `claude.json` ([D141](minor-decisions.md#d141)), los únicos dos que git acepta: ese nombre se pone recién después de revisarla ([D26](minor-decisions.md#d26)). Las notas etiquetadas se graban recién en la primera
-  medición.
+- **Dónde:** un archivo JSON nuevo por corrida en `data/recorded/`, con su fecha y hora UTC como nombre. Nunca reemplaza otro. Git lo ignora. Las publicadas tienen un nombre fijo ([D141](minor-decisions.md#d141)), los únicos que git acepta: ese nombre se pone recién después de buscar datos personales en ella ([D26](minor-decisions.md#d26)). `ollama.json` y `claude.json` traen las
+  60 notas oficiales, con las respuestas de la segunda medición y la segunda ronda de la tercera. Las dos de `new-notes/`, con los mismos nombres, las 12 [notas nuevas](../../data/trap-cases/README.md#segundos-reservados).
 - **Qué trae,** igual para los dos modelos: cuál respondió, la huella de lo que se le pide y, por nota, el texto enviado, la respuesta o el motivo de la falla, y los tokens y el tiempo de todos los intentos ([D25](minor-decisions.md#d25)).
+- **Si se pidió la segunda ronda,** trae además la huella de esas preguntas y, por cada una, lo mismo que una nota y su criterio. Va en el mismo archivo ([D154](minor-decisions.md#d154)). Una grabación sin ella sirve para `code` y `none`; con `second-round`, la corrida se
+  detiene (`no_second_round`).
+- **Completar una grabación:** `evaluate --model ollama --recording ARCHIVO --verify second-round` toma las respuestas de ese archivo, hace solo la segunda ronda, y escribe otro con las dos partes y con las notas que se pidió evaluar. Tiene que ser el mismo modelo
+  (`recording_of_another_model`), y antes de preguntar se comprueba que estén todas las notas, con el mismo texto. Si ya trae la segunda ronda de hoy, no pregunta nada ni escribe otro archivo.
 - **Qué no trae:** nada de la cuenta ni de la sesión de Claude; las instrucciones, que están en git; las notas bloqueadas, que no se envían; ni los intentos que fallaron antes de una respuesta.
-- **Retirar una nota,** si en lo enviado aparece un dato personal: en una copia con otro nombre, porque la corrida sigue con la original ([T20](known-limits.md#t20)), una persona deja en ella `"sent_text": null`, `"answer": null` y `"failure": "possible_personal_data"`. Los tres van juntos: si queda alguno sin cambiar, el archivo no se
+- **Retirar una nota,** si en lo enviado aparece un dato personal: en una copia con otro nombre, porque la corrida sigue con la original ([T20](known-limits.md#t20)), una persona deja en ella `"sent_text": null`, `"answer": null` y `"failure": "possible_personal_data"`. Los tres van juntos, también en cada pregunta de su segunda ronda: si queda alguno sin cambiar, el archivo no se
   puede usar (`unreadable_recording`). Con el texto todavía ahí, se publicaría el dato.
-- **Cuándo no sirve:** si cambiaron las instrucciones, el formato, los parámetros o el texto de la nota, o si falta una. Sí sirve para evaluar solo una parte de sus notas. De las publicadas, una prueba revisa todas sus notas, porque un cambio al ocultar datos personales
-  impediría repetir la medición oficial. Si falla, dice solo cuántas no calzan: ni cuáles, ni su texto, ni lo que respondió el modelo.
+- **Cuándo no sirve:** si cambiaron las instrucciones, el formato, los parámetros o el texto de la nota, o si falta una. Sí sirve para evaluar solo una parte de sus notas. De las dos oficiales, una prueba revisa todas sus notas, porque un cambio al ocultar datos personales
+  impediría repetir la medición oficial. Si falla, dice solo cuántas no calzan: ni cuáles, ni su texto, ni lo que respondió el modelo. Otras evalúan y miden con cada una de las cuatro publicadas, y exigen las mismas cifras que sus reportes.
 
 ## Por dónde entra el usuario
 
@@ -228,15 +236,16 @@ Está en `webapp/`, fuera del programa ([D147](minor-decisions.md#d147)). Es una
 | Página | Archivo | Qué hace | Qué usa |
 |---|---|---|---|
 | Inicio | `home_page.py` | Elegir usuario. No hay contraseña ([D83](minor-decisions.md#d83)) | |
-| Operador | `operator_page.py` | Elegir de dónde salen las respuestas, evaluar y ver el avance | El comando `evaluate`. Para saber si hay un modelo, `describe_model` de cada cliente |
+| Operador | `operator_page.py` | Elegir de dónde salen las respuestas y cómo se confirman (`code` o `second-round`), evaluar y ver el avance | El comando `evaluate`. Para saber si hay un modelo, `describe_model` de cada cliente |
 | Médico | `doctor_page.py` | Leer los avisos, abrir a un paciente y decidir (HU1, HU2, R7) | Almacenamiento, y de Avisos, `mark_as_seen` y `record_response` |
-| Equipo científico | `team_page.py` | Ver a cualquier paciente, los datos que faltan y la medición (HU3, HU5) | Almacenamiento, y el comando `measure` |
+| Equipo científico | `team_page.py` | Ver a cualquier paciente y los datos que faltan, medir, y leer los resultados publicados (HU3, HU5) | Almacenamiento, el comando `measure` y los archivos de `reports/` |
 
 - **Evaluar y medir son los mismos comandos,** en otro proceso. La página muestra lo que escriben, así que no se congela, y cerrarla no corta la evaluación. Hay una sola a la vez, y todas las pestañas ven la misma.
 - **Lo demás se lee de la base** y se escribe con los textos de Estudio y de Consultas. Cómo se juntan está en `run_rows.py`, y una prueba compara cada texto con el del comando.
 - **Abrir a un paciente deja su aviso como visto,** si lo abre su médico ([D148](minor-decisions.md#d148)). En la página del equipo científico, no.
 - **Una decisión queda siempre en el paciente que está a la vista:** el botón lleva su código, así que un clic tardío sobre el anterior no hace nada. Y en el primer segundo no se registra ninguna, porque suele ser el segundo clic de uno doble.
 - **Palabras de la pantalla.** Una corrida se llama «evaluación», con el mismo número. Un aviso que nadie abrió dice «sin ver», donde los comandos dicen «generado»: a un médico esa palabra no le dice nada.
-- **Solo ofrece las 30 notas sin respuesta oficial.** Está en `NOTE_SELECTION`, en `commands.py`. Cuando termine la medición oficial puede pasar a todas. No mide contra las respuestas oficiales: muestra el reporte que haya en `reports/`.
+- **Evalúa las 60 notas, y mide contra las respuestas oficiales o las nuestras** ([D151](minor-decisions.md#d151)). Las oficiales las lee solo el comando `measure`: la página muestra su reporte, y ninguna las abre.
+- **Los resultados publicados** se ven sin haber evaluado nada. `reports/README.md` da el resumen, y sus enlaces, el orden y los nombres de los demás: un reporte que no esté ahí no aparece.
 - **No muestra una nota ni una grabación** ([D89](minor-decisions.md#d89)). Las citas van como texto simple, porque con formato podrían verse distintas de la nota (R3).
 - **Solo se abre desde el mismo equipo,** no envía estadísticas de uso, y trae su tipografía y su ícono: abrir una página no pide nada a otro equipo. Los colores, los bordes y la letra están en `webapp/.streamlit/config.toml`, y lo que eso no alcanza, en `webapp/style.css`. Ahí una tarjeta completa pasa a ser su botón, que sigue ahí para el teclado y el lector de pantalla.

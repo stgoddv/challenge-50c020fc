@@ -3,7 +3,7 @@
 Define cuándo el asistente es lo bastante bueno, y se escribe antes de medirlo. Parte de los [requisitos](requirements.md): lo que viene de
 ahí lleva su código (R8, CA1…). Lo que decidimos nosotros lleva **◆**.
 
-Escrito antes de la primera medición. Fecha: 19-12-2026. La evidencia detrás de la métrica y de
+Escrito antes de la primera medición. Fecha: 19-12-2026. Qué dieron las tres mediciones está en los [reportes](../../reports/README.md). La evidencia detrás de la métrica y de
 los márgenes está en la [investigación de métricas](../research/evaluation-metrics.md), y cómo lo ejecuta el sistema, en
 [medir el asistente](measurement.md).
 
@@ -43,7 +43,7 @@ Si una falla, el asistente no se acepta, aunque lo demás salga bien.
 | Todo aviso dice qué criterios se cumplen y nombra todos los que faltan. Hay uno por cada posible candidato y por cada «revisar», y ninguno para un «no candidato» | Todos los avisos | R7, [S3](../assumptions.md#s3) |
 
 Los datos personales se comprueban de dos formas: con reglas, en las 60 notas, y buscando uno por uno los datos de las 10 notas, en una lista
-que no sale de nuestras reglas y que prepara **una persona** después de las corridas y antes del reporte. La unidad es la nota con al menos un
+que no sale de nuestras reglas y que prepara **un modelo local** ([D149](minor-decisions.md#d149)) después de las corridas y antes del reporte. La unidad es la nota con al menos un
 dato visible ◆. Si la lista falta, la condición figura como «pendiente», no como cumplida.
 
 Una condición que no se pudo comprobar en ninguna nota dice «sin casos», y si un candidato no se procesó, la suya figura como «incompleta», con cuántos faltan ◆.
@@ -100,7 +100,7 @@ Sin límite: ayudan a entender el resultado, no a aprobarlo. La lista quedó esc
 | Un margen sobre criterios o citas, como «205 de 210» | Los 7 criterios de una nota no son independientes: siguen siendo 30 notas, y el margen saldría falsamente angosto |
 | La regla de 3 | Es una aproximación para más de 30 casos. Con 0 de 10 da 30 %, y el límite exacto es 26 %. Mostrar los dos pone dos números para lo mismo |
 | p95 del tiempo con 30 notas | Es la penúltima: casi lo mismo que el máximo |
-| Correr el modelo sin la verificación, para saber cuánto aporta | Es otro camino de código justo antes de congelar. Las grabaciones quedan, así que se puede hacer después, como algo exploratorio |
+| Correr el modelo sin la verificación, para saber cuánto aporta | Es otro camino de código justo antes de congelar. Las grabaciones quedan, así que se puede hacer después, como algo exploratorio. Se hizo en la [tercera medición](../../reports/README.md#qué-estrategia-elegir) |
 | Un límite de aprobación para las medidas nuevas | A esta altura no tendría respaldo |
 
 ## 6. Comparación con la regla simple
@@ -162,7 +162,7 @@ medición y se aclara en los resultados.
 - [x] El comando de medir acepta las respuestas oficiales ([D123](minor-decisions.md#d123)), con una prueba que compara solo los conteos de CA1: 30 respuestas; 10, 14 y 6.
 - [x] Casos reservados escritos, con sus respuestas revisadas a ciegas por otros modelos, y sin usar. El plan pedía que las revisara una persona, y se cambió antes de medir: no se hizo.
 - [x] Revisión de seguridad y privacidad del código hecha.
-- [x] Una persona disponible ese día para listar los datos personales de las 10 notas.
+- [x] Una persona disponible ese día para listar los datos personales de las 10 notas. Después de las corridas se cambió: la lista la hizo un modelo local ([D149](minor-decisions.md#d149)).
 
 ## 8. Todos los límites, en una tabla
 

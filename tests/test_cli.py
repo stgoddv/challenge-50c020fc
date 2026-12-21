@@ -12,7 +12,7 @@ import pytest
 
 from assistant_cases import CANDIDATE_TEXT, InventedModel, answer_with, find
 from trial_screening.assistant import claude, ollama
-from trial_screening.assistant.model import ModelError
+from trial_screening.assistant.model import ModelAnswer, ModelError
 from trial_screening.cli import main
 
 PERSONAL_DATA = "Rosa Soto"
@@ -132,6 +132,15 @@ def test_counting_shows_only_counts_and_saves_nothing(project, capsys):
         ),
         pytest.param([*ASK_ABOUT_OWN, "--recording", "a.json"], id="ask and repeat"),
         pytest.param([*REPEAT_OWN, "--model", PERSONAL_DATA], id="d69: another model"),
+        pytest.param([*REPEAT_OWN, "--verify", PERSONAL_DATA], id="d69: another strategy"),
+        pytest.param([*EVALUATE_OWN, "--verify", "code"], id="rule with a strategy"),
+        pytest.param(
+            [*REPEAT_UNLABELED, "--count-only", "--verify", "code"], id="count with a strategy"
+        ),
+        pytest.param(
+            [*ASK_ABOUT_OWN, "--recording", "a.json", "--verify", "none"],
+            id="ask and repeat without a second round",
+        ),
     ],
 )
 def test_invalid_arguments_stop_without_repeating_them(project, capsys, arguments):
@@ -485,6 +494,73 @@ def test_d69_a_name_that_the_model_writes_does_not_appear_in_any_output(
     assert "Soto" not in everything
 
 
+# How the facts are confirmed
+
+OPEN_NOTE = OWN_NOTE.replace("Usa insulina.", "Toma solo metformina.")
+ONLY_THE_MODEL_READS_IT = {"insulin": find("Toma solo metformina", "does_not_use")}
+
+
+def answer_both_rounds(text, question=None):
+    """An invented model that says the same if it is asked again."""
+    if question is None:
+        return ModelAnswer(answer_with(**ONLY_THE_MODEL_READS_IT), 1000, 400)
+    return ModelAnswer(json.dumps(ONLY_THE_MODEL_READS_IT), 900, 60)
+
+
+def test_a_recording_without_a_second_round_says_how_to_complete_it(project, capsys, replace_model):
+    (project / "own.toml").write_text(OPEN_NOTE, encoding="utf-8")
+    replace_model(answer_both_rounds)
+    main(ASK_ABOUT_OWN)
+    [first] = find_recordings(project)
+    first = first.rename(first.with_name("first.json"))
+    by_second_round = [*REPEAT_OWN, "--verify", "second-round", "--recording", str(first)]
+    capsys.readouterr()
+
+    assert main(by_second_round) == 1
+    error = capsys.readouterr().err
+    assert error.startswith("Error: no_second_round\n")
+    assert "--model ollama --recording ARCHIVO --verify second-round" in error
+
+    assert main([*by_second_round, "--model", "ollama"]) == 0
+    [completed] = set(find_recordings(project)) - {first}
+    assert capsys.readouterr().out == (
+        "Preguntando al modelo. La primera respuesta puede tardar minutos.\n"
+        "Nota 1 de 1\n"
+        f"Grabación: data/recorded/{completed.name}\n"
+        "Corrida 2, asistente, segunda ronda: 1 nota evaluada y 0 no procesadas.\n"
+        "Avisos guardados: 1.\n"
+    )
+    assert main([*by_second_round[:-1], str(completed)]) == 0
+
+
+def test_a_recording_is_not_completed_by_another_model(project, capsys, replace_model):
+    replace_model(answer_both_rounds)
+    replace_model(answer_both_rounds, claude)
+    main(ASK_ABOUT_OWN)
+    [recording] = find_recordings(project)
+    arguments = ["--recording", str(recording), "--verify", "second-round", "--model", "claude"]
+    capsys.readouterr()
+    assert main([*REPEAT_OWN, *arguments]) == 1
+    assert capsys.readouterr().err == (
+        "Error: recording_of_another_model\n"
+        "La grabación es de otro modelo. La segunda ronda se le pregunta al mismo que respondió "
+        "la primera.\n"
+    )
+    assert find_recordings(project) == [recording]
+
+
+def test_a_run_that_nobody_verified_creates_no_alerts(project, capsys, replace_model):
+    (project / "own.toml").write_text(OPEN_NOTE, encoding="utf-8")
+    replace_model(answer_both_rounds)
+    assert main([*ASK_ABOUT_OWN, "--verify", "none"]) == 0
+    output = capsys.readouterr().out
+    assert output.endswith(
+        "Corrida 1, asistente, sin confirmar: 1 nota evaluada y 0 no procesadas.\n"
+    )
+    assert main(["generate-alerts", "--run", "1"]) == 1
+    assert capsys.readouterr().err == "Error: not_a_verified_run\n"
+
+
 def test_a_run_of_the_assistant_is_measured_next_to_the_keyword_rule(
     project, capsys, replace_model
 ):
@@ -536,7 +612,7 @@ def test_the_measurement_reads_the_recording_and_the_list_of_a_person(
 
     measure = ["measure", "--run", "1", "--personal-data", "list.txt"]
     assert main(measure) == 0
-    assert "Tampoco lo que listó una persona: 1 dato, de 1 nota |" in capsys.readouterr().out
+    assert "Tampoco lo de una lista hecha aparte: 1 dato, de 1 nota |" in capsys.readouterr().out
 
     assert main([*measure, "--repeat", "1"]) == 1
     assert capsys.readouterr().err == "Error: runs_not_comparable\n"

@@ -27,6 +27,7 @@ from trial_screening.domain import (
     UnprocessedNote,
     UnprocessedReason,
     Value,
+    Verification,
 )
 from trial_screening.storage import (
     SavedRun,
@@ -131,6 +132,7 @@ ASSISTANT_RUN = replace(
     evaluator=Evaluator.ASSISTANT,
     model="gemma4:e4b@c6eb396dbd59",
     recording_file="data/recorded/20261219-153012.json",
+    verification=Verification.CODE,
 )
 
 
@@ -716,3 +718,43 @@ def test_a_database_from_before_the_alerts_gets_its_tables(database):
     assert load_alerts(database, run_id) == ()
     save_alerts(database, run_id, {"PAC-812": BODY}, ALERT_DATE)
     assert load_alerts(database, run_id) == (Alert("PAC-812", BODY, ALERT_DATE),)
+
+
+def make_it_older(database):
+    """Leaves the table of runs as it was before it had the way of verifying."""
+    [[sql]] = execute(database, "SELECT sql FROM sqlite_master WHERE name = 'runs'")
+    lines = [line for line in sql.splitlines() if "verification" not in line]
+    # The line that was the last one had a comma after it.
+    older = "\n".join(lines).replace(
+        "(recording_file IS NOT NULL)),", "(recording_file IS NOT NULL))"
+    )
+    assert older.count("\n") == sql.count("\n") - 2
+    with closing(sqlite3.connect(database)) as connection:
+        columns = "id, evaluator, source_file, notes_fingerprint, started_at, version, model"
+        rows = connection.execute(f"SELECT {columns}, recording_file FROM runs").fetchall()
+        connection.executescript(f"DROP TABLE runs; {older};")
+        connection.executemany(f"INSERT INTO runs VALUES ({', '.join('?' * 8)})", rows)
+        connection.commit()
+
+
+@pytest.mark.parametrize("use", [list_runs, lambda database: load_run(database, 1)])
+def test_in_a_database_from_before_the_strategies_the_assistant_verified_with_the_code(
+    database, use
+):
+    save_run(database, ASSISTANT_RUN)
+    save_run(database, RUN)
+    make_it_older(database)
+    use(database)
+    assert load_run(database, 1) == ASSISTANT_RUN
+    assert load_run(database, 2) == RUN
+    assert [each.verification for each in list_runs(database)] == [Verification.CODE, None]
+    second = replace(ASSISTANT_RUN, verification=Verification.SECOND_ROUND)
+    assert load_run(database, save_run(database, second)) == second
+
+
+def test_the_database_rejects_a_strategy_that_does_not_exist(database):
+    save_run(database, ASSISTANT_RUN)
+    with pytest.raises(sqlite3.IntegrityError):
+        execute(database, "UPDATE runs SET verification = 'other'")
+    with pytest.raises(sqlite3.IntegrityError):
+        execute(database, "UPDATE runs SET verification = NULL")

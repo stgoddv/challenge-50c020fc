@@ -270,7 +270,7 @@ def test_a_model_that_is_not_installed_is_an_error(replace_ollama, installed):
         ("MODEL", "other:1b"),
         ("OPTIONS", {"temperature": 1}),
         ("INSTRUCTIONS", "Copia los datos."),
-        ("build_schema", dict),
+        ("build_schema", lambda names: {}),
     ],
 )
 def test_the_fingerprint_changes_with_everything_that_is_asked(monkeypatch, name, value):

@@ -23,7 +23,6 @@ from trial_screening.alerts import mark_as_seen, record_response, require_own_pa
 from trial_screening.domain import (
     Alert,
     DoctorResponse,
-    Evaluator,
     NoteEvaluation,
     Outcome,
     Run,
@@ -44,8 +43,8 @@ def main() -> None:
         "Pacientes tuyos que podrían calificar para el estudio EST-01, con la frase de la nota "
         "que lo respalda. La decisión es tuya.",
     )
-    # The keyword rule is only for comparing: it creates no alerts.
-    runs = [each for each in list_runs(cli.DATABASE) if each.evaluator is Evaluator.ASSISTANT]
+    # The others are only for comparing: they create no alerts.
+    runs = [each for each in list_runs(cli.DATABASE) if each.is_for_doctors]
     if not runs:
         show_nothing_yet("Todavía no hay avisos. Aparecen cuando el operador evalúa las notas.")
         return

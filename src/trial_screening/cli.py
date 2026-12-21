@@ -15,6 +15,7 @@ from trial_screening.alerts import (
     mark_as_seen,
     record_response,
     require_own_patient,
+    require_run_for_doctors,
 )
 from trial_screening.assistant import claude, ollama
 from trial_screening.assistant.model import ModelError
@@ -24,14 +25,16 @@ from trial_screening.assistant.recording import (
     RecordingProblem,
     read_recording,
 )
-from trial_screening.domain import DoctorResponse, Evaluator, Run
+from trial_screening.domain import DoctorResponse, Evaluator, Run, Verification
 from trial_screening.measurement.answers import Answers, read_csv_answers, read_own_answers
+from trial_screening.measurement.comparison import write_comparison
 from trial_screening.measurement.measuring import (
     MeasurementError,
     MeasurementProblem,
     measure_run,
     require_comparable,
     require_repetitions,
+    require_same_conditions,
 )
 from trial_screening.measurement.personal_data import read_personal_data
 from trial_screening.measurement.report import (
@@ -62,7 +65,7 @@ from trial_screening.screening import (
     run_screening,
 )
 from trial_screening.storage import SavedRun, StorageError, list_runs, load_alerts, load_run
-from trial_screening.study.wording import DOCTOR_RESPONSE_NAMES, EVALUATOR_NAMES
+from trial_screening.study.wording import DOCTOR_RESPONSE_NAMES, name_evaluator
 
 # From the root of the project, where the command is run.
 OFFICIAL_NOTES = Path("data/official/notas_clinicas.csv")
@@ -113,6 +116,15 @@ RECORDING_ADVICE: Mapping[RecordingProblem, str] = {
         "La grabación no trae todas las notas pedidas. Otra se indica con --recording.\n"
         f"{OTHER_WAYS}"
     ),
+    RecordingProblem.NO_SECOND_ROUND: (
+        "La grabación no trae la segunda ronda, o la trae incompleta o con otras preguntas. Para "
+        "completarla en un archivo nuevo, con el mismo modelo que la respondió: "
+        "--model ollama --recording ARCHIVO --verify second-round (o --model claude)."
+    ),
+    RecordingProblem.OTHER_MODEL: (
+        "La grabación es de otro modelo. La segunda ronda se le pregunta al mismo que respondió "
+        "la primera."
+    ),
 }
 
 NOT_MARKED_AS_SEEN = (
@@ -161,11 +173,15 @@ def _build_parser() -> ArgumentParser:
     _define_evaluate(
         commands.add_parser(
             "evaluate",
-            help="evalúa un grupo de notas, y guarda la corrida y, si es del asistente, sus avisos",
+            help="evalúa un grupo de notas, y guarda la corrida y, si no es solo para comparar, "
+            "sus avisos",
         )
     )
     _define_measure(
         commands.add_parser("measure", help="compara una corrida con las respuestas esperadas")
+    )
+    _define_compare(
+        commands.add_parser("compare", help="pone varias corridas de las mismas notas en una tabla")
     )
     _define_use_of_run(commands, "generate-alerts", _generate_alerts, "crea los avisos que faltan")
     list_alerts = _define_use_of_run(
@@ -241,7 +257,16 @@ def _define_evaluate(evaluate: argparse.ArgumentParser) -> None:
         "--recording",
         type=Path,
         metavar="ARCHIVO",
-        help=f"qué grabación usar, en vez de {PUBLISHED_RECORDING.as_posix()}",
+        help=f"qué grabación usar, en vez de {PUBLISHED_RECORDING.as_posix()}. Con --model ollama "
+        "o claude, la que se completa con la segunda ronda",
+    )
+    evaluate.add_argument(
+        "--verify",
+        type=Verification,
+        choices=list(Verification),
+        help="cómo se confirma lo que dice el modelo: con el código (code, por defecto); "
+        "además, con otra pregunta si el código no reconoce la frase (second-round); o sin "
+        "confirmar, solo para comparar (none)",
     )
 
 
@@ -250,12 +275,7 @@ def _define_measure(measure: argparse.ArgumentParser) -> None:
     measure.set_defaults(run_flow=_measure)
     # Not required here, because without it the command shows which runs there are.
     measure.add_argument("--run", type=int, metavar="N", help="la corrida que se mide")
-    measure.add_argument(
-        "--official",
-        action="store_true",
-        help="compara con las respuestas oficiales, en vez de las nuestras. Es para la medición "
-        "final, con el código congelado",
-    )
+    _define_answers_and_report(measure)
     measure.add_argument(
         "--compare-with",
         type=int,
@@ -274,9 +294,28 @@ def _define_measure(measure: argparse.ArgumentParser) -> None:
         "--personal-data",
         type=Path,
         metavar="ARCHIVO",
-        help="los datos personales que listó una persona, uno por línea: NOTA-###,dato",
+        help="los datos personales de las notas, listados aparte, uno por línea: NOTA-###,dato",
     )
-    measure.add_argument(
+
+
+def _define_compare(compare: argparse.ArgumentParser) -> None:
+    """Adds the options that choose the runs and where the table goes."""
+    compare.set_defaults(run_flow=_compare)
+    compare.add_argument(
+        "--runs", type=int, nargs="+", default=[], metavar="N", help="las corridas, en orden"
+    )
+    _define_answers_and_report(compare)
+
+
+def _define_answers_and_report(command: argparse.ArgumentParser) -> None:
+    """Adds which answers to compare with, and the file of the report."""
+    command.add_argument(
+        "--official",
+        action="store_true",
+        help="compara con las respuestas oficiales, en vez de las nuestras. Es para la medición "
+        "final, con el código congelado",
+    )
+    command.add_argument(
         "--report",
         type=Path,
         metavar="ARCHIVO",
@@ -302,12 +341,14 @@ def _evaluate(options: argparse.Namespace) -> int:
     """Reads the chosen notes, and evaluates them or only counts their personal data."""
     evaluator = options.evaluator or Evaluator.ASSISTANT
     model = options.model or ModelSource.RECORDING
-    if (options.model or options.recording) and (
+    verification = options.verify or Verification.CODE
+    if (options.model or options.recording or options.verify) and (
         options.count_only or evaluator is not Evaluator.ASSISTANT
     ):
         options.reject_arguments("only the assistant uses a model")
-    if options.recording and model is not ModelSource.RECORDING:
-        options.reject_arguments("a model that is asked does not use a recording")
+    is_asked = model is not ModelSource.RECORDING
+    if options.recording and is_asked and verification is not Verification.SECOND_ROUND:
+        options.reject_arguments("a model that is asked only completes a second round")
     if options.own_notes is None:
         source = OFFICIAL_NOTES
         batch = read_official_notes(source, OFFICIAL_LABELS, options.notes)
@@ -321,8 +362,8 @@ def _evaluate(options: argparse.Namespace) -> int:
     try:
         recording = None
         if evaluator is Evaluator.ASSISTANT:
-            recording = _find_recording(batch, model, options.recording)
-        run_id, run = run_screening(batch, source, evaluator, DATABASE, recording)
+            recording = _find_recording(batch, model, options.recording, verification)
+        run_id, run = run_screening(batch, source, evaluator, DATABASE, recording, verification)
     except ModelError as error:
         advice = CLAUDE_ADVICE if model is ModelSource.CLAUDE else OLLAMA_ADVICE
         return _report_failure(str(error), advice=advice)
@@ -330,7 +371,7 @@ def _evaluate(options: argparse.Namespace) -> int:
         return _report_failure(str(error), advice=RECORDING_ADVICE.get(error.problem))
     # Shown before the alerts: if they fail, the number of the run is needed to create them.
     _show_run(run_id, run)
-    return _alert_doctors(run_id, run) if evaluator is Evaluator.ASSISTANT else 0
+    return _alert_doctors(run_id, run) if run.is_for_doctors else 0
 
 
 def _alert_doctors(run_id: int, run: Run) -> int:
@@ -347,14 +388,18 @@ def _alert_doctors(run_id: int, run: Run) -> int:
     return 0
 
 
-def _find_recording(batch: NoteBatch, model: ModelSource, chosen: Path | None) -> Path:
+def _find_recording(
+    batch: NoteBatch, model: ModelSource, chosen: Path | None, verification: Verification
+) -> Path:
     """Returns the file with the answers about the notes, after asking for them if needed."""
     if model is ModelSource.RECORDING:
         return chosen or PUBLISHED_RECORDING
-    return _ask_model(batch, model)
+    return _ask_model(batch, model, chosen, verification)
 
 
-def _ask_model(batch: NoteBatch, source: ModelSource) -> Path:
+def _ask_model(
+    batch: NoteBatch, source: ModelSource, first_round: Path | None, verification: Verification
+) -> Path:
     """Asks a model about the notes, and returns the file with its answers."""
     if source is ModelSource.CLAUDE:
         client, ask, notice = claude, claude.ask_claude, ASKING_CLAUDE
@@ -363,7 +408,14 @@ def _ask_model(batch: NoteBatch, source: ModelSource) -> Path:
     model = client.describe_model()
     print(notice, flush=True)
     recording = record_answers(
-        batch, ask, model, client.compute_fingerprint(), RECORDINGS, _show_progress
+        batch,
+        ask,
+        model,
+        client.compute_fingerprint(),
+        RECORDINGS,
+        _show_progress,
+        verification=verification,
+        first_round=first_round,
     )
     # Shown before evaluating: if that fails, the answers can be used again.
     print(f"Grabación: {recording.as_posix()}", flush=True)
@@ -410,15 +462,46 @@ def _measure(options: argparse.Namespace) -> int:
         file_note_count=file_note_count,
         measuring_version=compute_version(Path(__file__).parent),
     )
-
-    if options.report is None:
-        print(report, end="")
-    else:
-        save_report(options.report, report)
-        # The whole path would show the user name of the computer. The answers are named because
-        # the reports of two groups are alike.
-        print(f"{options.report.name}: {len(answers)} {TITLES[group]}")
+    _deliver_report(options.report, report, f"{len(answers)} {TITLES[group]}")
     return 0
+
+
+def _compare(options: argparse.Namespace) -> int:
+    """Puts several saved runs in one table, and shows or saves it."""
+    saved_runs = list_runs(DATABASE)
+    if not options.runs:
+        return _report_run_problem("run_required", saved_runs, INVALID_ARGUMENTS)
+    # The same one twice says nothing new.
+    run_ids = tuple(dict.fromkeys(options.runs))
+    if not {saved.run_id for saved in saved_runs}.issuperset(run_ids):
+        return _report_run_problem("run_not_found", saved_runs, FAILED)
+
+    runs = [load_run(DATABASE, run_id) for run_id in run_ids]
+    require_same_conditions(runs)
+    group, answers, texts, _ = _read_expected(runs[0], options.official)
+    measurements = [
+        measure_run(run_id, run, answers, texts, _read_recording(run))
+        for run_id, run in zip(run_ids, runs, strict=True)
+    ]
+    report = write_comparison(
+        group,
+        measurements,
+        sent_out={each.run_id for each in measurements if each.run.model == claude.MODEL},
+        measuring_version=compute_version(Path(__file__).parent),
+    )
+    _deliver_report(options.report, report, f"{len(answers)} {TITLES[group]}")
+    return 0
+
+
+def _deliver_report(path: Path | None, report: str, answers: str) -> None:
+    """Shows a report or, with a path, saves it and says with which answers it was made."""
+    if path is None:
+        print(report, end="")
+        return
+    save_report(path, report)
+    # The whole path would show the user name of the computer. The answers are named because the
+    # reports of two groups are alike.
+    print(f"{path.name}: {answers}")
 
 
 def _read_recording(run: Run) -> Recording | None:
@@ -482,6 +565,7 @@ def _generate_alerts(options: argparse.Namespace, run: Run) -> int:
 
 def _list_alerts(options: argparse.Namespace, run: Run) -> int:
     """Shows the alerts of a doctor. It does not mark them as seen."""
+    require_run_for_doctors(run)
     alerts = load_alerts(DATABASE, options.run)
     print(show_alerts(options.run, run, options.doctor, alerts), end="")
     return 0
@@ -501,6 +585,7 @@ def _show_patient(options: argparse.Namespace, run: Run) -> int:
     if options.doctor is None:
         print(detail, end="")
         return 0
+    require_run_for_doctors(run)
     require_own_patient(run, doctor_id=options.doctor, patient_id=options.patient)
     # It has to be on the screen before it counts as seen.
     print(detail, end="", flush=True)
@@ -523,7 +608,7 @@ def _show_run(run_id: int, run: Run) -> None:
     """Shows how many notes were evaluated and which were not, but no result of a patient."""
     evaluated, unprocessed = len(run.evaluations), len(run.unprocessed)
     print(
-        f"Corrida {run_id}, {EVALUATOR_NAMES[run.evaluator]}: "
+        f"Corrida {run_id}, {name_evaluator(run.evaluator, run.verification)}: "
         f"{evaluated} {'nota evaluada' if evaluated == 1 else 'notas evaluadas'} y "
         f"{unprocessed} {'no procesada' if unprocessed == 1 else 'no procesadas'}."
     )
@@ -550,7 +635,7 @@ def _report_run_problem(code: str, saved_runs: Sequence[SavedRun], exit_code: in
     print("Corridas disponibles, con su fecha en hora UTC:", file=sys.stderr)
     for saved in saved_runs:
         print(
-            f"  {saved.run_id}  {EVALUATOR_NAMES[saved.evaluator]}  "
+            f"  {saved.run_id}  {name_evaluator(saved.evaluator, saved.verification)}  "
             f"{saved.note_count} {'nota' if saved.note_count == 1 else 'notas'}  "
             f"{saved.started_at:%Y-%m-%d %H:%M}  {saved.source_file}",
             file=sys.stderr,

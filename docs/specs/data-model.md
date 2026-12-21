@@ -62,7 +62,7 @@ erDiagram
 
 ### Qué es una corrida
 
-Cada vez que se evalúa un grupo de notas, con el asistente o con la regla simple, se crea una corrida ([D13](../decisions.md#d13)). En la medición oficial son cinco, todas sobre las mismas 60 notas: la oficial del
+Cada vez que se evalúa un grupo de notas, con el asistente o con la regla simple, se crea una corrida ([D13](../decisions.md#d13)). En la segunda medición oficial fueron cinco, todas sobre las mismas 60 notas: la oficial del
 asistente, dos más para ver si cambia el resultado, una con Claude y la regla simple.
 
 ### De quién es el resultado
@@ -85,7 +85,8 @@ Van en una lista aparte ([D62](minor-decisions.md#d62)).
 
 ## Tablas
 
-Son 7, con 39 columnas. A una base creada antes de los avisos se le agregan sus dos tablas al abrirla. Los nombres y los valores guardados van en inglés,
+Son 7, con 40 columnas. A una base creada antes de los avisos se le agregan sus dos tablas al abrirla, y a una de antes de poder elegir cómo se confirman los datos, su columna: sus corridas del asistente quedan como `code`, que es lo
+que se hacía. Los nombres y los valores guardados van en inglés,
 como el resto del código; los valores oficiales se traducen al leer y al mostrar.
 
 ```mermaid
@@ -99,6 +100,7 @@ erDiagram
         text version "huella de instrucciones y codigo"
         text model "cual respondio. Solo del asistente"
         text recording_file "ruta relativa. Solo del asistente"
+        text verification "none, code o second-round. Solo del asistente"
     }
     evaluations {
         int id PK
@@ -164,6 +166,7 @@ evidentes:
 | `notes_fingerprint` | Saber si el archivo todavía trae las notas que leyó la corrida. Se calcula de sus códigos y textos, sin la respuesta esperada: corregirla no invalida la corrida. No cubre el sexo: si se corrige, hay que volver a evaluar. Si no calza, no se mide ni se compara ([D124](minor-decisions.md#d124)) |
 | `version` | Saber si dos corridas son comparables. Se calcula del contenido ([D68](minor-decisions.md#d68)) |
 | `recording_file` | Saber qué archivo tiene lo enviado en esa corrida; al repetir, es el archivo usado. Sin él, CA3 podría medirse con la grabación de otra ([D25](minor-decisions.md#d25)) |
+| `verification` | Saber cómo se confirmaron los datos. La misma grabación sirve para las tres formas, y sin esto dos corridas distintas se verían iguales ([D152](minor-decisions.md#d152)) |
 
 **Lo que no se guarda, y por qué:**
 
@@ -178,7 +181,7 @@ evidentes:
 | Estudio y criterios | Son parámetros fijos del código, incluida la fecha de referencia |
 | Etiquetas | Solo las lee la medición, desde su archivo |
 | Tokens y tiempo por nota | Están en la grabación, y medir la necesita igual para CA3. R8 pide el costo solo si el servicio es pagado |
-| Mediciones | Se vuelven a calcular cuando se piden. La oficial deja un archivo en `reports/` ([D97](minor-decisions.md#d97)) |
+| Mediciones | Se vuelven a calcular cuando se piden. Las oficiales dejan sus archivos en `reports/` ([D97](minor-decisions.md#d97)) |
 
 ### Quién cuida que los datos sean correctos
 

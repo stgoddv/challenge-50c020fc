@@ -15,9 +15,7 @@ from trial_screening.measurement.measuring import MeasurementProblem
 from trial_screening.notes.reading import NoteFileProblem, NoteSelection
 from trial_screening.storage import StorageError
 
-# The other 30 have an official answer, and nobody sees them until the official measurement ends.
-# After that it can be NoteSelection.ALL.
-NOTE_SELECTION = NoteSelection.UNLABELED
+NOTE_SELECTION = NoteSelection.ALL
 LOG = Path("output/webapp-evaluation.log")
 PROGRAM = (sys.executable, "-m", "trial_screening")
 PROGRESS = re.compile(r"Nota (\d+) de (\d+)")
@@ -37,7 +35,12 @@ ERROR_EXPLANATIONS = {
     RecordingProblem.INCOMPLETE: (
         "A la grabación le faltan notas. Elige otra, o pregúntale a un modelo."
     ),
-    MeasurementProblem.NO_ANSWERS_FOR_RUN: "No hay respuestas esperadas para estas notas.",
+    RecordingProblem.NO_SECOND_ROUND: (
+        "La grabación no trae la segunda ronda completa. Elige otra, o pregúntale a un modelo."
+    ),
+    MeasurementProblem.NO_ANSWERS_FOR_RUN: (
+        "Ninguna nota de esta evaluación tiene una respuesta de ese grupo. Elige el otro."
+    ),
     MeasurementProblem.NOTES_CHANGED: (
         "Las notas cambiaron después de esta evaluación. Hay que evaluarlas otra vez."
     ),
@@ -127,9 +130,14 @@ def find_error(output: str) -> str:
     return found[1] if found else "unknown"
 
 
-def measure(run_id: int, other_id: int | None) -> tuple[bool, str]:
-    """Compares a run with our answers. Returns whether it could, and the report or why not."""
+def measure(run_id: int, other_id: int | None, is_official: bool) -> tuple[bool, str]:
+    """Compares a run with the official answers, or with ours.
+
+    Returns whether it could, and the report or why not.
+    """
     options = [] if other_id is None else ["--compare-with", str(other_id)]
+    if is_official:
+        options.append("--official")
     finished = subprocess.run(
         [*PROGRAM, "measure", "--run", str(run_id), *options],
         stdin=subprocess.DEVNULL,

@@ -26,6 +26,7 @@ from trial_screening.domain import (
     UnprocessedNote,
     UnprocessedReason,
     Value,
+    Verification,
 )
 
 # A CHECK that gives NULL passes: that is why some conditions use IS instead of =.
@@ -39,8 +40,10 @@ CREATE TABLE IF NOT EXISTS runs (
     version TEXT NOT NULL CHECK (version <> ''),
     model TEXT CHECK (model <> ''),
     recording_file TEXT CHECK (recording_file <> ''),
+    verification TEXT CHECK (verification IN ('none', 'code', 'second-round')),
     CHECK ((evaluator = 'assistant') = (model IS NOT NULL)),
-    CHECK ((evaluator = 'assistant') = (recording_file IS NOT NULL))
+    CHECK ((evaluator = 'assistant') = (recording_file IS NOT NULL)),
+    CHECK ((evaluator = 'assistant') = (verification IS NOT NULL))
 ) STRICT;
 
 CREATE TABLE IF NOT EXISTS evaluations (
@@ -113,6 +116,15 @@ CREATE TABLE IF NOT EXISTS alert_responses (
 ) STRICT;
 """
 
+# Before this column, the assistant always verified with the code.
+ADD_VERIFICATION = """
+BEGIN IMMEDIATE;
+ALTER TABLE runs ADD COLUMN verification TEXT
+    CHECK (verification IN ('none', 'code', 'second-round'));
+UPDATE runs SET verification = 'code' WHERE evaluator = 'assistant';
+COMMIT;
+"""
+
 LIST_RUNS = """
 SELECT runs.*,
     (SELECT count(*) FROM evaluations WHERE run_id = runs.id)
@@ -158,6 +170,12 @@ class SavedRun:
     source_file: str
     started_at: datetime
     note_count: int
+    verification: Verification | None = None
+
+    @property
+    def is_for_doctors(self) -> bool:
+        """Whether its results may reach a doctor, as in the whole run."""
+        return self.verification not in (None, Verification.NONE)
 
 
 def save_run(database: Path, run: Run) -> int:
@@ -165,7 +183,7 @@ def save_run(database: Path, run: Run) -> int:
     with _hide_error_details():
         database.parent.mkdir(parents=True, exist_ok=True)
         with closing(_connect(database)) as connection:
-            connection.executescript(SCHEMA)
+            _prepare_tables(connection)
             with connection:
                 return _insert_run(connection, run)
 
@@ -180,7 +198,7 @@ def list_runs(database: Path) -> tuple[SavedRun, ...]:
     """Returns the saved runs, the oldest first. Without a database there is none."""
     if not database.is_file():
         return ()
-    with _hide_error_details(), closing(_connect(database)) as connection:
+    with _open_existing(database) as connection:
         rows = connection.execute(LIST_RUNS).fetchall()
         return tuple(
             SavedRun(
@@ -189,6 +207,7 @@ def list_runs(database: Path) -> tuple[SavedRun, ...]:
                 source_file=row["source_file"],
                 started_at=datetime.fromisoformat(row["started_at"]),
                 note_count=row["note_count"],
+                verification=_read_optional(Verification, row["verification"]),
             )
             for row in rows
         )
@@ -224,9 +243,16 @@ def _open_existing(database: Path) -> Iterator[sqlite3.Connection]:
         # Connecting would create an empty database.
         raise StorageError
     with _hide_error_details(), closing(_connect(database)) as connection:
-        # It may be from before a table was added.
-        connection.executescript(SCHEMA)
+        _prepare_tables(connection)
         yield connection
+
+
+def _prepare_tables(connection: sqlite3.Connection) -> None:
+    """Creates what is missing: the database may be new, or from before a table or a column."""
+    connection.executescript(SCHEMA)
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(runs)")}
+    if "verification" not in columns:
+        connection.executescript(ADD_VERIFICATION)
 
 
 @contextmanager
@@ -274,6 +300,7 @@ def _insert_run(connection: sqlite3.Connection, run: Run) -> int:
         version=run.version,
         model=run.model,
         recording_file=run.recording_file,
+        verification=run.verification,
     )
     for evaluation in run.evaluations:
         _insert_evaluation(connection, run_id, evaluation)
@@ -348,6 +375,7 @@ def _read_run(connection: sqlite3.Connection, run_id: int) -> Run | None:
         version=run["version"],
         model=run["model"],
         recording_file=run["recording_file"],
+        verification=_read_optional(Verification, run["verification"]),
         evaluations=tuple(_read_evaluation(connection, row) for row in evaluations),
         unprocessed=tuple(
             UnprocessedNote(row["row_number"], row["note_id"], UnprocessedReason(row["reason"]))

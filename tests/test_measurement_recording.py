@@ -16,13 +16,20 @@ from measurement_cases import (
     obtain,
     write_texts,
 )
-from trial_screening.assistant.recording import Exchange, Recording, RecordingError
+from trial_screening.assistant.recording import (
+    Exchange,
+    Recording,
+    RecordingError,
+    SecondExchange,
+    SecondRound,
+)
 from trial_screening.domain import (
     Criterion,
     Evaluator,
     UnknownReason,
     UnprocessedNote,
     UnprocessedReason,
+    Verification,
 )
 from trial_screening.measurement.checks import Finding, TextPlace, find_listed_data
 from trial_screening.measurement.measuring import (
@@ -48,7 +55,7 @@ def build_assistant_run(*evaluations, recording_file="one.json", **changes):
         evaluator=Evaluator.ASSISTANT,
         model="invented:1b@0123",
         recording_file=recording_file,
-        **changes,
+        **({"verification": Verification.CODE} | changes),
     )
 
 
@@ -91,7 +98,7 @@ def test_ca3_visible_data_in_the_recording_is_found_and_not_shown(recording, pla
     row = find_row(recording, "| CA3.")
     assert row.endswith(
         f"| **Por mirar a mano, posible dato personal: NOTA-101 ({place})**; "
-        "falta que una persona busque nombres |"
+        "falta buscar nombres con una lista hecha aparte |"
     )
 
 
@@ -110,14 +117,14 @@ def test_ca3_a_doubt_does_not_hide_that_the_list_lacks_a_note():
 def test_ca3_stays_pending_without_the_list_of_a_person():
     assert find_row(record(), "| CA3.").endswith(
         "| Pendiente: no se ven correos, teléfonos ni RUT en las citas de 2 notas, en lo enviado "
-        "al modelo ni en sus respuestas, y falta que una persona busque nombres |"
+        "al modelo ni en sus respuestas, y falta buscar nombres con una lista hecha aparte |"
     )
 
 
 def test_ca3_holds_when_nothing_of_the_list_appears():
     row = find_row(record(), "| CA3.", {ONE: (NAME, "9 5550 4118"), OTHER: ("Ana Soto",)})
     assert "| Se cumple: no se ven correos" in row
-    assert row.endswith("Tampoco lo que listó una persona: 3 datos, de 2 notas |")
+    assert row.endswith("Tampoco lo de una lista hecha aparte: 3 datos, de 2 notas |")
 
 
 @pytest.mark.parametrize(
@@ -160,7 +167,7 @@ def test_ca3_what_was_sent_about_a_note_that_failed_is_searched_too():
 @pytest.mark.parametrize(
     ("personal_data", "missing"),
     [
-        (None, "; falta que una persona busque nombres"),
+        (None, "; falta buscar nombres con una lista hecha aparte"),
         ({ONE: (NAME,), OTHER: ("Ana Soto",)}, ""),
     ],
 )
@@ -388,3 +395,53 @@ def test_the_condition_fails_once_for_each_place():
     )
     [check] = [each for each in measurement.checks if each.condition is Condition.NO_PERSONAL_DATA]
     assert (check.failures, check.doubts) == ((Finding(ONE, TextPlace.SENT),), ())
+
+
+# The second round
+
+
+def ask_again(answer="{}"):
+    """The recording of before, where the first note was asked again about its insulin."""
+    recording = record()
+    exchange = SecondExchange(ONE, "Usa insulina.", answer, None, 900, 60, 1500, Criterion.INSULIN)
+    return replace(recording, second_round=SecondRound("9c2e", (exchange,)))
+
+
+BY_SECOND_ROUND = replace(RUN, verification=Verification.SECOND_ROUND)
+
+
+def test_the_cost_of_a_note_adds_both_rounds_only_if_the_run_used_the_second():
+    one, _ = measure(BY_SECOND_ROUND, ANSWERS, recording=ask_again()).exchanges
+    assert (one.input_tokens, one.output_tokens, one.duration_ms) == (1900, 460, 5500)
+    assert measure(BY_SECOND_ROUND, ANSWERS, recording=ask_again()).question_count == 3
+    by_code = measure(RUN, ANSWERS, recording=ask_again())
+    assert (by_code.exchanges, by_code.question_count) == (record().exchanges, 2)
+
+
+@pytest.mark.parametrize("run", [RUN, BY_SECOND_ROUND])
+def test_ca3_what_was_answered_the_second_time_is_also_searched(run):
+    recording = ask_again('{"value": "ana@example.com"}')
+    row = find_row(recording, "| CA3.", run=run)
+    assert "posible dato personal: NOTA-101 (la respuesta del modelo)" in row
+
+
+def test_a_run_of_two_rounds_is_not_measured_without_the_second():
+    with pytest.raises(RecordingError, match="^no_second_round$"):
+        measure(BY_SECOND_ROUND, ANSWERS, recording=record())
+
+
+def test_a_repetition_verifies_in_the_same_way():
+    other = replace(record(), exchanges=record(answer="{ }").exchanges)
+    require_repetitions((RUN, record()), [(RUN, other)])
+    with pytest.raises(MeasurementError, match="^runs_not_comparable$"):
+        require_repetitions((RUN, record()), [(BY_SECOND_ROUND, other)])
+
+
+def test_the_report_names_the_strategy():
+    report = write_report(AnswerGroup.OWN, measure(BY_SECOND_ROUND, ANSWERS, recording=ask_again()))
+    assert "| 1 | Asistente, invented:1b, segunda ronda | 2026" in report
+
+
+def test_a_run_that_was_not_verified_has_no_alerts_to_check():
+    run = replace(RUN, verification=Verification.NONE)
+    assert find_row(record(), "| CA6.", run=run).endswith("| Sin casos |")

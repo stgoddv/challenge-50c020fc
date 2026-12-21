@@ -19,27 +19,35 @@ PROJECT = Path(__file__).parent.parent
 NOTES = f"""\
 nota_id,paciente_id,tipo_identificador,sexo_biologico_codigo,medico_id,texto
 NOTA-101,PAC-340,7,1,MED-06,"{CANDIDATE_TEXT}"
-NOTA-102,PAC-902,7,1,MED-06,Control sin novedades.
+NOTA-102,PAC-902,7,1,MED-06,El paciente usa insulina NPH.
 """
-LABELS = "nota_id,resultado\nNOTA-102,revisar\n"
-ANSWERS = """\
+# Only the first one has an official answer.
+LABELS = """\
 nota_id,resultado,edad,diagnostico,hba1c,embarazo,renal,insulina,otro_estudio
 NOTA-101,candidato,cumple,cumple,cumple,no_aplica,no_cumple,no_cumple,no_cumple
 """
 
+DATE = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d UTC")
+
 
 @pytest.fixture
 def project(tmp_path):
-    """A copy of the project with invented notes, and without a recording."""
+    """A copy of the project with invented official notes, and without their recording."""
     shutil.copy(PROJECT / "demo.py", tmp_path)
     shutil.copytree(PROJECT / "src", tmp_path / "src", ignore=shutil.ignore_patterns("__pycache__"))
     for path, content in (
         (tmp_path / cli.OFFICIAL_NOTES, NOTES),
         (tmp_path / cli.OFFICIAL_LABELS, LABELS),
-        (tmp_path / cli.UNLABELED_ANSWERS, ANSWERS),
     ):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
+    # These notes are ours, so the published ones are used.
+    for name in (
+        "data/trap-cases/second-reserved-notes.toml",
+        "data/recorded/new-notes/ollama.json",
+    ):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(PROJECT / name, tmp_path / name)
     return tmp_path
 
 
@@ -47,7 +55,7 @@ def project(tmp_path):
 def recording(project):
     """The published recording, with the answers of an invented model."""
     batch = read_official_notes(
-        project / cli.OFFICIAL_NOTES, project / cli.OFFICIAL_LABELS, NoteSelection.UNLABELED
+        project / cli.OFFICIAL_NOTES, project / cli.OFFICIAL_LABELS, NoteSelection.ALL
     )
     fingerprint = ollama.compute_fingerprint()
     path = record_answers(batch, InventedModel(), MODEL_NAME, fingerprint, project / cli.RECORDINGS)
@@ -70,13 +78,31 @@ def test_the_demo_shows_every_step_and_can_be_repeated(project, recording):
             "evaluate",
             "list-alerts",
             "show-patient",
+            "evaluate",
             "measure",
+            *["evaluate"] * 4,
+            "compare",
         ]
-        assert "Corrida 1, asistente: 1 nota evaluada y 0 no procesadas." in output
+        assert "Corrida 1, asistente: 2 notas evaluadas y 0 no procesadas." in output
+        assert "Corrida 2, regla simple: 2 notas evaluadas y 0 no procesadas." in output
         assert "PAC-340 podría calificar para el estudio EST-01." in output
         assert "| **Resultados correctos** | 27 o más (meta propia) | **1 de 1" in output
+        assert "Los resultados son solo de las 1 notas con respuesta oficial." in output
         assert "CA3. Ningún dato personal a la vista | Pendiente" in output
         assert "Aciertos por criterio" not in output
+        assert "# Comparación: 12 casos propios" in output
+
+
+def test_the_published_output_is_the_one_of_today(tmp_path):
+    """The dates change each time. A failure does not show the output, which quotes the notes."""
+    shutil.copy(PROJECT / "demo.py", tmp_path)
+    for folder in ("src", "data"):
+        shutil.copytree(PROJECT / folder, tmp_path / folder)
+    code, output, errors = run_python(tmp_path / "demo.py")
+    assert (code, errors) == (0, "")
+    published = (PROJECT / "reports/salida-demo.txt").read_text(encoding="utf-8")
+    is_current = DATE.sub("", published) == DATE.sub("", output)
+    assert is_current, "reports/salida-demo.txt is old: save the output of demo.py in it again"
 
 
 def test_the_demo_does_not_touch_the_runs_of_the_user(project, recording):
@@ -100,7 +126,7 @@ def test_a_file_that_cannot_be_replaced_stops_the_demo(project, recording, name)
 def test_without_a_recording_the_demo_says_what_to_do(project):
     code, output, errors = run_python(project / "demo.py")
     assert (code, output) == (1, "")
-    assert errors.startswith("Todavía no hay una grabación publicada del modelo")
+    assert errors.startswith("Falta la grabación publicada del modelo")
     assert "--evaluator keyword_rule" in errors
     assert not (project / "output").exists()
 
@@ -112,7 +138,7 @@ def test_a_recording_of_other_instructions_stops_the_demo(project, recording):
     assert code == 1
     assert "list-alerts" not in output
     assert errors.startswith("Error: outdated_recording\n")
-    assert errors.endswith("evaluate --notes unlabeled --model ollama\n")
+    assert errors.endswith("evaluate --notes all --model ollama\n")
     assert "Traceback" not in errors
 
 

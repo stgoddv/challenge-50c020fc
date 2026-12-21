@@ -26,6 +26,7 @@ from trial_screening.domain import (
     StudyParticipation,
     UnknownReason,
     Value,
+    Verification,
 )
 
 QUOTE = (Quote("HbA1c 8,4 %", "HbA1c 8,4 %."),)
@@ -109,12 +110,23 @@ def test_invalid_data_is_rejected(invalid, arguments):
         invalid(*arguments)
 
 
+BY_CODE = {"verification": Verification.CODE}
+
+
 @pytest.mark.parametrize(
     ("evaluator", "origin"),
     [
         pytest.param(Evaluator.ASSISTANT, {}, id="assistant, from nowhere"),
-        pytest.param(Evaluator.ASSISTANT, {"model": "m"}, id="assistant, no recording"),
-        pytest.param(Evaluator.ASSISTANT, {"recording_file": "a.json"}, id="assistant, no model"),
+        pytest.param(Evaluator.ASSISTANT, {"model": "m", **BY_CODE}, id="assistant, no recording"),
+        pytest.param(
+            Evaluator.ASSISTANT, {"recording_file": "a.json", **BY_CODE}, id="assistant, no model"
+        ),
+        pytest.param(
+            Evaluator.ASSISTANT,
+            {"model": "m", "recording_file": "a.json"},
+            id="assistant, not told how it was verified",
+        ),
+        pytest.param(Evaluator.KEYWORD_RULE, BY_CODE, id="keyword rule, verified"),
         pytest.param(Evaluator.KEYWORD_RULE, {"model": "m"}, id="keyword rule with a model"),
         pytest.param(
             Evaluator.KEYWORD_RULE, {"recording_file": "a.json"}, id="keyword rule, recorded"

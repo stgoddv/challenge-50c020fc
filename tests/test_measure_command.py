@@ -21,7 +21,7 @@ CANDIDATE_ID, OTHER_CANDIDATE_ID = "NOTA-001", "NOTA-002"
 
 EMAIL, PHONE, RUT = "ana.soto@example.com", "+56 9 8765 4321", "14.222.333-1"
 LOOK_AT_IT = "**Por mirar a mano, posible dato personal:"
-NO_LIST = "falta que una persona busque nombres"
+NO_LIST = "falta buscar nombres con una lista hecha aparte"
 OWN_NOTE = f"""
 [[note]]
 nota_id = "CASO-001"
@@ -401,3 +401,31 @@ def test_the_report_is_printed_in_utf_8_on_any_computer(database, unlabeled_run,
     assert main(["measure", "--run", "1"]) == 0
     sys.stdout.flush()
     assert content.getvalue().decode("utf-8").startswith("# Medición")
+
+
+def test_several_runs_are_compared_in_one_table(run, database, unlabeled_run, tmp_path):
+    run("evaluate", "--notes", "unlabeled", "--evaluator", "keyword_rule")
+    code, report, _ = run("compare", "--runs", "2", "1", "2")
+    assert code == 0
+    assert report.startswith("# Comparación: 30 notas sin etiqueta oficial\n")
+    assert "|  | Corrida 2: Regla simple | Corrida 1: Regla simple |\n" in report
+    assert "| **Resultados correctos** | **30 de 30** | **30 de 30** |\n" in report
+    path = tmp_path / "comparison.md"
+    assert run("compare", "--runs", "2", "1", "--report", str(path)) == (
+        0,
+        "comparison.md: 30 notas sin etiqueta oficial\n",
+        "",
+    )
+    assert path.read_text(encoding="utf-8") == report
+
+
+def test_d82_comparing_without_valid_runs_lists_the_saved_ones(run, unlabeled_run):
+    code, output, error = run("compare")
+    assert (code, output) == (2, "")
+    assert error.startswith("Error: run_required\nCorridas disponibles")
+    assert run("compare", "--runs", "1", "9")[2].startswith("Error: run_not_found\n")
+
+
+def test_d124_runs_of_other_notes_are_not_compared(run, unlabeled_run):
+    run("evaluate", "--own-notes", ADJUSTMENT_NOTES, "--evaluator", "keyword_rule")
+    assert run("compare", "--runs", "1", "2") == (1, "", "Error: runs_not_comparable\n")

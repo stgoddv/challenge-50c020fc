@@ -1,10 +1,8 @@
-"""Obtains the facts of a note from its recorded answer, and accepts only what the note supports."""
+"""Reads the first answer that was recorded about a note, or says why there is none."""
 
-from trial_screening.assistant.extraction import InvalidAnswerError, read_answer
-from trial_screening.assistant.recording import Recording, find_exchange
-from trial_screening.assistant.verification import verify
-from trial_screening.domain import NoteFacts, Sex, UnprocessedReason
-from trial_screening.privacy.review import AuthorizedText
+from trial_screening.assistant.extraction import Extraction, InvalidAnswerError, read_answer
+from trial_screening.assistant.recording import Exchange
+from trial_screening.domain import UnprocessedReason
 
 
 class UnansweredError(Exception):
@@ -16,13 +14,11 @@ class UnansweredError(Exception):
         self.reason = reason
 
 
-def find_facts(recording: Recording, note_id: str, text: AuthorizedText, sex: Sex) -> NoteFacts:
-    """Returns the verified facts of a note, or raises UnansweredError if none was recorded."""
-    exchange = find_exchange(recording, note_id, text)
+def read_exchange(exchange: Exchange) -> Extraction:
+    """Returns what the model answered about a note, or raises UnansweredError."""
     if exchange.failure is not None:
         raise UnansweredError(exchange.failure)
     try:
-        extraction = read_answer(exchange.answer)
+        return read_answer(exchange.answer)
     except InvalidAnswerError:
         raise UnansweredError(UnprocessedReason.INVALID_MODEL_ANSWER) from None
-    return verify(extraction, text, sex)

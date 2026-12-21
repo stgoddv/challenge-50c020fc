@@ -229,12 +229,12 @@ def _gather[Content](
     others = (
         Reading(mention.content, (quote_span(text, mention.start, mention.end),))
         for mention in mentions
-        if not _adds_nothing(mention.content, content)
+        if not adds_nothing(mention.content, content)
     )
-    return Readings((Reading(content, _keep_longest(quotes)), *others))
+    return Readings((Reading(content, keep_longest(quotes)), *others))
 
 
-def _keep_longest(quotes: tuple[Quote, ...]) -> tuple[Quote, ...]:
+def keep_longest(quotes: tuple[Quote, ...]) -> tuple[Quote, ...]:
     """Leaves out a quote that is part of another one."""
     return tuple(
         quote
@@ -246,7 +246,7 @@ def _keep_longest(quotes: tuple[Quote, ...]) -> tuple[Quote, ...]:
     )
 
 
-def _adds_nothing(other: object, verified: object) -> bool:
+def adds_nothing(other: object, verified: object) -> bool:
     """Tells whether a mention repeats the verified fact, or gives less detail."""
     if isinstance(other, Diagnosis):
         is_same_fact = other.type in (verified.type, DiabetesType.UNSPECIFIED)

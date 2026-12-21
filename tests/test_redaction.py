@@ -8,6 +8,7 @@ from trial_screening.notes.reading import NoteSelection, read_official_notes
 from trial_screening.privacy.redaction import redact
 from trial_screening.privacy.review import AuthorizedText, PossiblePersonalDataError
 from trial_screening.privacy.vocabulary import COMMON_NAMES, MONTHS, NEVER_HIDDEN
+from trial_screening.study.names import MENTION_NAMES
 
 OFFICIAL_DATA = Path(__file__).parent.parent / "data" / "official"
 
@@ -435,6 +436,8 @@ def test_d47_a_surname_that_is_also_a_month_does_not_hide_the_dates():
         "Cel aisladas. CEL 340.000, cel 340000/mm3.",
         "Fono 10-03-2026, fono 5-11-2026.",
         "Insulina Lantus 10 UI. Insulina Glargina 20 UI.",
+        "INSULINOTERAPIA BASAL DESDE 2022. Tratamiento: Insulinoterapia Basal.",
+        "Paciente: Insulinoterapia desde 2022. Sin insulinoterapia previa.",
         "ANA positivo, con dolores y luz intensa.",
         "Su nieto usa insulina.",
         "Paciente Femenina de 58 años. Paciente Varón de 60 años.",
@@ -458,6 +461,13 @@ def test_d47_the_name_list_has_no_word_that_must_stay_visible():
     ordinary_words |= {"romero", "bustos", "alvarado", "medina", "moya"}
     assert len(COMMON_NAMES) > 200
     assert COMMON_NAMES.isdisjoint(NEVER_HIDDEN | MONTHS | ordinary_words)
+
+
+@pytest.mark.parametrize("name", [name for names in MENTION_NAMES.values() for name in names])
+def test_r5_no_name_that_the_verification_looks_for_is_hidden(name):
+    """If it were, the criterion would lose what the note says, and an exclusion would pass."""
+    for text in (f"BASAL {name.upper()} DESDE 2022.", f"Paciente: {name.title()} desde 2022."):
+        check(text, text)
 
 
 def test_d69_a_redacted_text_does_not_show_its_content():

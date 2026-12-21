@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(//**/etiquetas.csv)",
+      "Read(//**/notas_clinicas.csv)",
+      "Bash(gh pr merge *)",
+      "Bash(gh pr review *)",
+      "Bash(git push * main)",
+      "Bash(git push *:main)",
+      "Bash(git push *--no-verify*)",
+      "PowerShell(gh pr merge *)",
+      "PowerShell(gh pr review *)",
+      "PowerShell(git push * main)",
+      "PowerShell(git push *:main)",
+      "PowerShell(git push *--no-verify*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Monitor",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.py"
+            ],
+            "timeout": 15,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

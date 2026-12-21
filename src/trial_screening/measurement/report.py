@@ -46,12 +46,14 @@ from trial_screening.study.wording import (
     OUTCOME_NAMES,
     UNPROCESSED_REASON_NAMES,
     VALUE_NAMES,
+    VERIFICATION_NAMES,
     explain_no_answer,
     name_criterion,
 )
 
 VERSION_LENGTH = 12
 NO_CASES = "Sin casos"
+NO_MODEL = "Sin modelo"
 # With fewer, the p95 is almost the maximum.
 MINIMUM_NOTES_FOR_P95 = 60
 PERCENTILE_NAMES = {50: "mediana", 95: "95 % de las notas, hasta", 100: "máximo"}
@@ -140,7 +142,7 @@ def write_report(
     measurements = (main,) if other is None else (main, other)
     sections = (
         _write_introduction(group, measurements, file_note_count),
-        *_warn_of_other_version(main.run, measuring_version),
+        *warn_of_other_version(main.run, measuring_version),
         _write_results(group, measurements),
         *([_write_repetitions(group, main, repetitions)] if repetitions else []),
         _write_conditions(group, measurements),
@@ -182,7 +184,7 @@ def _write_introduction(
             f"Por revisar: {expected[Outcome.REVIEW]}.",
             f"> {WARNINGS[group]}",
             *_explain_keyword_rule(measurements),
-            _write_table(
+            write_table(
                 ("Corrida", "Quién respondió", "Fecha", "Versión del código", "Notas"),
                 [_describe_run(measurement) for measurement in measurements],
             ),
@@ -198,7 +200,7 @@ def _write_introduction(
     )
 
 
-def _warn_of_other_version(run: Run, measuring_version: str | None) -> Iterator[str]:
+def warn_of_other_version(run: Run, measuring_version: str | None) -> Iterator[str]:
     """Says that the code changed after the run, if it did: the figures may come from the change."""
     if measuring_version not in (None, run.version):
         yield (
@@ -257,7 +259,7 @@ def _describe_run(measurement: Measurement) -> tuple[str, ...]:
     with_answer = "" if answered == note_count else f", {answered} con respuesta esperada"
     return (
         str(measurement.run_id),
-        _name_evaluator(run),
+        describe_evaluator(run),
         # When it was evaluated, not today: measuring again has to give the same report.
         f"{run.started_at:%Y-%m-%d %H:%M} UTC",
         run.version[:VERSION_LENGTH],
@@ -265,10 +267,13 @@ def _describe_run(measurement: Measurement) -> tuple[str, ...]:
     )
 
 
-def _name_evaluator(run: Run) -> str:
-    """Returns who answered and, if it was a model, its name without its digest."""
+def describe_evaluator(run: Run) -> str:
+    """Returns who answered. If it was a model, also its name and how its facts were confirmed."""
     name = EVALUATOR_NAMES[run.evaluator].capitalize()
-    return f"{name}, {run.model.partition('@')[0]}" if run.model else name
+    if run.model is None:
+        return name
+    # Its digest says nothing to who reads the report.
+    return f"{name}, {run.model.partition('@')[0]}, {VERIFICATION_NAMES[run.verification]}"
 
 
 def _name_columns(measurements: Sequence[Measurement], alone: str) -> list[str]:
@@ -294,7 +299,7 @@ def _write_results(group: AnswerGroup, measurements: Sequence[Measurement]) -> s
     minimum_correct = MINIMUM_CORRECT if has_minimums else 0
     minimum_detected = MINIMUM_DETECTED if has_minimums else 0
     note_count = len(measurements[0].comparisons)
-    reviews = _count_expected(Outcome.REVIEW, count_outcomes(measurements[0].comparisons))
+    reviews = count_expected(Outcome.REVIEW, count_outcomes(measurements[0].comparisons))
     right_reviews = f"{reviews} de {note_count}" if is_official else f"{reviews}"
     names_and_limits = (
         ("Candidatos descartados por error", f"{MAXIMUM_DISCARDED_CANDIDATES} (requisito)"),
@@ -307,7 +312,7 @@ def _write_results(group: AnswerGroup, measurements: Sequence[Measurement]) -> s
     )
     # A margin estimates how the system does with notes it has not seen, and it was built with the
     # ones of the other groups.
-    margin = _describe_margin if is_official else _omit_margin
+    margin = _describe_margin if is_official else omit_margin
     figures_by_run = [
         _list_figures(measurement, minimum_correct, minimum_detected, margin)
         for measurement in measurements
@@ -320,7 +325,7 @@ def _write_results(group: AnswerGroup, measurements: Sequence[Measurement]) -> s
     if measurements[0].exchanges:
         rows.append(_write_time(group, measurements))
     columns = ("", "Debe ser", *_name_columns(measurements, "Quedó"))
-    parts = ["## Resultado", _write_table(columns, rows)]
+    parts = ["## Resultado", write_table(columns, rows)]
     if is_official:
         parts.append(f"Los resultados son solo de las {note_count} notas con respuesta oficial.")
         parts.append("Margen del 95 %, por medir pocas notas.")
@@ -335,13 +340,13 @@ def _list_figures(
     """Returns the column of a run, in the order of the rows of the table."""
     counts = count_outcomes(measurement.comparisons)
     return (
-        _describe_discarded(Outcome.CANDIDATE, MAXIMUM_DISCARDED_CANDIDATES, margin, counts),
+        describe_discarded(Outcome.CANDIDATE, MAXIMUM_DISCARDED_CANDIDATES, margin, counts),
         _describe_correct(minimum_correct, margin, counts),
         _describe_fully_correct(margin, measurement),
-        _describe_discarded(Outcome.REVIEW, MAXIMUM_DISCARDED_REVIEWS, margin, counts),
+        describe_discarded(Outcome.REVIEW, MAXIMUM_DISCARDED_REVIEWS, margin, counts),
         _describe_detected(minimum_detected, margin, counts),
         _describe_right_candidates(counts),
-        str(_count_obtained(Outcome.REVIEW, counts)),
+        str(count_obtained(Outcome.REVIEW, counts)),
     )
 
 
@@ -350,10 +355,10 @@ def _describe_minimum(minimum: int) -> str:
     return f"{minimum} o más (meta propia)" if minimum else "—"
 
 
-def _describe_discarded(expected: Outcome, maximum: int, margin: Margin, counts: Counter) -> str:
+def describe_discarded(expected: Outcome, maximum: int, margin: Margin, counts: Counter) -> str:
     """Returns how many notes that should not be discarded were, out of the processed ones."""
     discarded, unprocessed = counts[expected, Outcome.NOT_CANDIDATE], counts[expected, None]
-    processed = _count_expected(expected, counts) - unprocessed
+    processed = count_expected(expected, counts) - unprocessed
     text = NO_CASES
     if processed:
         shown = _mark(f"{discarded} de {processed}", discarded <= maximum)
@@ -382,7 +387,7 @@ def _describe_fully_correct(margin: Margin, measurement: Measurement) -> str:
 def _describe_detected(minimum: int, margin: Margin, counts: Counter) -> str:
     """Returns how many candidates were recognized as such."""
     detected = counts[Outcome.CANDIDATE, Outcome.CANDIDATE]
-    candidates = _count_expected(Outcome.CANDIDATE, counts)
+    candidates = count_expected(Outcome.CANDIDATE, counts)
     return _mark(f"{detected} de {candidates}", detected >= minimum) + margin(detected, candidates)
 
 
@@ -397,24 +402,24 @@ def _describe_margin(successes: int, total: int) -> str:
     return f"; al menos {low}" if successes == total else f"; entre {low} y {high}"
 
 
-def _omit_margin(successes: int, total: int) -> str:
+def omit_margin(successes: int, total: int) -> str:
     """Returns nothing, for the groups where a margin would not mean anything."""
     return ""
 
 
 def _describe_right_candidates(counts: Counter) -> str:
     """Returns how many of the notes marked as a candidate are one."""
-    marked = _count_obtained(Outcome.CANDIDATE, counts)
+    marked = count_obtained(Outcome.CANDIDATE, counts)
     return f"{counts[Outcome.CANDIDATE, Outcome.CANDIDATE]} de {marked}" if marked else NO_CASES
 
 
-def _count_expected(outcome: Outcome, counts: Counter) -> int:
+def count_expected(outcome: Outcome, counts: Counter) -> int:
     """Adds a row of the table: the notes that should have an outcome."""
     return sum(count for (expected, _), count in counts.items() if expected is outcome)
 
 
-def _count_obtained(outcome: Outcome, counts: Counter) -> int:
-    """Adds a column of the table: the notes that were given an outcome."""
+def count_obtained(outcome: Outcome | None, counts: Counter) -> int:
+    """Adds a column of the table: the notes that were given an outcome or, with None, none."""
     return sum(count for (_, obtained), count in counts.items() if obtained is outcome)
 
 
@@ -461,14 +466,14 @@ def _write_time(group: AnswerGroup, measurements: Sequence[Measurement]) -> tupl
     scope = f", de las {note_count} enviadas al modelo" if group is AnswerGroup.OFFICIAL else ""
     percents = (50, 95, 100) if has_enough_notes else (50, 100)
     names = " / ".join(PERCENTILE_NAMES[percent] for percent in percents)
-    cells = (_describe_time(measurement, percents) for measurement in measurements)
+    cells = (describe_time(measurement, percents) for measurement in measurements)
     return (f"Tiempo por nota, en segundos{scope} ({names})", "—", *cells)
 
 
-def _describe_time(measurement: Measurement, percents: Sequence[int]) -> str:
+def describe_time(measurement: Measurement, percents: Sequence[int]) -> str:
     """Returns these percentiles of the time of a note, in seconds."""
     if not measurement.exchanges:
-        return "Sin modelo"
+        return NO_MODEL
     durations = [each.duration_ms for each in measurement.exchanges]
     chosen = (compute_percentile(durations, percent) for percent in percents)
     return " / ".join(f"{duration / 1000:.1f}" for duration in chosen).replace(".", ",")
@@ -524,7 +529,7 @@ def _write_conditions(group: AnswerGroup, measurements: Sequence[Measurement]) -
             "CA es un criterio de aceptación de los requisitos. "
             "Si uno no se cumple, el sistema no se acepta.",
             *([_explain_checked_notes(measurements)] if group is AnswerGroup.OFFICIAL else []),
-            _write_table(("Condición", *_name_columns(measurements, "Estado")), rows),
+            write_table(("Condición", *_name_columns(measurements, "Estado")), rows),
         )
     )
 
@@ -576,9 +581,9 @@ def _describe_check(check: Check, measurement: Measurement) -> str:
 
 
 def _describe_missing_search(measurement: Measurement) -> str:
-    """Says what a person still has to list, or nothing if the list is there and has every note."""
+    """Says what still has to be listed, or nothing if the list is there and has every note."""
     if measurement.personal_data is None:
-        return "falta que una persona busque nombres"
+        return "falta buscar nombres con una lista hecha aparte"
     if measurement.unlisted:
         return f"se ocultó algo en {', '.join(measurement.unlisted)}, y no está en la lista"
     return ""
@@ -601,7 +606,7 @@ def _describe_no_personal_data(note_count: int, measurement: Measurement) -> str
     notes = _count(len(listed), "nota", "notas")
     return (
         f"Se cumple: no se ven correos, teléfonos ni RUT {seen}. "
-        f"Tampoco lo que listó una persona: {data}, de {notes}"
+        f"Tampoco lo de una lista hecha aparte: {data}, de {notes}"
     )
 
 
@@ -631,7 +636,7 @@ def _write_outcomes(measurements: Sequence[Measurement]) -> str:
 def _write_outcome_table(counts: Counter) -> str:
     """Returns the table of a run, with its own column for the notes it did not process."""
     names = [OUTCOME_NAMES[outcome].capitalize() for outcome in Outcome]
-    return _write_table(
+    return write_table(
         ("Se esperaba", *names, "No procesada"),
         [
             (name, *(str(counts[expected, obtained]) for obtained in (*Outcome, None)))
@@ -672,9 +677,7 @@ def _write_criteria(measurements: Sequence[Measurement]) -> str:
             "queda excluido.",
             "Inventado: se esperaba «sin información» y dio otro valor. Omitido: al revés. "
             "Mal leído: la nota trae el dato y dio otro.",
-            _write_table(
-                ("Criterio", *_name_columns(measurements, "Aciertos"), *value_names), rows
-            ),
+            write_table(("Criterio", *_name_columns(measurements, "Aciertos"), *value_names), rows),
         )
     )
 
@@ -748,7 +751,7 @@ def _write_error(comparison: NoteComparison, hidden_quotes: dict[Finding, str]) 
         obtained = OUTCOME_NAMES[comparison.obtained.outcome]
         title = f"se esperaba {expected} y quedó «{obtained}»"
     columns = ("Criterio", "Se esperaba", "Quedó", "Cita o motivo, según el sistema")
-    detail = _write_table(columns, rows) if rows else "Los 7 criterios son los esperados."
+    detail = write_table(columns, rows) if rows else "Los 7 criterios son los esperados."
     return f"{comparison.note_id}: {title}\n\n{detail}"
 
 
@@ -787,7 +790,7 @@ def _write_quote(quote: Quote) -> str:
 # Pieces of text
 
 
-def _write_table(columns: Sequence[str], rows: Iterable[Sequence[str]]) -> str:
+def write_table(columns: Sequence[str], rows: Iterable[Sequence[str]]) -> str:
     """Returns a Markdown table."""
     lines = [columns, ["---"] * len(columns), *rows]
     return "\n".join(f"| {' | '.join(cells)} |" for cells in lines)

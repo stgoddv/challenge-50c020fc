@@ -22,6 +22,7 @@ from trial_screening.domain import (
     UnprocessedNote,
     UnprocessedReason,
     Value,
+    Verification,
 )
 from trial_screening.queries import (
     QueryError,
@@ -111,7 +112,11 @@ SUGGESTION = "Los avisos de la corrida no se han generado. Se crean con «genera
 def build_assistant_run(*notes):
     """The same run, made with the assistant."""
     return replace(
-        build_run(*notes), evaluator=Evaluator.ASSISTANT, model="m:1b@01", recording_file="a.json"
+        build_run(*notes),
+        evaluator=Evaluator.ASSISTANT,
+        model="m:1b@01",
+        recording_file="a.json",
+        verification=Verification.CODE,
     )
 
 

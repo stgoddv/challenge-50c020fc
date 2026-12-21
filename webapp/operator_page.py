@@ -19,8 +19,9 @@ from run_rows import describe_run, lacks_alerts, list_unprocessed
 from trial_screening import cli
 from trial_screening.assistant import claude, ollama
 from trial_screening.assistant.model import ModelError
-from trial_screening.domain import Evaluator
+from trial_screening.domain import Evaluator, Verification
 from trial_screening.storage import list_runs, load_alerts, load_run
+from trial_screening.study.wording import VERIFICATION_NAMES
 
 PUBLISHED = (cli.PUBLISHED_RECORDING, cli.RECORDINGS / "claude.json")
 DOCTOR_PAGE = "doctor_page.py"
@@ -65,6 +66,17 @@ KEYWORD_RULE = Source(
     "Busca palabras clave. No crea avisos para el médico: sirve solo para la Medición.",
     ("--evaluator", Evaluator.KEYWORD_RULE),
 )
+# Without confirming, it is only to compare, and that is done with the commands.
+VERIFICATION_DETAILS = {
+    Verification.CODE: (
+        "Un dato se usa solo si el código lee lo mismo que el modelo. Ante la duda, «revisar»."
+    ),
+    Verification.SECOND_ROUND: (
+        "Si el código no reconoce la frase, se le pregunta otra vez al modelo, y el dato se usa si "
+        "lo repite. Para descartar a un paciente sigue haciendo falta el código. Tarda más, y una "
+        "grabación sirve solo si trae la segunda ronda."
+    ),
+}
 CLIENTS = {OLLAMA: ollama, CLAUDE: claude}
 PREPARATION = {
     OLLAMA: f"""\
@@ -91,7 +103,10 @@ def main() -> None:
         _follow()
     else:
         _show_end(evaluation)
-        _show_start(evaluation, _show_sources())
+        options = _show_sources()
+        if options and st.session_state["source"] != KEYWORD_RULE.name:
+            options += _choose_verification()
+        _show_start(evaluation, options)
     _show_saved_runs()
 
 
@@ -187,6 +202,20 @@ def _choose_recording() -> tuple[str, ...] | None:
         return None
     chosen = st.selectbox("Archivo", files, format_func=_name_recording)
     return (*RECORDING.options, "--recording", chosen.as_posix())
+
+
+def _choose_verification() -> tuple[str, ...]:
+    """Asks how to confirm what the model says. Returns the options that change the usual way."""
+    st.subheader("¿Cómo se confirma cada dato?", anchor=False)
+    chosen = st.radio(
+        "Cómo se confirma cada dato",
+        list(VERIFICATION_DETAILS),
+        format_func=lambda each: VERIFICATION_NAMES[each].capitalize(),
+        horizontal=True,
+        label_visibility="collapsed",
+    )
+    st.caption(VERIFICATION_DETAILS[chosen])
+    return () if chosen is Verification.CODE else ("--verify", chosen)
 
 
 @st.cache_data(ttl=DETECTION_SECONDS, show_spinner="Buscando los modelos…")
@@ -293,8 +322,7 @@ def _show_summary(run_id: int) -> None:
             show_table(list_unprocessed(run))
     with st.container(horizontal=True):
         for label, page in READERS.items():
-            # The keyword rule has no alerts for a doctor.
-            if page == DOCTOR_PAGE and run.evaluator is not Evaluator.ASSISTANT:
+            if page == DOCTOR_PAGE and not run.is_for_doctors:
                 continue
             if st.button(label, key=page):
                 st.session_state[RUN_ID] = run_id

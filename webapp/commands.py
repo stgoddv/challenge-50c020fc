@@ -35,6 +35,9 @@ ERROR_EXPLANATIONS = {
     RecordingProblem.INCOMPLETE: (
         "A la grabación le faltan notas. Elige otra, o pregúntale a un modelo."
     ),
+    RecordingProblem.NO_SECOND_ROUND: (
+        "La grabación no trae la segunda ronda completa. Elige otra, o pregúntale a un modelo."
+    ),
     MeasurementProblem.NO_ANSWERS_FOR_RUN: (
         "Ninguna nota de esta evaluación tiene una respuesta de ese grupo. Elige el otro."
     ),

@@ -8,7 +8,6 @@ from trial_screening.domain import (
     Alert,
     Criterion,
     CriterionEvaluation,
-    Evaluator,
     NoteEvaluation,
     Outcome,
     Run,
@@ -25,6 +24,7 @@ from trial_screening.study.wording import (
     OUTCOME_NAMES,
     UNPROCESSED_REASON_NAMES,
     VALUE_NAMES,
+    VERIFICATION_NAMES,
     explain_no_answer,
     name_criterion,
 )
@@ -52,6 +52,8 @@ def describe_run(saved: SavedRun) -> str:
     """Returns what tells one run from another."""
     notes = "1 nota" if saved.note_count == 1 else f"{saved.note_count} notas"
     evaluator = EVALUATOR_NAMES[saved.evaluator]
+    if saved.verification:
+        evaluator = f"{evaluator}, {VERIFICATION_NAMES[saved.verification]}"
     return f"N.º {saved.run_id} · {evaluator} · {notes} · {write_date(saved.started_at)}"
 
 
@@ -74,7 +76,7 @@ def describe_history(alert: Alert) -> str:
 
 def lacks_alerts(run: Run, alerts: Container[str]) -> bool:
     """Tells whether some patient of the assistant should have an alert and has none."""
-    return run.evaluator is Evaluator.ASSISTANT and any(
+    return run.is_for_doctors and any(
         note.evaluation.outcome is not Outcome.NOT_CANDIDATE and note.patient_id not in alerts
         for note in run.evaluations
     )

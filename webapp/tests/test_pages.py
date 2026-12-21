@@ -24,7 +24,7 @@ import components
 from commands import EvaluationProcess
 from trial_screening import cli
 from trial_screening.assistant import claude, ollama
-from trial_screening.domain import DoctorResponse, Evaluator, Outcome
+from trial_screening.domain import DoctorResponse, Evaluator, Outcome, Verification
 from trial_screening.storage import StorageError, load_alerts
 
 OPERATOR, DOCTOR_PAGE, TEAM = "operator_page.py", "doctor_page.py", "team_page.py"
@@ -559,6 +559,43 @@ def test_a_run_of_the_keyword_rule_does_not_lead_to_the_doctor(open_page, monkey
     buttons = find_buttons(open_page(OPERATOR))
     assert "Ver como equipo científico" in buttons
     assert "Ver como médico" not in buttons
+
+
+def test_the_second_round_is_chosen_by_whoever_evaluates(open_page, project, started):
+    path = project / cli.PUBLISHED_RECORDING
+    path.parent.mkdir(parents=True)
+    path.write_text("{}", encoding="utf-8")
+    app = open_page(OPERATOR)
+    [choice] = app.radio
+    assert choice.options == ["Confirma el código", "Segunda ronda"]
+    choice.set_value(Verification.SECOND_ROUND).run()
+    assert "Para descartar a un paciente sigue haciendo falta el código" in read_page(app)
+    press(app, "Evaluar")
+    [(_, options)] = started
+    assert options[-2:] == ("--verify", "second-round")
+
+
+def test_the_keyword_rule_does_not_ask_how_to_confirm(open_page, started):
+    app = open_page(OPERATOR)
+    press(app, "Elegir Regla simple")
+    assert not app.radio
+
+
+def test_each_run_says_how_it_was_confirmed(open_page):
+    save_sample(build_run(verification=Verification.SECOND_ROUND))
+    save_sample(build_run())
+    page = read_page(open_page(OPERATOR))
+    assert "N.º 1 · asistente, segunda ronda · 4 notas" in page
+    assert "N.º 2 · asistente, confirma el código · 4 notas" in page
+
+
+def test_a_run_that_was_not_confirmed_does_not_lead_to_the_doctor(open_page, monkeypatch):
+    run_id = save_sample(build_run(verification=Verification.NONE))
+    show_ended(monkeypatch, f"Corrida {run_id}, asistente, sin confirmar: 4 notas evaluadas")
+    app = open_page(OPERATOR)
+    assert "Ver como médico" not in find_buttons(app)
+    assert not app.warning
+    assert "Todavía no hay avisos" in open_page(DOCTOR_PAGE).info[0].value
 
 
 # Faults

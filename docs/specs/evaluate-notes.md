@@ -123,6 +123,7 @@ Con una de esas palabras delante se aceptan más formatos, porque la palabra dic
 | Un apellido poco común tras «Dr.», si en medio hay una inicial sin punto, más de dos iniciales, dos puntos o un salto de línea | «Dr. J Quilodrán», «Dr. J.P.M. Quilodrán», «Doctor: Quilodrán» |
 | Un apellido solo tras «Pcte.», porque ahí puede venir un dato clínico («Pcte. Hipertensa») | «Pcte. Quilodrán» |
 | Un nombre con guion junto a una coma ([T15](known-limits.md#t15)) | «Quilodrán-Huaiquil, María José» queda «Quilodrán-Huaiquil, [NOMBRE]», o «[NOMBRE]-Huaiquil, [NOMBRE]» si la nota repite «Quilodrán» con un trato |
+| Un nombre poco común solo entre comas ([T15](known-limits.md#t15)) | «su hermana, Nolfa, usa insulina» queda igual; sin la coma, «su hermana Nolfa» queda «su hermana [NOMBRE]» |
 | Lo que sigue a una partícula extranjera | «Dra. Carolina von Appen» queda «Dra. [NOMBRE] von Appen» |
 | Un correo con «arroba» escrito en letras | «quilodran arroba correo.cl» |
 

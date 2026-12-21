@@ -259,6 +259,6 @@ dice la versión que midió.
 
 **En la tercera:**
 
-- Se corrieron por primera vez las 12 [notas nuevas](../../data/trap-cases/README.md#notas-nuevas), con las dos formas y la regla simple.
+- Se corrieron por primera vez las 12 [notas nuevas](../../data/trap-cases/README.md#notas-nuevas), con las tres formas. Después se agregaron las 8 de alto riesgo, y las 48 notas propias se comparan [con un comando](../usage.md#medir-y-comparar).
 - En las 60 notas del paquete no se volvió a preguntarle al modelo: se usaron las grabaciones de la segunda medición. Por defecto, las cifras son las mismas.
 - Se buscaron datos personales en las dos grabaciones de las notas nuevas con las reglas, y también el nombre, el RUT, el teléfono y el correo inventados de CASO-524. Solo apareció una fecha con números, que es una falsa alarma.

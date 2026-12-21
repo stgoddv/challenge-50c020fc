@@ -35,8 +35,8 @@ R1 a R8 son las reglas que debe cumplir el sistema, y CA1 a CA7, sus criterios d
 ### D1. Se usa un LLM, aunque se esperaba un empate en las notas oficiales
 
 - **Decisión.** Un modelo de lenguaje (LLM) extrae los datos de la nota.
-- **Por qué.** Por frases como «suspendió insulina» o «su madre usa insulina». Una lista de palabras ve «insulina» y descarta. El modelo entiende que el paciente no la usa, el código no lo confirma, y el caso va a «revisar».
-- **Qué se midió.** Las notas del paquete se parecen tanto que se esperaba un empate, y así fue: 30 de 30 en las oficiales. En nuestras [12 notas nuevas](../reports/README.md), con otras frases, las palabras clave descartaron a 2 de 5 candidatos, y el asistente, a ninguno. Acertaron 4 de 12 y 5 de 12: el asistente mandó 10 a «revisar», y lo correcto eran 3.
+- **Por qué.** Por frases como «suspendió insulina» o «su madre usa insulina». Una lista de palabras ve «insulina» y descarta. El modelo entiende que el paciente no la usa. Con la verificación extra, el código no lo confirma y el caso va a «revisar».
+- **Qué se midió.** Las notas del paquete se parecen tanto que se esperaba un empate, y así fue: 30 de 30 en las oficiales. En nuestras [48 notas propias](../reports/README.md#las-48-notas-propias), con frases más difíciles, las palabras clave descartaron a 5 de 21 candidatos, y el asistente, a ninguno. Acertaron 23 de 48 las palabras clave, 42 la IA y 26 la IA con verificación extra, que mandó 22 notas a «revisar» sin necesidad. 28 de las 48 se usaron durante el desarrollo.
 - **Se descartó.** Usar solo palabras clave: es más barato, pero falla con cada forma de escribir que nadie previó, y es aquello contra lo que R8 pide comparar.
 - **Costo.** Más piezas, más lento, y una salida que hay que verificar.
 
@@ -59,9 +59,9 @@ R1 a R8 son las reglas que debe cumplir el sistema, y CA1 a CA7, sus criterios d
 <a id="d4"></a>
 ### D4. Dos lectores, el modelo y el código, que deben coincidir
 
-- **Decisión.** El código comprueba que la cita exista, lee por su cuenta todas las menciones de cada criterio y compara. Si no lee lo mismo que el modelo, o la nota se contradice, el criterio queda sin información. Nunca reemplaza la respuesta del modelo por la suya ([las reglas](specs/verification.md)).
+- **Decisión.** Con la verificación extra, el código comprueba que la cita exista, lee por su cuenta todas las menciones de cada criterio y compara. Si no lee lo mismo que el modelo, o la nota se contradice, el criterio queda sin información. Nunca reemplaza la respuesta del modelo por la suya ([las reglas](specs/verification.md)).
 - **Por qué.** «Glicemia 121» está en la nota y no respalda una HbA1c de 121 (R2, R5). Para que pase un error tienen que equivocarse los dos sobre el mismo texto.
-- **Se puede elegir** entre dos formas. **IA con rieles**, la que se describe aquí y la forma por defecto: los rieles reducen la posibilidad de que un error del modelo llegue a la decisión. **IA sin rieles**: se acepta lo que dijo el modelo si su cita está en la nota.
+- **Hay dos formas de usar el modelo,** y la clínica elige. **IA con verificación extra**, la que se describe aquí: reduce la posibilidad de que un error del modelo llegue a la decisión, y deja más notas para revisar a mano. **IA**: se acepta lo que dijo el modelo si su cita está en la nota.
 - **Se descartó.**
   - Aceptar si la cita existe: no detecta un dato mal atribuido.
   - Buscar un «no» en toda la frase: el de «no fuma» contamina «usa insulina».

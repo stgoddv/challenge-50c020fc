@@ -1,7 +1,7 @@
 # Resultados publicados
 
 - **En las 30 notas oficiales,** el asistente acertó las 30 en las tres mediciones y no descartó a ningún candidato. La búsqueda de palabras clave, igual.
-- **En 12 notas nuevas, con otras frases,** tampoco descartó a nadie por error, pero acertó 5 y mandó 10 a «revisar», cuando lo correcto eran 3. Ahí quedaron los 5 candidatos: ninguno se perdió, y ninguno salió como «posible candidato».
+- **En 12 notas nuevas, con otras frases,** la estrategia en uso tampoco descartó a nadie por error, pero acertó 5 y mandó 10 a «revisar», cuando lo correcto eran 3. Ahí quedaron los 5 candidatos: ninguno se perdió, y ninguno salió como «posible candidato».
 
 El resultado principal es el del modelo local, `gemma4:e4b`, como se decidió antes de medir. También se midió Claude Haiku.
 
@@ -18,7 +18,7 @@ Las nuestras sirven para encontrar errores, **no para decir cuánto acierta el s
 
 ## Las 30 notas oficiales
 
-En todas las mediciones, el asistente con los dos modelos y las palabras clave dieron lo mismo: 0 de 10 candidatos descartados, 30 de 30 resultados correctos (meta: 27), 210 de 210 criterios, 10 de 10 candidatos detectados (meta: 9) y 6 notas en «revisar», que es lo correcto.
+En todas las mediciones, el asistente (también con Haiku, desde la segunda) y las palabras clave dieron lo mismo: 0 de 10 candidatos descartados, 30 de 30 resultados correctos (meta: 27), 210 de 210 criterios, 10 de 10 candidatos detectados (meta: 9) y 6 notas en «revisar», que es lo correcto.
 
 Lo demás se comprobó en las 60 notas del paquete, con la estrategia en uso:
 
@@ -49,7 +49,7 @@ Con las 12 notas nuevas ([reportes 7 y 8](#los-reportes)):
 | Sin rieles | Haiku | 0 de 5 | 0 de 3 | 12 de 12 | 3 | 0 | 82 |
 | Palabras clave | Ninguno | **2 de 5** | **1 de 3** | 4 de 12 | 7 | 0 | 55 |
 
-**Qué conviene** depende de la clínica. Las dos que crean avisos no descartaron mal a nadie: la diferencia son los marcados candidatos por error.
+**Qué conviene** depende de la clínica. Las dos con rieles, que son las que crean avisos, no descartaron mal a nadie: la diferencia son los marcados candidatos por error.
 
 | Si importa más… | Conviene | Qué se paga |
 |---|---|---|
@@ -77,7 +77,7 @@ El [README](../README.md#tres-errores) los explica, y el primero es la orden de 
 ## Qué no se puede concluir
 
 - **Cuánto acierta cada estrategia con notas reales.** Las 12 nuevas son pocas y ficticias, y la mitad trae una dificultad a propósito.
-- **Que el asistente sea mejor que las palabras clave en las 30 oficiales, ni que sean iguales.** Empataron, y con 30 notas parecidas entre sí no se demostró una diferencia.
+- **Quién es mejor en las 30 oficiales, el asistente o las palabras clave.** Empataron, y son pocas notas y parecidas entre sí.
 - **Qué modelo es mejor.** En las oficiales empataron, y en las 12 nuevas la diferencia es de una nota o ninguna.
 - **Que la segunda y la tercera medición confirmen a la primera.** Son las mismas notas oficiales, y ya no es a ciegas. La primera lo fue, salvo en NOTA-025 y NOTA-028, porque los datos oficiales publican parte de su respuesta.
 - **Que no se pierda a nadie en un uso real.** Con 0 descartados de 10, la tasa real podría llegar a 26 %. El [plan de evaluación](../docs/specs/evaluation-plan.md#9-qué-no-demuestra) dice qué haría falta para saberlo.
@@ -85,7 +85,7 @@ El [README](../README.md#tres-errores) los explica, y el primero es la orden de 
 
 ## Cuánto cuesta cada estrategia
 
-Con las 12 notas nuevas. Los tokens, con que se cobra el texto, son el promedio por nota. Los segundos son la mediana.
+Con las 12 notas nuevas. Los tokens, la unidad en que se cobra el texto, son el promedio por nota y suman las dos lecturas. Los segundos son la mediana.
 
 | Modelo | Estrategia | Preguntas por nota | Tokens de entrada | Tokens de salida | Segundos por nota | US$ por 1.000 notas |
 |---|---|---|---|---|---|---|
@@ -110,7 +110,7 @@ En las 60 notas del paquete no hubo preguntas extra, y las tres estrategias con 
 | En «revisar» (lo correcto: 2) | 9 | 8 | 4 |
 | Con uso de insulina, queda «no candidato» (CA5) | **No se cumple** | Se cumple | **No se cumple** |
 
-En las 4 notas de insulina, el asistente acertó 1 y las palabras clave, ninguna. Las demás quedaron en «revisar».
+En las 4 notas de insulina, el asistente acertó 1 y las palabras clave, ninguna. Las demás quedaron en «revisar», y nadie fue descartado por error.
 
 **De la segunda a la tercera** se agregó elegir la estrategia; la que se usa es la misma. En las oficiales se evaluaron las respuestas de la segunda, sin volver a preguntar. Las palabras clave no cambiaron nunca.
 
@@ -137,4 +137,4 @@ Usan los nombres antiguos: «confirma el código» es IA con rieles; «segunda r
 - El 9 marca un posible dato personal en CASO-527. Se miró, y es una falsa alarma: la fecha «26-11-2026» tiene 8 dígitos, como un teléfono.
 - También está [lo que muestra la demostración](salida-demo.txt), para quien no la ejecute.
 
-Los comandos para repetirlos sin un modelo están en [cómo usarlo](../docs/usage.md#medir-y-comparar).
+Los comandos para repetirlos sin un modelo están en [cómo usarlo](../docs/usage.md#medir-y-comparar). La primera medición no se puede repetir, porque su grabación no se publica.

@@ -26,8 +26,8 @@ Se describe, no se construye.
 | Ejecución | Una cola que procese las notas de a pocas, para respetar la cuota del proveedor. Si una falla, se anota solo su código, sin el texto. Límites de uso y de gasto. Saltar una nota si no cambió el texto, el modelo, las instrucciones ni las reglas |
 | Modelo | Bedrock o un servidor propio, con retención y uso de datos acordados. Un proveedor de respaldo, medido antes: si responde otro modelo, la evaluación ya no describe lo que se usa |
 | Acceso | Login y roles, para que cada médico vea solo a sus pacientes, y registro de quién vio qué |
-| Datos | PostgreSQL con tablas casi iguales, cifrado y plazo de borrado. Revisar que nadie guarde notas sin ocultar: un servicio como Amazon Macie avisa, pero no las oculta |
+| Datos | PostgreSQL con tablas casi iguales, cifrado y plazo de borrado. Vigilar el almacenamiento por si alguien guarda notas sin ocultar: un servicio como Amazon Macie avisa, pero no las oculta |
 | Privacidad | Ocultar también direcciones, previsión, empleador y número de ficha. Un modelo local que revise una muestra de los textos ya ocultados. Cruzar con los datos de la ficha |
 | Avisos | Envío al médico apenas se guarda un resultado, aviso que reemplaza a otro si la nota se vuelve a evaluar, y cuál corrida es la vigente |
 | Monitoreo | Qué se miraría en uso real: tasa de «revisar», citas rechazadas, fallas del modelo, descartes revisados por una persona y tiempo por nota |
-| Calidad | **Una persona revisa una muestra de los «no candidato»:** en uso real nadie ve un descarte falso, así que es la más importante. Medir cada cierto tiempo, dar un peso a cada tipo de error, acordado con el equipo del estudio, y que alguien clínico valide las respuestas |
+| Calidad | **Una persona revisa una muestra de los «no candidato»:** en uso real nadie ve un descarte falso, así que es la más importante. Medir cada cierto tiempo y mostrar la tabla, dar un peso a cada tipo de error, acordado con el equipo del estudio, y validación por alguien clínico |

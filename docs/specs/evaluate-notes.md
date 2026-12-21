@@ -68,8 +68,7 @@ vuelve a extraer. Solo se reintenta dentro del paso 4, por una falla objetiva ([
 - **Qué lleva la lista:** cada palabra de los nombres, sin partículas («de», «la»). Del bloque de contacto, las palabras con mayúscula inicial, menos las etiquetas (teléfono, correo, RUT). No lleva las que también son un mes o un parentesco
   ([D43](minor-decisions.md#d43), [D47](minor-decisions.md#d47)).
 
-**Cómo funciona.** Varias capas buscan por su cuenta sobre el original. Si una encuentra algo, se oculta: se unen todos los hallazgos y se reemplaza una sola vez. La búsqueda usa una copia en minúsculas y sin tildes, del mismo largo, para no
-depender de cómo escribe cada médico o sistema.
+**Cómo funciona.** Varias capas buscan por su cuenta. Si una encuentra algo, se oculta: se unen todos los hallazgos y se reemplaza una sola vez. Las capas buscan sobre una copia en minúsculas y sin tildes, del mismo largo, para no depender de cómo escribe cada médico o sistema; la de las parejas con mayúscula busca sobre el original.
 
 | Capa | Qué encuentra | Cuidado |
 |---|---|---|
@@ -86,7 +85,7 @@ depender de cómo escribe cada médico o sistema.
 - puede haber hasta dos iniciales con punto, que se ocultan junto con el apellido: «Dra. J.P. Quilodrán»;
 - la línea siguiente no se toma como nombre, porque puede ser una indicación: «Indicaciones de la Dra.» y, debajo, «Suspender insulina».
 
-**Por qué varias capas.** Cada una ve algo que las otras no y, donde fallar es grave, dos cubren lo mismo por caminos distintos. Por eso una capa barata se queda aunque «dé igual» en las pruebas, y se quita solo si oculta información clínica.
+**Por qué varias capas.** Cada una ve algo que las otras no y, donde fallar es grave, dos cubren lo mismo por caminos distintos. Por eso una capa barata se queda aunque «dé igual» en las pruebas, y se quita solo si oculta información clínica. La redundancia solo sirve si no fallan por la misma causa.
 
 <a id="formatos-cubiertos"></a>
 **Formatos cubiertos** ([D45](minor-decisions.md#d45)). El separador es un espacio, un punto o un guion, el mismo en todo el número salvo donde se indica.
@@ -131,7 +130,7 @@ Con una de esas palabras delante se aceptan más formatos, porque la palabra dic
 No se tapa toda palabra que sigue a un título porque puede no ser un nombre: «la señora abandonó la insulina» quedaría «la señora [NOMBRE] la insulina», que se lee como que la usa, y puede descartar a un candidato (R5).
 
 - **Criterios de aceptación:**
-  - 0 notas con un dato personal visible entre lo cubierto, en los casos propios y en los reservados (R6, CA3 y nuestro límite U4). Qué está cubierto, en [D45](minor-decisions.md#d45);
+  - 0 notas con un dato personal visible entre lo cubierto, en los casos propios, incluidas las 10 notas difíciles (R6, CA3 y nuestro límite U4). Qué está cubierto, en [D45](minor-decisions.md#d45);
   - 0 notas normales donde se perdió un dato que un criterio necesita;
   - oculta el nombre de cualquier persona: paciente, familiar o médico ([D42](minor-decisions.md#d42));
   - nunca oculta parentescos, negaciones ni verbos, aunque estén pegados al nombre: «Madre Rosa Soto usa insulina» queda «Madre [NOMBRE] usa insulina». Hay dos excepciones: los que también son apellido («Nieto», «Primo»,
@@ -216,8 +215,8 @@ calcula el costo (R8). Qué se hace si no se llega a la meta está en el [plan d
   - toda cita aparece literalmente en la nota original y no contiene marcas (R3, CA2). Se guarda el tramo copiado de la nota, no lo que escribió el
     modelo;
   - si el modelo y el código no coinciden, queda `sin_info`, con su motivo. El código nunca corrige al modelo;
-  - 0 datos malos aceptados que descarten a un paciente, en los casos propios y en los reservados (límite U8);
-  - con la segunda ronda, un dato que solo leyó el modelo nunca descarta (R5).
+  - 0 datos malos aceptados que descarten a un paciente, en los casos propios, incluidas las 10 notas difíciles (límite U8);
+  - con la segunda lectura, un dato que solo leyó el modelo nunca descarta (R5).
 - **Si un dato no pasa:** hay duda ([S21](../assumptions.md#s21)), y su criterio termina en `sin_info`. El motivo es «no verificado» si la cita no lo respalda, y «dudoso» si lo respalda y otra mención lo contradice. No se reintenta.
 - **Cierre, común con la regla simple** (la búsqueda por palabras clave con que se compara): al final se comprueba que cada cita esté en la nota original y no traiga marcas ([D54](minor-decisions.md#d54)). Solo este cierre lee el texto original. Si
   falla una sola cita, el criterio completo queda «no verificado» ([D55](minor-decisions.md#d55)): quitar solo esa mención podría esconder una contradicción (R5).
@@ -321,7 +320,7 @@ Los asigna el código, no el modelo. Los usan el aviso, el detalle y «datos que
 **Avance.** Mientras se le pregunta a un modelo, cada nota terminada muestra una línea como «Nota 7 de 30», para que una corrida de varios minutos no parezca detenida.
 
 - Cuenta también las notas que no se envían, así que siempre llega al total. No cuenta las filas apartadas al leer.
-- Con la segunda ronda, una nota termina cuando se respondieron todas sus preguntas.
+- Con la segunda lectura, una nota termina cuando se respondieron todas sus preguntas.
 - No dice qué nota es. Tiene siempre esa forma y sale en el momento, para que otros programas puedan leerla.
 - Si otro programa la lee y cierra la salida, se sigue preguntando y queda la grabación, pero el comando termina con error y sin corrida.
 - Con una grabación o con la regla simple no se muestra.

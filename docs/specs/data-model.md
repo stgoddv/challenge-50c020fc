@@ -85,7 +85,7 @@ Van en una lista aparte ([D62](minor-decisions.md#d62)).
 
 ## Tablas
 
-Los nombres y los valores guardados van en inglés, como el resto del código. Los valores oficiales se traducen al leer y al mostrar.
+Los nombres y los valores guardados van en inglés, como el resto del código. Los valores oficiales se traducen al leer y al mostrar. Son 7 tablas, con 40 columnas.
 
 ```mermaid
 erDiagram

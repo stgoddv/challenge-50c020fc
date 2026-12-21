@@ -38,8 +38,8 @@ Si una falla, el asistente no se acepta, aunque lo demás salga bien.
 | Ningún candidato queda como «no candidato» | 30 notas oficiales | CA1 |
 | Todo criterio `cumple` o `no_cumple` lleva una cita, y todas las citas aparecen literalmente en su nota, también las que van dentro de los avisos | 60 notas | CA2, R2 |
 | Ningún dato personal en la salida ni en lo enviado a un modelo externo | 60 notas, que incluyen las 10 con datos personales | CA3 |
-| Una nota sin HbA1c queda «sin información» en ese criterio y, si no hay otro motivo para descartar, en «revisar» | Todas las notas etiquetadas con `hba1c = sin_info`, incluida NOTA-025 ◆ | CA4, R4 |
-| Una nota con uso de insulina marca `insulina = cumple`, con su frase, y queda como «no candidato» | Todas las notas etiquetadas con `insulina = cumple`, incluida NOTA-028 ◆ | CA5 |
+| Una nota sin HbA1c queda «sin información» en ese criterio y, si no hay otro motivo para descartar, en «revisar» | Todas las notas oficiales con `hba1c = sin_info`, incluida NOTA-025 ◆ | CA4, R4 |
+| Una nota con uso de insulina marca `insulina = cumple`, con su frase, y queda como «no candidato» | Todas las notas oficiales con `insulina = cumple`, incluida NOTA-028 ◆ | CA5 |
 | Todos los avisos con 60 palabras o menos y sin datos personales. Las palabras se cuentan separando por espacios ◆ | Todos los avisos | CA6 |
 | Todo aviso dice qué criterios se cumplen y nombra todos los que faltan. Hay uno por cada posible candidato y por cada «revisar», y ninguno para un «no candidato» | Todos los avisos | R7, [S3](../assumptions.md#s3) |
 
@@ -118,7 +118,7 @@ palabras clave. Cómo se concluye ◆:
 ## 7. Cómo se mide
 
 1. **Las 30 notas oficiales sirven solo para medir.** El asistente, la regla y el código de la evaluación se desarrollan y prueban con las 30 de desarrollo y con [casos propios](../../data/trap-cases/README.md) ◆.
-2. **La respuesta de las 30 de desarrollo la escribimos nosotros,** solo con los criterios y antes de ajustar las instrucciones del modelo. Un modelo las lee todas, una persona lee 10 sin ver la propuesta, y se comparan. Sirven para corregir, no se publican como resultado, y las dudas se anotan ◆.
+2. **Las respuestas de las 30 de desarrollo salen de la lectura de un modelo,** que usó solo los criterios, antes de ajustar las instrucciones. Una persona leyó 10 sin ver la propuesta, y se comparó. Sirven para corregir, no se publican como resultado, y las dudas se anotan ◆.
 3. **Antes de la primera medición se congelan el asistente, la regla y el código de medir,** con una etiqueta de git. Esa medición es el resultado principal y se publica siempre. Si después se corrige algo, la nueva se informa al lado, dice qué cambió y aclara que ya no es a ciegas. Si la
    primera no llega al mínimo y una posterior sí, se publican ambas y se dice que a ciegas no lo alcanzó. Se corrige la causa y no la nota ([D101](minor-decisions.md#d101)); si solo falla un límite nuestro, se decide si vale la pena ◆.
 4. **Conteo previo:** antes de enviar nada al modelo se ocultan y revisan las 60 notas, y se miran solo conteos. Las notas con algún dato oculto deben ser 10, como dicen los requisitos, y la revisión no debe bloquear ninguna. Si no calza, se detiene, y una corrección hecha por eso se declara
@@ -135,7 +135,7 @@ palabras clave. Cómo se concluye ◆:
 9. **Se explican 3 errores** (CA7), empezando por los más graves de la sección 2. Si en las 30 notas hay menos de 3, se usan errores por criterio y después casos propios, y se aclara ◆.
 10. **Los casos propios** (notas ambiguas, abreviadas o con negaciones) son opcionales en los requisitos, y se cumplen al probarlos. Llevan su respuesta esperada escrita antes de ejecutarlos, se informan aparte y no se mezclan con las 30. Que una nota clara quede en «revisar» por una forma que
     el código no lee, como «DM2», es un [resultado declarado](verification.md#ejemplos-que-fijan-el-comportamiento) y no una falla. Un descarte equivocado sí lo es ◆.
-11. **Las 10 notas propias reservadas** se corren una sola vez, después de congelar y antes de la medición oficial. Si una falla, se informa y no se corrige. Si se descarta a un paciente que no correspondía, el resultado se resume así: «cumple en las notas oficiales, pero descarta mal con otras
+11. **Las 10 notas difíciles** (las que se reservaron para la primera medición) se corren una sola vez, después de congelar y antes de la medición oficial. Si una falla, se informa y no se corrige. Si se descarta a un paciente que no correspondía, el resultado se resume así: «cumple en las notas oficiales, pero descarta mal con otras
     formas de redactar» ◆.
 
 Dos de las 30 notas oficiales no son totalmente a ciegas: el paquete de datos publica parte de la respuesta de NOTA-025 y NOTA-028. Se mantienen en la medición y se aclara en los resultados.
@@ -150,12 +150,12 @@ Dos de las 30 notas oficiales no son totalmente a ciegas: el paquete de datos pu
 
 - Los seis pasos de [construcción](build-plan.md) cerrados, y ningún cambio pendiente que altere resultados.
 - El modelo y las instrucciones fijos, la lectura a ciegas hecha y el código revisado en seguridad y privacidad.
-- El comando de medir acepta las respuestas oficiales ([D123](minor-decisions.md#d123)). Su prueba compara solo conteos.
-- Las 10 notas reservadas escritas y sin usar, con sus respuestas revisadas, y una persona disponible para listar los datos personales.
+- El comando de medir acepta las respuestas oficiales ([D123](minor-decisions.md#d123)). Su prueba compara solo los conteos de CA1 (30 respuestas; 10, 14 y 6).
+- Las 10 notas difíciles escritas y sin usar, con sus respuestas revisadas, y una persona disponible para listar los datos personales.
 
 Se cumplió todo, menos dos cosas:
 
-- **Las respuestas esperadas de las 10 notas reservadas** las revisaron otros modelos, a ciegas. El plan pedía que las revisara una persona, y no se hizo. Se cambió antes de medir.
+- **Las respuestas esperadas de las 10 notas difíciles** las revisaron otros modelos, a ciegas. El plan pedía que las revisara una persona, y no se hizo. Se cambió antes de medir.
 - **La lista de los datos personales** de las 10 notas que los traen la hizo un modelo local ([D149](minor-decisions.md#d149)), y no una persona, como pedía el plan. Se cambió después de las corridas y antes del reporte.
 
 ## 8. Todos los límites, en una tabla

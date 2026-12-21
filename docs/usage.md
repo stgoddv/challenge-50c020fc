@@ -12,9 +12,11 @@ Corre los comandos principales, uno tras otro, con una explicación antes de cad
 
 Al final quedan `output/demo.db` y `output/demo-report.md`, que se crean de nuevo cada vez.
 
-Si falta la grabación, o Python es anterior a 3.12, se detiene y dice qué hacer.
+Si falta la grabación, o Python es anterior a 3.12, se detiene y dice qué falta.
 
 ## Evaluar las notas
+
+Una **corrida** es una evaluación de varias notas.
 
 ```bash
 uv run trial-screening evaluate --notes unlabeled
@@ -25,7 +27,7 @@ Corrida 1, asistente: 30 notas evaluadas y 0 no procesadas.
 Avisos guardados: 16.
 ```
 
-Una corrida es una evaluación de varias notas. Se guarda en `output/results.db` con un número, que piden los demás comandos. `unlabeled` son las 30 notas de desarrollo, sin respuesta oficial, con las que se construyó el sistema; con `--notes all` se evalúan las 60 del paquete.
+Cada corrida se guarda en `output/results.db` con un número, que piden los demás comandos. `unlabeled` son las 30 notas de desarrollo, sin respuesta oficial, con las que se construyó el sistema; con `--notes all` se evalúan las 60 del paquete.
 
 Los avisos se crean solos: uno por cada posible candidato y por cada paciente por revisar.
 
@@ -53,7 +55,7 @@ uv run trial-screening evaluate --notes unlabeled --model claude
 
 Cada vez que se le pregunta a un modelo, sus respuestas quedan en una grabación en `data/recorded/`, y el comando muestra el nombre del archivo. Con `--recording ARCHIVO` se repiten sin volver a preguntar. De las notas del paquete hay dos publicadas: la que se usa por defecto, del modelo local, y `data/recorded/claude.json`. Una grabación sirve mientras no cambien las instrucciones del modelo ni las notas.
 
-`--model` y `--recording` valen solo para el asistente: con las palabras clave (`--evaluator keyword_rule`) o con `--count-only` dan un error. Tampoco se pueden pedir juntos un modelo y una grabación, salvo para completarla con la segunda lectura.
+`--model`, `--recording` y `--verify` valen solo para el asistente: con las palabras clave (`--evaluator keyword_rule`) o con `--count-only` dan un error. Tampoco se pueden pedir juntos un modelo y una grabación, salvo para completarla con la segunda lectura.
 
 ### Cómo se confirma cada dato
 
@@ -64,6 +66,8 @@ Lo dice `--verify`, y cada opción es una estrategia. Cuál conviene según el c
 | **IA con rieles:** `code`, por defecto | El que el código también lee en la nota | Sí |
 | **IA con rieles y segunda lectura:** `second-round` | Además, si el código no reconoce la frase, el que el modelo repite al leerlo otra vez, sin saber qué respondió antes. Para descartar a un paciente sigue haciendo falta el código | Sí |
 | **IA sin rieles:** `none` | El que dio el modelo, si su cita está en la nota | No: es solo para comparar |
+
+Los rieles evitan que un error de la IA llegue a la decisión: el código comprueba cada dato, y si no puede, lo mira una persona.
 
 ```bash
 uv run trial-screening evaluate --notes unlabeled --model ollama --verify second-round
@@ -113,27 +117,30 @@ Hace lo mismo que los comandos, en una página para quien evalúa, otra para el 
 
 Los comandos de esta sección usan las grabaciones publicadas: no piden un modelo, tardan segundos y repiten la tercera medición. Cada `evaluate` muestra el número de su corrida. Aquí se supone que no había otras.
 
-**Las 30 notas oficiales.** Se evalúan las mismas notas con el asistente y con las palabras clave, y se miden juntas:
+**Las 30 notas oficiales.** Se evalúan las mismas notas con las cuatro estrategias. `measure` mide la IA con rieles junto a las palabras clave, y `compare` pone las cuatro en una tabla, y dice qué se gana y qué se paga con cada una:
 
 ```bash
 uv run trial-screening evaluate --notes all
 uv run trial-screening evaluate --notes all --evaluator keyword_rule
+uv run trial-screening evaluate --notes all --verify none
+uv run trial-screening evaluate --notes all --verify second-round
 uv run trial-screening measure --official --run 1 --compare-with 2
+uv run trial-screening compare --official --runs 3 1 4 2
 ```
 
-Para Claude Haiku, el primero lleva `--recording data/recorded/claude.json`. Dan las cifras publicadas, y CA3 (ningún dato personal a la vista) queda «pendiente», porque la lista de datos personales no se publica. También son las de la segunda medición, menos sus repeticiones. La grabación de la primera medición no se publica.
+Para Claude Haiku, los tres que usan el asistente llevan `--recording data/recorded/claude.json`. Dan las cifras publicadas, y CA3 (ningún dato personal a la vista) queda «pendiente», porque la lista de datos personales no se publica. También son las de la segunda medición, menos sus repeticiones. La grabación de la primera medición no se publica.
 
-**Las estrategias, en las 12 notas nuevas.** `compare` pone varias corridas de las mismas notas en una tabla, y dice qué se gana y qué se paga con cada una:
+**Las cuatro estrategias, en las 12 notas nuevas.** Son las corridas 5 a 8:
 
 ```bash
 uv run trial-screening evaluate --own-notes data/trap-cases/second-reserved-notes.toml --recording data/recorded/new-notes/ollama.json --verify none
 uv run trial-screening evaluate --own-notes data/trap-cases/second-reserved-notes.toml --recording data/recorded/new-notes/ollama.json --verify code
 uv run trial-screening evaluate --own-notes data/trap-cases/second-reserved-notes.toml --recording data/recorded/new-notes/ollama.json --verify second-round
 uv run trial-screening evaluate --own-notes data/trap-cases/second-reserved-notes.toml --evaluator keyword_rule
-uv run trial-screening compare --runs 3 4 5 6
+uv run trial-screening compare --runs 5 6 7 8
 ```
 
-Los errores de esas notas, uno por uno, salen con `measure --run 4 --compare-with 6`. Para Claude Haiku, la grabación es `data/recorded/new-notes/claude.json`. Los resultados están en los [reportes](../reports/README.md), y cada uno dice la versión del código que midió.
+Los errores de esas notas, uno por uno, salen con `measure --run 6 --compare-with 8`. Para Claude Haiku, la grabación es `data/recorded/new-notes/claude.json`. Los resultados están en los [reportes](../reports/README.md), y cada uno dice la versión del código que midió.
 
 **Qué muestra `measure`.** Los aciertos, las condiciones que se cumplen y cada error, del más grave al menos grave. Con `--official` compara con las 30 respuestas oficiales; sin esa opción, con respuestas propias, que sirven para encontrar errores y no para decir cuánto acierta. Además se puede:
 

@@ -1,6 +1,6 @@
 # Avisar al médico y registrar su respuesta
 
-Toma un resultado ya guardado, arma un aviso corto y lo guarda. Después registra qué hizo el médico con él. Todo es código, sin modelo.
+Toma un resultado ya guardado (los códigos, los 7 criterios con su cita y el resultado), arma un aviso corto y lo guarda. Después registra qué hizo el médico con él. Todo es código, sin modelo.
 
 - **Propósito:** que el médico se entere a tiempo y decida con evidencia, sin leer la nota completa.
 - **Usuarios:** el médico tratante lo recibe y responde. También sirve al equipo científico, que necesita saber qué dato falta, y al responsable de privacidad.
@@ -8,7 +8,7 @@ Toma un resultado ya guardado, arma un aviso corto y lo guarda. Después registr
 
 ## Cómo se ve un aviso
 
-Los tres primeros salen de las notas de desarrollo, con las que se construyó el sistema, y los otros dos, de los [casos propios](../../data/trap-cases/README.md). En todos, los datos los leyó el modelo:
+Los tres primeros salen de las notas de desarrollo, con las que se construyó el sistema, y los otros dos, de los [casos propios](../../data/trap-cases/README.md). En todos, los datos los leyó el modelo. «Palabras» es el largo del aviso; el máximo es 60 ([más abajo](#que-siempre-quepa)):
 
 | Caso | Palabras | Texto |
 |---|---|---|
@@ -76,7 +76,7 @@ faltan: si algo falla, la corrida no se pierde, y se crean después con `generat
 
 - **Criterios de aceptación:**
   - selecciona todos los posibles candidatos y los «revisar», y ningún otro (R7, S3);
-  - correr `generate-alerts` sobre una corrida que ya tiene sus avisos no los repite;
+  - correr `generate-alerts` sobre una corrida que ya tiene sus avisos no los repite (es criterio nuestro: R7 no lo pide);
   - la corrida se indica siempre ([D82](minor-decisions.md#d82)).
 - **Si falla:** no se genera ninguno y se informa el error. Los resultados no se pierden y se puede volver a correr.
 - **Qué no hace:** no cambia el resultado ni ordena a los pacientes por prioridad.
@@ -116,10 +116,10 @@ El último título no es «Sin exclusiones», que sería falso si una está por 
 ### Que siempre quepa
 
 - **Resguardo:** si el aviso pasa de 60 palabras, salen las citas del criterio que más palabras suma, y en su lugar queda su nombre. Se repite hasta que quepa, y al final se dice una vez «Ver detalle»
-  ([D72](minor-decisions.md#d72)). Nunca omite lo que falta, el código del paciente ni que la decisión es del médico.
+  (S4, [D72](minor-decisions.md#d72)). Nunca omite lo que falta, el código del paciente ni que la decisión es del médico.
 - **Qué se pierde:** la cita más larga podría ser justo la que hay que confirmar, como «Insulina suspendida». El médico la ve en el detalle.
 - **Siempre cabe:** sin ninguna cita, el aviso más largo tiene 56 palabras. Una prueba recorre las 64.512 combinaciones de valores y motivos que dan las reglas.
-- **Cuánto se usa:** en las 30 notas de desarrollo, los 16 avisos tienen entre 47 y 54 palabras y ninguno perdió una cita. En las 14 notas propias de ajuste, que traen frases más largas, la perdieron 3 de 10.
+- **Cuánto se usa:** en las 30 notas de desarrollo, los 16 avisos tienen entre 47 y 54 palabras y ninguno perdió una cita. En las 14 notas de ajuste, que traen frases más largas, la perdieron 3 de 10.
 
 ## Paso 3. Guardar
 

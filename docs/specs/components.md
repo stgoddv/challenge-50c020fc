@@ -54,8 +54,8 @@ El orden para leer los archivos de `assistant`, `measurement`, `privacy` y `note
 | Las instrucciones del modelo | `assistant/instructions.md` | **Invalida las grabaciones** |
 | El modelo o sus parámetros | `assistant/ollama.py` o `assistant/claude.py` | **Invalida las grabaciones** de ese modelo |
 | Qué se acepta de lo que responde el modelo | `assistant/verification.py` y `assistant/mentions.py` | Las reglas están en [Verificar una cita](verification.md#las-reglas) |
-| Cuándo se pregunta otra vez, y qué se acepta de esa respuesta | `assistant/second_round.py`. Que no descarte, `add_unless_discarding` en `eligibility.py` | [La segunda ronda](verification.md#la-segunda-ronda) |
-| Las preguntas de la segunda ronda | `assistant/second-questions.toml` | **Invalida las segundas rondas** grabadas, y no las primeras |
+| Cuándo se pregunta otra vez, y qué se acepta de esa respuesta | `assistant/second_round.py`. Que no descarte, `add_unless_discarding` en `eligibility.py` | [La segunda lectura](verification.md#la-segunda-ronda) |
+| Las preguntas de la segunda lectura | `assistant/second-questions.toml` | **Invalida las segundas lecturas** grabadas, y no las primeras |
 | Una palabra o un nombre que se oculta, o que nunca se oculta | `privacy/vocabulary.py` y `privacy/common_names.txt` | Invalida una grabación si cambia el texto enviado de alguna de sus notas |
 | Un texto del aviso | `alerts.py` | La medición tiene su propia copia de los títulos, en `measurement/alert_checks.py`: una prueba falla si difieren |
 | Los nombres en español de criterios, valores y resultados | `study/wording.py` | Los usan los avisos, las consultas y el reporte |
@@ -70,7 +70,7 @@ El orden para leer los archivos de `assistant`, `measurement`, `privacy` y `note
 - las palabras de una lista cerrada **o su orden:** `DiabetesType`, `PregnancyStatus`, `InsulinUse` y `ParticipationStatus`, en `domain.py`, y `FactStatus`, en `assistant/extraction.py`. Es fácil no verlo: ordenar una lista parece inofensivo;
 - el texto de una nota después de ocultar sus datos personales.
 
-Una prueba avisa de los cuatro primeros casos. Otra revisa todas las notas de las dos grabaciones oficiales, porque un cambio al ocultar datos personales impediría repetir la medición oficial. Si falla, dice solo cuántas no calzan: ni cuáles, ni su texto, ni lo que
+Una prueba avisa de los cuatro primeros casos. Otra revisa todas las notas de las dos grabaciones de las 60 notas del paquete, porque un cambio al ocultar datos personales impediría repetir la medición oficial. Si falla, dice solo cuántas no calzan: ni cuáles, ni su texto, ni lo que
 respondió el modelo. Una grabación que no sirve detiene la corrida.
 
 **Qué no la invalida.** Mover código o cambiar la verificación, los criterios, los avisos o el reporte. Pero cualquier cambio en `src/`, incluso un comentario, es otra versión del código, y dos corridas de versiones distintas no se comparan
@@ -211,7 +211,7 @@ alguna tabla.
 
 Hay dos, `ollama` y `claude`, cada uno en su archivo y con tres funciones ([D24](minor-decisions.md#d24)):
 
-- preguntar: recibe el texto autorizado y, en la segunda ronda, el criterio, y devuelve la respuesta y sus tokens;
+- preguntar: recibe el texto autorizado y, en la segunda lectura, el criterio, y devuelve la respuesta y sus tokens;
 - decir qué modelo responde;
 - dar la huella de lo que se le pide, un código que cambia si cambian las instrucciones, el formato o los parámetros.
 
@@ -232,8 +232,8 @@ después de buscar datos personales en la grabación ([D26](minor-decisions.md#d
 
 | Archivos | Qué traen |
 |---|---|
-| `ollama.json` y `claude.json` | Las 60 notas del paquete, con las respuestas de la segunda medición y la segunda ronda de la tercera |
-| Los mismos nombres, en `new-notes/` | Las 12 [notas nuevas](../../data/trap-cases/README.md#segundos-reservados) |
+| `ollama.json` y `claude.json` | Las 60 notas del paquete, con las respuestas de la segunda medición y la segunda lectura de la tercera |
+| Los mismos nombres, en `new-notes/` | Las 12 [notas nuevas](../../data/trap-cases/README.md#notas-nuevas) |
 
 Varias pruebas evalúan y miden con cada una de las cuatro, y exigen las mismas cifras que sus reportes.
 
@@ -241,7 +241,7 @@ Varias pruebas evalúan y miden con cada una de las cuatro, y exigen las mismas 
 
 - qué modelo respondió y la huella de lo que se le pide;
 - por cada nota, su código, el texto enviado, la respuesta o el motivo de la falla, y los tokens y el tiempo de todos los intentos;
-- si se pidió la segunda ronda, la huella de esas preguntas y, por cada una, lo mismo que una nota y su criterio ([D154](minor-decisions.md#d154)).
+- si se pidió la segunda lectura, la huella de esas preguntas y, por cada una, lo mismo que una nota y su criterio ([D154](minor-decisions.md#d154)).
 
 **Qué no trae:** nada de la cuenta ni de la sesión de Claude; las instrucciones, que están en git; las notas bloqueadas, que no se envían; ni los intentos que fallaron antes de una respuesta.
 
@@ -251,16 +251,16 @@ Varias pruebas evalúan y miden con cada una de las cuatro, y exigen las mismas 
 - Cada nota se busca por su código. Se pueden evaluar solo algunas de sus notas, pero si falta una de las pedidas, la corrida se detiene.
 - Una nota que falló vuelve a quedar «no procesada».
 - No sirve si cambió [algo de lo que la invalida](#si-quieres-cambiar-algo).
-- Sin la segunda ronda, sirve para `code` y `none`. Con `second-round`, la corrida se detiene (`no_second_round`).
+- Sin la segunda lectura, sirve para `code` y `none`. Con `second-round`, la corrida se detiene (`no_second_round`).
 
-**Completar una grabación.** `evaluate --model ollama --recording ARCHIVO --verify second-round` toma las respuestas de ese archivo, hace solo la segunda ronda, y escribe otro con las dos partes y con las notas que se pidió evaluar.
+**Completar una grabación.** `evaluate --model ollama --recording ARCHIVO --verify second-round` toma las respuestas de ese archivo, hace solo la segunda lectura, y escribe otro con las dos partes y con las notas que se pidió evaluar.
 
 - Tiene que ser el mismo modelo (`recording_of_another_model`).
 - Antes de preguntar se comprueba que estén todas las notas, con el mismo texto.
-- Si ya trae la segunda ronda de hoy, no pregunta nada ni escribe otro archivo.
+- Si ya trae la segunda lectura de hoy, no pregunta nada ni escribe otro archivo.
 
 **Retirar una nota,** si en lo enviado aparece un dato personal. Se hace en una copia con otro nombre, porque la corrida sigue con la original ([T20](known-limits.md#t20)). Una persona deja en la copia `"sent_text": null`, `"answer": null` y `"failure": "possible_personal_data"`, también en
-cada pregunta de la segunda ronda de esa nota. Si falta uno de los tres, el archivo no se puede usar (`unreadable_recording`): con el texto todavía ahí, se publicaría el dato.
+cada pregunta de la segunda lectura de esa nota. Si falta uno de los tres, el archivo no se puede usar (`unreadable_recording`): con el texto todavía ahí, se publicaría el dato.
 
 ## Por dónde entra el usuario
 

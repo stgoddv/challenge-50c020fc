@@ -87,7 +87,7 @@ Instrucciones y ejemplos en español, con campos y valores en inglés. Es una ex
 | Bilingüe | Ninguna ventaja medida, más del doble de instrucciones y dos versiones que pueden contradecirse. En [otro sistema de GenSIE][26], los prompts más largos empeoraron a los modelos chicos |
 | Traducir las notas | Empeora la extracción y rompe la cita literal (R3) |
 
-- **No se compararon idiomas en este sistema.** Con las instrucciones en español se llegó a la meta. Con notas tan pocas no se vería una diferencia de 1 o 2 puntos, que es la que anticipan los estudios, y mejorar la redacción pesa más.
+- **No se compararon idiomas en este sistema.** Con las instrucciones en español se llegó a la meta. Con tan pocas notas no se vería una diferencia de 1 o 2 puntos, que es la que anticipan los estudios, y mejorar la redacción pesa más.
 - **Una cita traducida no pasa como dato bueno,** porque el código comprueba que el texto citado esté en la nota
   ([D4](../decisions.md#d4), [D5](../decisions.md#d5)).
 

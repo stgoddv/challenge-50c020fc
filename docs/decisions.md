@@ -1,6 +1,6 @@
 # Decisiones principales
 
-Las 17 decisiones técnicas que dan forma al sistema: qué se decidió, por qué, qué se descartó y qué cuesta. Todas están vigentes. Los detalles, de D18 en adelante, están en [decisiones menores](specs/minor-decisions.md). Lo que le toca responder a la clínica, en [supuestos](assumptions.md).
+Las 17 decisiones técnicas que dan forma al sistema: qué se decidió, por qué, qué se descartó y qué cuesta. Todas están vigentes. D7 era un punto de partida por probar: ya se midió, y el resultado está en su ficha. Los detalles, de D18 en adelante, están en [decisiones menores](specs/minor-decisions.md). Lo que le toca responder a la clínica, en [supuestos](assumptions.md).
 
 R1 a R8 son las reglas que debe cumplir el sistema, y CA1 a CA7, sus criterios de aceptación ([requisitos](specs/requirements.md)).
 
@@ -61,7 +61,7 @@ R1 a R8 son las reglas que debe cumplir el sistema, y CA1 a CA7, sus criterios d
 
 - **Decisión.** El código comprueba que la cita exista, lee por su cuenta todas las menciones de cada criterio y compara. Si no lee lo mismo que el modelo, o la nota se contradice, el criterio queda sin información. Nunca reemplaza la respuesta del modelo por la suya ([las reglas](specs/verification.md)).
 - **Por qué.** «Glicemia 121» está en la nota y no respalda una HbA1c de 121 (R2, R5). Para que pase un error tienen que equivocarse los dos sobre el mismo texto.
-- **Se puede elegir.** Esto es **IA con rieles**, la forma por defecto: los rieles evitan que un error del modelo llegue a la decisión. Con la **segunda lectura**, si el código no reconoce la frase, basta que el modelo repita el dato. Como puede repetir su error, no puede dejar fuera a un paciente, y no vale si el código lee otra cosa ([D153](specs/minor-decisions.md#d153)).
+- **Se puede elegir.** Esto es **IA con rieles**, la forma por defecto: los rieles reducen la posibilidad de que un error del modelo llegue a la decisión. Con la **segunda lectura**, si el código no reconoce la frase, basta que el modelo repita el dato. Como puede repetir su error, no puede descartar a un paciente, y no vale si el código lee otra cosa ([D153](specs/minor-decisions.md#d153)).
 - **Se descartó.**
   - Aceptar si la cita existe: no detecta un dato mal atribuido.
   - Buscar un «no» en toda la frase: el de «no fuma» contamina «usa insulina».

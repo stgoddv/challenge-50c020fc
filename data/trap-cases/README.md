@@ -16,7 +16,7 @@ ninguna suspensión. Los casos propios cubren lo que falta.
 | [Respuestas falsas](#respuestas-falsas) | Que se rechace un dato sin respaldo y se acepte uno bueno | 18 pruebas cortas | [`test_verification.py`](../../tests/test_verification.py) |
 | [Notas difíciles](#notas-difíciles) | Lo mismo que las de ajuste, con frases nuevas. Se reservaron para la primera medición | 10 notas | [`reserved-notes.toml`](reserved-notes.toml) |
 | [Notas de insulina](#notas-de-insulina) | Lo que se corrigió después de la primera medición, con frases nuevas | 4 notas | [`insulin-notes.toml`](insulin-notes.toml) |
-| [Notas nuevas](#segundos-reservados) | Las tres formas de confirmar un dato, con frases nuevas. Se reservaron para la tercera medición | 12 notas | [`second-reserved-notes.toml`](second-reserved-notes.toml) |
+| [Notas nuevas](#notas-nuevas) | Las tres formas de confirmar un dato, con frases nuevas. Se reservaron para la tercera medición | 12 notas | [`second-reserved-notes.toml`](second-reserved-notes.toml) |
 
 Son 114 en total. La cantidad es criterio nuestro: cubre lo que piden los requisitos y las formas que conocemos de mostrar un dato personal. Si aparece una falla de un tipo que no cubren, se agregan casos de ese tipo. Las redacciones que se pensaron y no se
 cubren están en [posibles reglas](../../docs/specs/possible-rules.md#posibles-reglas-si-aparecen-casos).
@@ -26,7 +26,7 @@ cubren están en [posibles reglas](../../docs/specs/possible-rules.md#posibles-r
 | Notas | Quién las escribió | Cómo se revisaron las respuestas |
 |---|---|---|
 | 14 de ajuste | Un agente que conocía las reglas | Otro las respondió sin verlas. Coincidió en 13; la otra es la de [«DM2»](#notas-de-ajuste) |
-| 10 difíciles | Otro, sin ver las reglas | Otro las respondió sin verlas. Coincidió en las 10 |
+| 10 difíciles | Otro, sin ver las reglas de verificación, las posibles reglas, las instrucciones del modelo ni las notas de ajuste | Otro las respondió sin verlas. Coincidió en las 10 |
 | 4 de insulina | Otro, sin ver el código ni las reglas | Las revisó un modelo |
 | 12 nuevas | Otro, sin ver el código | Un modelo distinto de los que se miden las respondió sin verlas. Coincidió en todas |
 
@@ -96,10 +96,10 @@ Cuatro notas con la palabra «insulinoterapia»: un uso, una negación, un plan 
 
 En la del plan (CASO-512) se espera «posible candidato», porque el criterio es el uso y la nota dice qué toma hoy. «Revisar» también es defendible (R5).
 
-## Segundos reservados
+## Notas nuevas
 
 Son las **12 notas nuevas,** de `CASO-520` a `CASO-531`. Seis son notas corrientes escritas de otra forma, y seis traen una dificultad a propósito. Prueban las tres
-[formas de confirmar un dato](../../docs/specs/verification.md#elegir-cómo-se-confirma-cada-dato): la segunda ronda se había probado solo con notas ya conocidas. En 4 de ellas alguna respuesta esperada se podría discutir, y está anotado junto a cada una.
+[formas de confirmar un dato](../../docs/specs/verification.md#elegir-cómo-se-confirma-cada-dato): la segunda lectura se había probado solo con notas ya conocidas. En 4 de ellas alguna respuesta esperada se podría discutir, y está anotado junto a cada una.
 
 **Se usaron en la tercera medición,** con todo congelado, y no se corrigió nada con ellas ([resultados](../../reports/README.md#qué-estrategia-elegir)). Ya no son reservadas: para comprobar un cambio con frases nuevas hay que escribir otras. Sus grabaciones se
 publican, para repetir la comparación sin un modelo.
@@ -137,5 +137,5 @@ enteros ni en parte; `must_keep`, lo que debe seguir igual; `covered`, que es `f
 **Qué no hacer**
 
 - No abrir ni imitar las 30 notas oficiales.
-- No copiar ni parafrasear un caso de ajuste para las notas reservadas.
+- No copiar ni parafrasear un caso de ajuste para las notas difíciles ni para las nuevas.
 - No cambiar una respuesta esperada porque el sistema dio otra, salvo que esté mal. En ese caso se anota el porqué.

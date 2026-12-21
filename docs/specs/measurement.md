@@ -137,8 +137,8 @@ En los dos primeros casos dice además si falta la lista, o una nota en ella. Si
 
 **Dos cuidados con la grabación:**
 
-- Si trae una segunda ronda, se busca también en ella, aunque la corrida no la haya usado: el archivo se puede publicar.
-- **Una grabación usada en una corrida no se edita ni se reemplaza.** Cada corrida deja anotado el nombre de la suya ([D25](minor-decisions.md#d25)). La medición lee la que haya hoy con ese nombre, y no nota el cambio ([T20](known-limits.md#t20)).
+- Si trae una segunda lectura, se busca también en ella, aunque la corrida no la haya usado: el archivo se puede publicar.
+- **Una grabación usada en una corrida no se edita ni se reemplaza.** Cada corrida deja anotado el nombre de la suya, para no medir con la de otra ([D25](minor-decisions.md#d25)). La medición lee la que haya hoy con ese nombre, y no nota el cambio ([T20](known-limits.md#t20)).
 
 #### Qué no se mide
 
@@ -153,7 +153,7 @@ Si una cita respalda su criterio: eso se revisa a mano, como dice el plan. Tampo
   - las notas correctas por completo, los aciertos por criterio y, de los errores, cuántos son inventados, omitidos, mal leídos o de una nota no procesada;
   - los errores, del más grave al menos grave, como en el [plan](evaluation-plan.md#2-qué-error-es-peor), con la cita y el motivo, para elegir los 3 que se explican (CA7);
   - cuántos criterios quedaron «no verificado», sin juzgarlos. Sale de lo guardado, así que no ve un rechazo que no cambió el criterio: la fecha de una diabetes tipo 1, o un embarazo que no aplica;
-  - el tiempo por nota, sin promedio: la primera respuesta, con el modelo recién cargado, tarda varias veces más y lo movería. El tiempo y los tokens suman todos los intentos y las preguntas de la segunda ronda, si se usó;
+  - el tiempo por nota, sin promedio: la primera respuesta, con el modelo recién cargado, tarda varias veces más y lo movería. El tiempo y los tokens suman todos los intentos y las preguntas de la segunda lectura, si se usó;
   - la mediana es el menor valor que cubre la mitad de las notas: con 30, la 15.ª. El p95 cubre el 95 %. Así, cada cifra es siempre el tiempo de una nota que existe, y se comprueba a mano ([D132](minor-decisions.md#d132)).
 - **Qué aclara:**
   - qué corridas midió, con qué modelo y versión, y cómo se confirmaron sus datos ([D152](minor-decisions.md#d152)). Si el código que mide es de otra versión, lo advierte, porque las cifras podrían venir del cambio. No se detiene: impediría repetir la medición más adelante;
@@ -246,11 +246,11 @@ dice la versión que midió.
 
 | Medición | Etiqueta | Qué cambió |
 |---|---|---|
-| Primera | `first-measurement` | Es la única a ciegas, salvo en NOTA-025 y NOTA-028. Una de las 10 notas propias reservadas no cumplió CA5, el uso de insulina |
-| Segunda | `second-measurement` | Solo que el asistente reconoce «insulinoterapia» ([D150](minor-decisions.md#d150)). Se agregó una corrida con Claude Haiku |
+| Primera | `first-measurement` | Es la única a ciegas, salvo en NOTA-025 y NOTA-028. Una de las 10 notas difíciles, las que se reservaron para la primera medición, no cumplió CA5, el uso de insulina |
+| Segunda | `second-measurement` | Cambió en el código solo que el asistente reconoce «insulinoterapia» ([D150](minor-decisions.md#d150)). Además se corrió Claude Haiku |
 | Tercera | `third-measurement` | Compara las [formas de confirmar un dato](verification.md#elegir-cómo-se-confirma-cada-dato), con los dos modelos |
 
-**En las dos primeras,** después de congelar y de correr las notas propias reservadas ([D93](minor-decisions.md#d93)):
+**En las dos primeras,** después de congelar y de correr las 10 notas difíciles ([D93](minor-decisions.md#d93)):
 
 1. Se ocultaron y revisaron las 60 notas, sin enviar nada al modelo, y se miraron solo conteos.
 2. Se hizo una corrida del asistente con el modelo local, que es la oficial, y una de la regla simple. Después, dos más con el local, para ver si cambia el resultado. Los avisos se crean solos al evaluar; si no se pudieron guardar, se crean con `generate-alerts` antes de medir.
@@ -260,6 +260,6 @@ dice la versión que midió.
 
 **En la tercera:**
 
-- Se corrieron por primera vez las 12 [notas nuevas](../../data/trap-cases/README.md#segundos-reservados), con las tres formas y la regla simple.
-- En las 60 notas del paquete no se volvió a hacer la primera pregunta: se completaron las grabaciones de la segunda medición con la segunda ronda, que no hizo ninguna. Por defecto, las cifras son las mismas.
+- Se corrieron por primera vez las 12 [notas nuevas](../../data/trap-cases/README.md#notas-nuevas), con las tres formas y la regla simple.
+- En las 60 notas del paquete no se volvió a hacer la primera pregunta: se completaron las grabaciones de la segunda medición con la segunda lectura, que no hizo ninguna. Por defecto, las cifras son las mismas.
 - Se buscaron datos personales en las dos grabaciones de las notas nuevas con las reglas, y también el nombre, el RUT, el teléfono y el correo inventados de CASO-524. Solo apareció una fecha con números, que es una falsa alarma.

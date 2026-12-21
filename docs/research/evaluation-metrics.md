@@ -4,7 +4,7 @@ Fecha de la investigación: 2026-12-18. Los cálculos son propios y usan sistema
 
 ## Pregunta
 
-Con 30 notas etiquetadas, tres resultados posibles y un error prohibido (descartar a un candidato), ¿qué métrica resume el
+Con 30 notas oficiales, tres resultados posibles y un error prohibido (descartar a un candidato), ¿qué métrica resume el
 acierto sin esconder ese error, y cuánta ventaja sobre la regla simple hace falta para no atribuirla al azar?
 
 ## Respuesta corta
@@ -193,7 +193,7 @@ Los tres límites, sin las condiciones ni las medidas que los acompañan, acepta
 | Da por verificado un dato ausente en 3 de los 6 «revisar» | 27 | CA4 si falta la HbA1c. Lo demás, solo en la precision |
 | Acierta los 14 «no candidato» por un motivo equivocado | 30 | Aciertos por criterio |
 | Deja un nombre visible que sus reglas no ven | 30 | Búsqueda de datos personales con una lista independiente |
-| Descarta candidatos con frases distintas a las oficiales | 29 | Casos reservados |
+| Descarta candidatos con frases distintas a las oficiales | 29 | Notas difíciles |
 | Cambia de respuesta en 6 notas según la corrida | 28 | Notas con el mismo resultado en todas las corridas |
 
 Y rechazarían estos tres:

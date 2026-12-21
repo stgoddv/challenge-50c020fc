@@ -4,7 +4,21 @@ from dataclasses import replace
 
 import pytest
 
-from measurement_cases import ANSWERS, CANDIDATE, OTHER_RUN, RUN, TEXTS, measure, obtain
+from measurement_cases import (
+    ANSWERS,
+    CANDIDATE,
+    MET,
+    NOT_CANDIDATE,
+    NOT_MET,
+    OTHER_RUN,
+    REVIEW,
+    RUN,
+    TEXTS,
+    build_run,
+    expect,
+    measure,
+    obtain,
+)
 from trial_screening.assistant.recording import Exchange, Recording
 from trial_screening.domain import Evaluator, UnprocessedNote, UnprocessedReason, Verification
 from trial_screening.measurement.comparison import TRADE_OFFS, write_comparison
@@ -49,8 +63,8 @@ def test_each_run_has_its_column_and_each_figure_its_row():
         sent_out={2},
     )
     assert [line for line in report.splitlines() if line.startswith("|")] == [
-        "|  | Corrida 1: Asistente, invented:1b, sin confirmar "
-        "| Corrida 2: Asistente, invented:1b, confirma el código | Corrida 3: Regla simple |",
+        "|  | Corrida 1: Asistente, invented:1b, sin verificación extra "
+        "| Corrida 2: Asistente, invented:1b, con verificación extra | Corrida 3: Regla simple |",
         "| --- | --- | --- | --- |",
         "| Candidatos descartados por error | {0} | {0} | {0} |".format(
             "**1 de 3, fuera del límite**"
@@ -59,11 +73,42 @@ def test_each_run_has_its_column_and_each_figure_its_row():
         "| **Resultados correctos** | **4 de 10** | **5 de 10** | **4 de 10** |",
         "| Candidatos falsos | 1 | 1 | 1 |",
         "| Enviadas a «revisar» | 3; lo correcto: 2 | 3; lo correcto: 2 | 3; lo correcto: 2 |",
+        "| Revisión innecesaria | 2 | 2 | 2 |",
         "| No procesadas | 1 | 0 | 1 |",
         "| Criterios correctos, de 7 por nota | 57 de 70 | 64 de 70 | 57 de 70 |",
         "| Segundos por nota (mediana / máximo) | 8,0 / 13,0 | 8,0 / 13,0 | Sin modelo |",
         "| ¿El texto sale del equipo? | No | Sí | No |",
+        "| Recall | 33 % (1 de 3) | 33 % (1 de 3) | 33 % (1 de 3) |",
+        "| Precision | 50 % (1 de 2) | 50 % (1 de 2) | 50 % (1 de 2) |",
+        "| NPV | 50 % (2 de 4) | 60 % (3 de 5) | 50 % (2 de 4) |",
+        "| Accuracy | 40 % (4 de 10) | 50 % (5 de 10) | 40 % (4 de 10) |",
+        "| Abstention rate | 30 % (3 de 10) | 30 % (3 de 10) | 30 % (3 de 10) |",
     ]
+
+
+def compare_notes(answers, *evaluations):
+    """The table of one run that has only these notes."""
+    measurement = measure(build_run(*evaluations), answers)
+    return write_comparison(AnswerGroup.OWN, [measurement], (), "3f9a")
+
+
+def test_a_rate_without_cases_says_so_instead_of_dividing_by_zero():
+    """No candidate was expected or marked, so neither recall nor precision means anything."""
+    answers = {"NOTA-104": ANSWERS["NOTA-104"]}
+    report = compare_notes(answers, obtain("NOTA-104", NOT_CANDIDATE, insulin=MET))
+    assert "| Recall | Sin casos |" in report
+    assert "| Precision | Sin casos |" in report
+    assert "| NPV | 100 % (1 de 1) |" in report
+
+
+def test_a_half_rounds_up():
+    """7 of 8 is 87,5 %, and 1 of 8 is 12,5 %."""
+    answers = {f"NOTA-20{number}": expect(NOT_CANDIDATE, age=NOT_MET) for number in range(1, 9)}
+    obtained = [obtain(note_id, NOT_CANDIDATE, age=NOT_MET) for note_id in answers]
+    obtained[0] = obtain("NOTA-201", REVIEW, age=NOT_MET)
+    report = compare_notes(answers, *obtained)
+    assert "| Accuracy | 88 % (7 de 8) |" in report
+    assert "| Abstention rate | 13 % (1 de 8) |" in report
 
 
 def test_a_candidate_that_was_not_processed_is_not_counted_as_kept():

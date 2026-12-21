@@ -402,7 +402,7 @@ def test_a_repetition_verifies_in_the_same_way():
 def test_the_report_names_the_strategy():
     run = replace(RUN, verification=Verification.NONE)
     report = write_report(AnswerGroup.OWN, measure(run, ANSWERS, recording=record()))
-    assert "| 1 | Asistente, invented:1b, sin confirmar | 2026" in report
+    assert "| 1 | Asistente, invented:1b, sin verificación extra | 2026" in report
 
 
 def test_a_run_without_verification_has_its_alerts_checked_as_any_other():

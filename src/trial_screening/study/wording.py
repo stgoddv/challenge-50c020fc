@@ -41,8 +41,8 @@ OUTCOME_BY_WORD = {
 
 EVALUATOR_NAMES = {Evaluator.ASSISTANT: "asistente", Evaluator.KEYWORD_RULE: "regla simple"}
 VERIFICATION_NAMES = {
-    Verification.NONE: "sin confirmar",
-    Verification.CODE: "confirma el código",
+    Verification.NONE: "sin verificación extra",
+    Verification.CODE: "con verificación extra",
 }
 CRITERION_NAMES = {
     Criterion.AGE: "Edad",

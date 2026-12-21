@@ -15,20 +15,20 @@ Avisos guardados: 32.
 
 $ trial-screening list-alerts --run 1 --doctor MED-06
 
-Corrida 1, asistente, 2026-12-21 16:45 UTC
+Corrida 1, asistente, 2026-12-21 17:42 UTC
 
 Avisos de MED-06: 4
 
-PAC-325. Estado: generado, 2026-12-21 16:45 UTC
+PAC-325. Estado: generado, 2026-12-21 17:42 UTC
 PAC-325 podría calificar para el estudio EST-01. Falta en la nota: HbA1c. Se cumple: «74 años», diagnóstico («Diabetes mellitus tipo 2», «octubre de 2020»). Exclusiones que no se dan: embarazo (no aplica: edad), «VFG estimada 77 mL/min», «Sin insulina», «No participa en otros estudios clínicos». La decisión es suya.
 
-PAC-331. Estado: generado, 2026-12-21 16:45 UTC
+PAC-331. Estado: generado, 2026-12-21 17:42 UTC
 PAC-331 podría calificar para el estudio EST-01. Se cumple: «48 años», diagnóstico («Diabetes mellitus tipo 2», «noviembre de 2024»), «HbA1c 9,8 %». Exclusiones que no se dan: embarazo (no aplica: hombre), «VFG estimada 73 mL/min», «Sin insulina», «No participa en otros estudios clínicos». La decisión es suya.
 
-PAC-340. Estado: generado, 2026-12-21 16:45 UTC
+PAC-340. Estado: generado, 2026-12-21 17:42 UTC
 PAC-340 podría calificar para el estudio EST-01. Falta en la nota: uso de insulina. Se cumple: «47 años», diagnóstico («Diabetes mellitus tipo 2», «marzo de 2023»), «HbA1c 7,7 %». Exclusiones que no se dan: «Test de embarazo negativo», «VFG estimada 82 mL/min», «No participa en otros estudios clínicos». La decisión es suya.
 
-PAC-351. Estado: generado, 2026-12-21 16:45 UTC
+PAC-351. Estado: generado, 2026-12-21 17:42 UTC
 PAC-351 podría calificar para el estudio EST-01. Se cumple: «53 años», diagnóstico («Diabetes mellitus tipo 2», «abril de 2024»), «HbA1c 9,6 %». Exclusiones que no se dan: embarazo (no aplica: edad), «VFG estimada 109 mL/min», «No usa insulina», «No participa en otros estudios clínicos». La decisión es suya.
 
 Sin aviso, porque quedaron como «no candidato»: 1 (PAC-304)
@@ -38,7 +38,7 @@ Sin aviso, porque quedaron como «no candidato»: 1 (PAC-304)
 
 $ trial-screening show-patient --run 1 --patient PAC-340 --doctor MED-06
 
-Corrida 1, asistente, 2026-12-21 16:45 UTC
+Corrida 1, asistente, 2026-12-21 17:42 UTC
 
 PAC-340: revisar
 Causa: Uso de insulina
@@ -108,47 +108,54 @@ CA1, CA4 y CA5 se comprueban en las 30 notas con respuesta oficial. CA2, CA3 y C
 
 El reporte completo está en output/demo-report.md.
 
-6. Compara las dos formas de confirmar lo que dice el modelo, y la regla simple, en 12
-   notas nuestras con frases nuevas. Los resultados están en reports/README.md.
+6. Compara el modelo sin verificación extra, con verificación extra y la regla simple,
+   en las 48 notas difíciles que escribimos nosotros. Los resultados están en
+   reports/README.md.
 
-$ trial-screening evaluate --own-notes data/trap-cases/second-reserved-notes.toml --recording data/recorded/new-notes/ollama.json --verify none
+$ trial-screening evaluate --own-notes data/trap-cases/demanding-notes.toml --recording data/recorded/demanding-notes/ollama.json --verify none
 
-Corrida 3, asistente, sin confirmar: 12 notas evaluadas y 0 no procesadas.
-Avisos guardados: 9.
+Corrida 3, asistente, sin verificación extra: 48 notas evaluadas y 0 no procesadas.
+Avisos guardados: 33.
 
-$ trial-screening evaluate --own-notes data/trap-cases/second-reserved-notes.toml --recording data/recorded/new-notes/ollama.json --verify code
+$ trial-screening evaluate --own-notes data/trap-cases/demanding-notes.toml --recording data/recorded/demanding-notes/ollama.json --verify code
 
-Corrida 4, asistente: 12 notas evaluadas y 0 no procesadas.
-Avisos guardados: 10.
+Corrida 4, asistente: 48 notas evaluadas y 0 no procesadas.
+Avisos guardados: 39.
 
-$ trial-screening evaluate --own-notes data/trap-cases/second-reserved-notes.toml --evaluator keyword_rule
+$ trial-screening evaluate --own-notes data/trap-cases/demanding-notes.toml --evaluator keyword_rule
 
-Corrida 5, regla simple: 12 notas evaluadas y 0 no procesadas.
+Corrida 5, regla simple: 48 notas evaluadas y 0 no procesadas.
 
 $ trial-screening compare --runs 3 4 5
 
-# Comparación: 12 casos propios
+# Comparación: 48 casos propios
 
 > Son notas difíciles que escribimos nosotros, con su respuesta. Sirven para encontrar errores, no para decir cuánto acierta el sistema.
 
-|  | Corrida 3: Asistente, gemma4:e4b, sin confirmar | Corrida 4: Asistente, gemma4:e4b, confirma el código | Corrida 5: Regla simple |
+|  | Corrida 3: Asistente, gemma4:e4b, sin verificación extra | Corrida 4: Asistente, gemma4:e4b, con verificación extra | Corrida 5: Regla simple |
 | --- | --- | --- | --- |
-| Candidatos descartados por error | 0 de 5 | 0 de 5 | **2 de 5, fuera del límite** |
-| Otros descartes equivocados | 0 de 3 | 0 de 3 | **1 de 3, fuera del límite** |
-| **Resultados correctos** | **11 de 12** | **5 de 12** | **4 de 12** |
-| Candidatos falsos | 1 | 0 | 0 |
-| Enviadas a «revisar» | 3; lo correcto: 3 | 10; lo correcto: 3 | 7; lo correcto: 3 |
+| Candidatos descartados por error | 0 de 21 | 0 de 21 | **5 de 21, fuera del límite** |
+| Otros descartes equivocados | **1 de 12, fuera del límite** | 0 de 12 | **3 de 12, fuera del límite** |
+| **Resultados correctos** | **42 de 48** | **26 de 48** | **23 de 48** |
+| Candidatos falsos | 3 | 0 | 0 |
+| Enviadas a «revisar» | 11; lo correcto: 12 | 34; lo correcto: 12 | 26; lo correcto: 12 |
+| Revisión innecesaria | 2 | 22 | 17 |
 | No procesadas | 0 | 0 | 0 |
-| Criterios correctos, de 7 por nota | 81 de 84 | 37 de 84 | 55 de 84 |
-| Segundos por nota (mediana / máximo) | 5,9 / 20,8 | 5,9 / 20,8 | Sin modelo |
+| Criterios correctos, de 7 por nota | 326 de 336 | 219 de 336 | 263 de 336 |
+| Segundos por nota (mediana / máximo) | 6,0 / 20,8 | 6,0 / 20,8 | Sin modelo |
 | ¿El texto sale del equipo? | No | No | No |
+| Recall | 90 % (19 de 21) | 24 % (5 de 21) | 24 % (5 de 21) |
+| Precision | 86 % (19 de 22) | 100 % (5 de 5) | 100 % (5 de 5) |
+| NPV | 93 % (14 de 15) | 100 % (9 de 9) | 53 % (9 de 17) |
+| Accuracy | 88 % (42 de 48) | 54 % (26 de 48) | 48 % (23 de 48) |
+| Abstention rate | 23 % (11 de 48) | 71 % (34 de 48) | 54 % (26 de 48) |
 
 Los segundos son de todas las notas enviadas al modelo, y suman los reintentos.
 
 ## Qué se gana y qué se paga
 
-**Sin confirmar.** Se usa lo que dijo el modelo si su cita está en la nota. Puede responder más criterios. A cambio, un error suyo llega al resultado, y puede descartar a un candidato.
+**Sin verificación extra.** Se usa lo que dijo el modelo si su cita está en la nota. Puede responder más criterios. A cambio, un error suyo llega al resultado, y puede descartar a un candidato.
 
-**Confirma el código.** Un dato se usa solo si el código lee lo mismo. Para que pase un error, tienen que equivocarse los dos. A cambio, una frase clara que el código no conoce puede quedar en «revisar».
+**Con verificación extra.** Un dato se usa solo si el código lee lo mismo. Para que pase un error, tienen que equivocarse los dos. A cambio, una frase clara que el código no conoce puede quedar en «revisar».
 
 **Regla simple.** No usa un modelo, y responde al instante. A cambio, decide sola: ante una frase que no conoce puede equivocarse en vez de dudar.

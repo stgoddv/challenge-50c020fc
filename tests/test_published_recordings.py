@@ -16,14 +16,14 @@ from trial_screening import cli
 from trial_screening.assistant import claude, ollama
 from trial_screening.assistant.recording import load_recording
 from trial_screening.domain import Evaluator
-from trial_screening.notes.reading import NoteSelection, read_official_notes
+from trial_screening.notes.reading import NoteSelection, read_official_notes, read_own_notes
 from trial_screening.privacy.redaction import redact
 from trial_screening.privacy.review import AuthorizedText
 from trial_screening.screening import run_screening
 
 PROJECT = Path(__file__).parent.parent
 OFFICIAL_NOTES = ("--notes", "all")
-NEW_NOTES = ("--own-notes", "data/trap-cases/second-reserved-notes.toml")
+DEMANDING_NOTES = ("--own-notes", "data/trap-cases/demanding-notes.toml")
 
 
 def would_be_sent(exchange, texts):
@@ -49,6 +49,17 @@ def test_every_note_of_a_published_recording_can_be_repeated(name, client):
     assert not_repeatable == 0
 
 
+@pytest.mark.parametrize(("name", "client"), [("ollama", ollama), ("claude", claude)])
+def test_every_demanding_note_has_its_exchange_and_can_be_repeated(name, client):
+    """The recording has the 48 notes of the file, each one with the text sent today."""
+    path = PROJECT / cli.RECORDINGS / "demanding-notes" / f"{name}.json"
+    exchanges = load_recording(path, {client.compute_fingerprint()}).exchanges
+    batch = read_own_notes(PROJECT / DEMANDING_NOTES[1])
+    texts = {note.note_id: note.text for note in batch.notes}
+    assert [each.note_id for each in exchanges] == list(texts)
+    assert sum(not would_be_sent(exchange, texts) for exchange in exchanges) == 0
+
+
 @pytest.mark.parametrize(
     ("name", "report"),
     [
@@ -71,8 +82,8 @@ def test_rnf5_the_published_figures_can_be_obtained_again(name, report, tmp_path
 @pytest.mark.parametrize(
     ("name", "notes", "report"),
     [
-        ("new-notes/ollama", NEW_NOTES, "7-tercera-medicion-estrategias-modelo-local.md"),
-        ("new-notes/claude", NEW_NOTES, "8-tercera-medicion-estrategias-claude-haiku.md"),
+        ("demanding-notes/ollama", DEMANDING_NOTES, "7-comparacion-48-notas-modelo-local.md"),
+        ("demanding-notes/claude", DEMANDING_NOTES, "8-comparacion-48-notas-claude.md"),
         ("ollama", OFFICIAL_NOTES, "11-tercera-medicion-oficial-estrategias-modelo-local.md"),
         ("claude", OFFICIAL_NOTES, "12-tercera-medicion-oficial-estrategias-claude-haiku.md"),
     ],
@@ -94,14 +105,16 @@ def test_rnf5_the_published_comparisons_can_be_obtained_again(
     require_published_figures(commands, report, tmp_path, monkeypatch)
 
 
-def test_rnf5_the_published_errors_on_the_new_notes_can_be_obtained_again(tmp_path, monkeypatch):
-    recording = (cli.RECORDINGS / "new-notes/ollama.json").as_posix()
+def test_rnf5_the_published_errors_on_the_demanding_notes_can_be_obtained_again(
+    tmp_path, monkeypatch
+):
+    recording = (cli.RECORDINGS / "demanding-notes/ollama.json").as_posix()
     commands = (
-        ("evaluate", *NEW_NOTES, "--recording", recording),
-        ("evaluate", *NEW_NOTES, "--evaluator", "keyword_rule"),
+        ("evaluate", *DEMANDING_NOTES, "--recording", recording, "--verify", "none"),
+        ("evaluate", *DEMANDING_NOTES, "--evaluator", "keyword_rule"),
         ("measure", "--run", "1", "--compare-with", "2"),
     )
-    report = "9-tercera-medicion-notas-nuevas.md"
+    report = "9-detalle-48-notas-modelo-local.md"
     require_published_figures(commands, report, tmp_path, monkeypatch)
 
 

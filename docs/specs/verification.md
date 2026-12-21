@@ -85,7 +85,7 @@ Se elige al evaluar, con `--verify`, y solo vale con el asistente ([D152](minor-
 | **IA con rieles,** por defecto | `code` | El que el código también lee, con las reglas V1 a V6 | Sí |
 | **IA sin rieles** | `none` | Lo que dijo el modelo, si su cita está literal en la nota y trae el número o la fecha. Una glicemia tomada por HbA1c pasa | Sí |
 
-En las dos toda cita es literal (R3), y las dos evalúan y deciden igual. Qué dio cada una, cuánto cuesta y cuál conviene está en los [resultados](../../reports/README.md#qué-estrategia-elegir).
+En las dos toda cita es literal (R3), y las dos evalúan y deciden igual. Qué dio cada una, cuánto cuesta y cuál conviene está en los [resultados](../../reports/README.md#las-48-notas-propias).
 
 ## Nombres de cada criterio
 

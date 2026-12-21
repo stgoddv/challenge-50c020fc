@@ -1,5 +1,6 @@
 """Writes several runs of the same notes side by side: what each gets right, and what it costs."""
 
+from collections import Counter
 from collections.abc import Collection, Sequence
 
 from trial_screening.domain import Criterion, Evaluator, Outcome, Run, Verification
@@ -11,6 +12,7 @@ from trial_screening.measurement.measuring import (
     count_outcomes,
 )
 from trial_screening.measurement.report import (
+    NO_CASES,
     TITLES,
     WARNINGS,
     AnswerGroup,
@@ -31,22 +33,28 @@ ROWS = (
     "**Resultados correctos**",
     "Candidatos falsos",
     "Enviadas a «revisar»",
+    "Revisión innecesaria",
     "No procesadas",
     "Criterios correctos, de 7 por nota",
     "Segundos por nota (mediana / máximo)",
     "¿El texto sale del equipo?",
+    "Recall",
+    "Precision",
+    "NPV",
+    "Accuracy",
+    "Abstention rate",
 )
 # What is gained and what is paid. Which one is better depends on what an error costs.
 TRADE_OFFS = {
     Verification.NONE: (
-        "**Sin confirmar.** Se usa lo que dijo el modelo si su cita está en la nota. Puede "
-        "responder más criterios. A cambio, un error suyo llega al resultado, y puede descartar a "
-        "un candidato."
+        "**Sin verificación extra.** Se usa lo que dijo el modelo si su cita está en la nota. "
+        "Puede responder más criterios. A cambio, un error suyo llega al resultado, y puede "
+        "descartar a un candidato."
     ),
     Verification.CODE: (
-        "**Confirma el código.** Un dato se usa solo si el código lee lo mismo. Para que pase un "
-        "error, tienen que equivocarse los dos. A cambio, una frase clara que el código no conoce "
-        "puede quedar en «revisar»."
+        "**Con verificación extra.** Un dato se usa solo si el código lee lo mismo. Para que pase "
+        "un error, tienen que equivocarse los dos. A cambio, una frase clara que el código no "
+        "conoce puede quedar en «revisar»."
     ),
 }
 KEYWORD_RULE = (
@@ -89,11 +97,42 @@ def _list_figures(measurement: Measurement, is_sent_out: bool) -> tuple[str, ...
         f"**{sum(counts[each, each] for each in Outcome)} de {counts.total()}**",
         str(count_obtained(Outcome.CANDIDATE, counts) - right_candidates),
         f"{count_obtained(Outcome.REVIEW, counts)}; lo correcto: {reviews}",
+        str(_count_unneeded_reviews(counts)),
         str(count_obtained(None, counts)),
         f"{right_values} de {len(Criterion) * counts.total()}",
         describe_time(measurement, PERCENTS),
         "Sí" if is_sent_out else "No",
+        *_list_technical_figures(counts),
     )
+
+
+def _count_unneeded_reviews(counts: Counter) -> int:
+    """Counts the notes sent to «revisar» whose right answer was another one."""
+    return sum(
+        count
+        for (expected, obtained), count in counts.items()
+        if obtained is Outcome.REVIEW and expected is not Outcome.REVIEW
+    )
+
+
+def _list_technical_figures(counts: Counter) -> tuple[str, ...]:
+    """Returns recall, precision, NPV, accuracy and abstention rate. A candidate is positive."""
+    right = {outcome: counts[outcome, outcome] for outcome in Outcome}
+    return (
+        _describe_rate(right[Outcome.CANDIDATE], count_expected(Outcome.CANDIDATE, counts)),
+        _describe_rate(right[Outcome.CANDIDATE], count_obtained(Outcome.CANDIDATE, counts)),
+        _describe_rate(right[Outcome.NOT_CANDIDATE], count_obtained(Outcome.NOT_CANDIDATE, counts)),
+        _describe_rate(sum(right.values()), counts.total()),
+        _describe_rate(count_obtained(Outcome.REVIEW, counts), counts.total()),
+    )
+
+
+def _describe_rate(successes: int, total: int) -> str:
+    """Returns a percentage, rounded half up, with the count that it comes from."""
+    if not total:
+        return NO_CASES
+    percent = (200 * successes + total) // (2 * total)
+    return f"{percent} % ({successes} de {total})"
 
 
 def _explain(run: Run) -> str:

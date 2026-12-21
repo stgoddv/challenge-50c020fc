@@ -209,7 +209,7 @@ calcula el costo (R8). Qué se hace si no se llega a la meta está en el [plan d
   **respalde** lo que se afirma (R2, R5). Los requisitos no dicen cómo comprobar lo segundo: el cómo es nuestro.
 - **Cómo funciona:** dos lectores, el modelo y el código, que deben coincidir ([D4](../decisions.md#d4)). Las reglas, la tabla de nombres y los ejemplos
   están en **[verificar una cita](verification.md)**.
-- **Otra forma de confirmar** se elige con `--verify`: sin confirmar, con `none` ([cuáles son](verification.md#elegir-cómo-se-confirma-cada-dato)). Lo que sigue es lo que se hace por defecto.
+- **Otra forma de confirmar** se elige con `--verify`: sin verificación extra, con `none` ([cuáles son](verification.md#elegir-cómo-se-confirma-cada-dato)). Lo que sigue es lo que se hace por defecto.
 - **Criterios de aceptación:**
   - toda cita aparece literalmente en la nota original y no contiene marcas (R3, CA2). Se guarda el tramo copiado de la nota, no lo que escribió el
     modelo;

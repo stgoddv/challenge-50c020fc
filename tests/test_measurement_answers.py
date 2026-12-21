@@ -25,7 +25,7 @@ from trial_screening.notes.reading import (
 DATA = Path(__file__).parent.parent / "data"
 OFFICIAL_LABELS = DATA / "official" / "etiquetas.csv"
 UNLABELED_ANSWERS = DATA / "expected" / "unlabeled-notes.csv"
-ADJUSTMENT_NOTES = DATA / "trap-cases" / "adjustment-notes.toml"
+DEMANDING_NOTES = DATA / "trap-cases" / "demanding-notes.toml"
 
 PERSONAL_DATA = "Rosa Soto"
 CANDIDATE_WORDS = {
@@ -254,8 +254,8 @@ def test_d123_a_problem_with_the_official_answers_would_show_only_its_code(tmp_p
 
 @pytest.mark.parametrize(
     ("read_answers", "path", "count"),
-    [(read_csv_answers, UNLABELED_ANSWERS, 30), (read_own_answers, ADJUSTMENT_NOTES, 14)],
-    ids=["unlabeled", "adjustment"],
+    [(read_csv_answers, UNLABELED_ANSWERS, 30), (read_own_answers, DEMANDING_NOTES, 48)],
+    ids=["unlabeled", "demanding"],
 )
 def test_r4_our_answers_follow_from_their_seven_values(read_answers, path, count):
     answers = read_answers(path)

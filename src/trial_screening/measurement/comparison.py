@@ -11,7 +11,6 @@ from trial_screening.measurement.measuring import (
     count_outcomes,
 )
 from trial_screening.measurement.report import (
-    NO_MODEL,
     TITLES,
     WARNINGS,
     AnswerGroup,
@@ -34,7 +33,6 @@ ROWS = (
     "Enviadas a «revisar»",
     "No procesadas",
     "Criterios correctos, de 7 por nota",
-    "Preguntas al modelo por nota",
     "Segundos por nota (mediana / máximo)",
     "¿El texto sale del equipo?",
 )
@@ -43,18 +41,12 @@ TRADE_OFFS = {
     Verification.NONE: (
         "**Sin confirmar.** Se usa lo que dijo el modelo si su cita está en la nota. Puede "
         "responder más criterios. A cambio, un error suyo llega al resultado, y puede descartar a "
-        "un candidato: por eso no crea avisos."
+        "un candidato."
     ),
     Verification.CODE: (
         "**Confirma el código.** Un dato se usa solo si el código lee lo mismo. Para que pase un "
         "error, tienen que equivocarse los dos. A cambio, una frase clara que el código no conoce "
         "puede quedar en «revisar»."
-    ),
-    Verification.SECOND_ROUND: (
-        "**Segunda ronda.** Si el código no reconoce la frase, se le vuelve a preguntar al modelo, "
-        "y basta que repita el dato. Puede responder más criterios, y para descartar sigue "
-        "haciendo falta el código. A cambio, hace más preguntas, y un error repetido puede dar un "
-        "candidato falso."
     ),
 }
 KEYWORD_RULE = (
@@ -78,8 +70,7 @@ def write_comparison(
         f"> {WARNINGS[group]}",
         *warn_of_other_version(measurements[0].run, measuring_version),
         write_table(("", *columns), zip(ROWS, *figures, strict=True)),
-        "Las preguntas y los segundos son de todas las notas enviadas al modelo. Los segundos "
-        "suman los reintentos, y las preguntas no los cuentan.",
+        "Los segundos son de todas las notas enviadas al modelo, y suman los reintentos.",
         "## Qué se gana y qué se paga",
         *dict.fromkeys(_explain(each.run) for each in measurements),
     )
@@ -100,18 +91,9 @@ def _list_figures(measurement: Measurement, is_sent_out: bool) -> tuple[str, ...
         f"{count_obtained(Outcome.REVIEW, counts)}; lo correcto: {reviews}",
         str(count_obtained(None, counts)),
         f"{right_values} de {len(Criterion) * counts.total()}",
-        _describe_questions(measurement),
         describe_time(measurement, PERCENTS),
         "Sí" if is_sent_out else "No",
     )
-
-
-def _describe_questions(measurement: Measurement) -> str:
-    """Returns how many questions a note took on average, without counting the retries."""
-    if not measurement.exchanges:
-        return NO_MODEL
-    average = measurement.question_count / len(measurement.exchanges)
-    return f"{average:.2f}".replace(".", ",")
 
 
 def _explain(run: Run) -> str:

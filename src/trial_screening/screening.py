@@ -1,6 +1,6 @@
 """Runs the steps that evaluate a group of notes, and saves the results as a run."""
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -9,7 +9,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from trial_screening import keyword_rule
-from trial_screening.assistant import claude, ollama, second_round
+from trial_screening.assistant import claude, ollama
 from trial_screening.assistant.claims import read_claims
 from trial_screening.assistant.facts import UnansweredError, read_exchange
 from trial_screening.assistant.recording import (
@@ -17,9 +17,6 @@ from trial_screening.assistant.recording import (
     Exchange,
     Recording,
     RecordingError,
-    RecordingProblem,
-    SecondExchange,
-    SecondRound,
     ask_with_retries,
     find_exchange,
     load_recording,
@@ -27,7 +24,6 @@ from trial_screening.assistant.recording import (
 )
 from trial_screening.assistant.verification import verify
 from trial_screening.domain import (
-    Criterion,
     Evaluation,
     Evaluator,
     Note,
@@ -39,7 +35,7 @@ from trial_screening.domain import (
     UnprocessedReason,
     Verification,
 )
-from trial_screening.eligibility import add_unless_discarding, evaluate, find_unverified
+from trial_screening.eligibility import evaluate
 from trial_screening.notes.quotes import keep_literal_quotes
 from trial_screening.notes.reading import NoteBatch, compute_fingerprint
 from trial_screening.privacy.redaction import redact
@@ -73,41 +69,18 @@ def record_answers(
     fingerprint: str,
     folder: Path,
     report_progress: ReportProgress | None = None,
-    *,
-    verification: Verification = Verification.CODE,
-    first_round: Path | None = None,
 ) -> Path:
-    """Asks the model about every note, and returns the new file with what was sent and answered.
-
-    With the recording of a first round, it takes those answers and asks only the second one. If the
-    recording already has it, there is nothing to ask and no new file.
-    """
+    """Asks the model about every note, and returns the new file with what was sent and answered."""
     texts = _authorize_texts(batch)
-    recorded = first_round and _load_first_round(first_round, model, fingerprint, texts)
-    if recorded and _has_second_round(recorded, batch, texts):
-        return first_round
     exchanges: list[Exchange] = []
-    second_exchanges: list[SecondExchange] = []
     for position, note in enumerate(batch.notes, start=1):
         text = texts.get(note.note_id)
         if text is not None:
-            if recorded:
-                exchange = find_exchange(recorded, note.note_id, text)
-            else:
-                exchange = ask_with_retries(ask, note.note_id, text)
-            exchanges.append(exchange)
-            if verification is Verification.SECOND_ROUND:
-                second_exchanges += (
-                    second_round.ask_again(ask, note.note_id, text, criterion)
-                    for criterion in _choose_questions(exchange, text, note.sex)
-                )
+            exchanges.append(ask_with_retries(ask, note.note_id, text))
         if report_progress:
             report_progress(position, len(batch.notes))
     path = folder / f"{datetime.now(UTC):%Y%m%d-%H%M%S}.json"
-    asked_again = None
-    if verification is Verification.SECOND_ROUND:
-        asked_again = SecondRound(second_round.compute_fingerprint(), tuple(second_exchanges))
-    save_recording(path, Recording(model, fingerprint, tuple(exchanges), asked_again))
+    save_recording(path, Recording(model, fingerprint, tuple(exchanges)))
     return path
 
 
@@ -128,8 +101,6 @@ def run_screening(
     recording = None
     if recording_file is not None:
         recording = load_recording(recording_file, _list_fingerprints())
-        if verification is Verification.SECOND_ROUND and not second_round.is_current(recording):
-            raise RecordingError(RecordingProblem.NO_SECOND_ROUND)
     results = [
         _process_note(note, _choose_finder(recording, note.note_id, verification))
         for note in batch.notes
@@ -183,12 +154,7 @@ def find_facts(
     first = read_exchange(find_exchange(recording, note_id, text))
     if verification is Verification.NONE:
         return read_claims(first, text, sex)
-    facts = verify(first, text, sex)
-    if verification is Verification.CODE:
-        return facts
-    unverified = find_unverified(facts)
-    repeated = second_round.find_repeated(recording, note_id, text, first, unverified)
-    return add_unless_discarding(facts, repeated)
+    return verify(first, text, sex)
 
 
 def _list_fingerprints() -> set[str]:
@@ -204,48 +170,6 @@ def _authorize_texts(batch: NoteBatch) -> dict[str, AuthorizedText]:
         with suppress(Exception):
             texts[note.note_id] = AuthorizedText(redact(note.text))
     return texts
-
-
-def _load_first_round(
-    path: Path, model: str, fingerprint: str, texts: Mapping[str, AuthorizedText]
-) -> Recording:
-    """Reads the answers that a second round completes: of the same model, and about every text."""
-    recording = load_recording(path, _list_fingerprints())
-    if (recording.model, recording.fingerprint) != (model, fingerprint):
-        raise RecordingError(RecordingProblem.OTHER_MODEL)
-    for note_id, text in texts.items():
-        find_exchange(recording, note_id, text)
-    return recording
-
-
-def _has_second_round(
-    recording: Recording, batch: NoteBatch, texts: Mapping[str, AuthorizedText]
-) -> bool:
-    """Tells whether a recording already has every question that would be asked again today."""
-    if not second_round.is_current(recording):
-        return False
-    asked = {(each.note_id, each.criterion) for each in recording.second_round.exchanges}
-    return all(
-        (note.note_id, criterion) in asked
-        for note in batch.notes
-        if note.note_id in texts
-        for criterion in _choose_questions(
-            find_exchange(recording, note.note_id, texts[note.note_id]),
-            texts[note.note_id],
-            note.sex,
-        )
-    )
-
-
-def _choose_questions(exchange: Exchange, text: AuthorizedText, sex: Sex) -> Iterable[Criterion]:
-    """Returns the criteria to ask again about a note, the same ones that evaluating looks for."""
-    try:
-        first = read_exchange(exchange)
-        unverified = find_unverified(verify(first, text, sex))
-        return second_round.choose_criteria(first, text, unverified)
-    except Exception:
-        # It fails again when it is evaluated, and there the reason is kept.
-        return ()
 
 
 def _choose_finder(

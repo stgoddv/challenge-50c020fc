@@ -1,4 +1,4 @@
-"""The four strategies, and which saved runs come from the same press of «Evaluar»."""
+"""The three strategies, and which saved runs come from the same press of «Evaluar»."""
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -8,18 +8,20 @@ from trial_screening.storage import SavedRun
 
 type Strategy = Verification | Evaluator
 
-# In the order that they are evaluated, which evaluate_strategies relies on. The first one asks the
-# model, and the others read what it answered. The one in use, the only one that reaches a doctor,
-# goes second so that a cancellation leaves it saved. The keyword rule goes last.
+# In the order that they are shown.
 STRATEGY_NAMES: dict[Strategy, str] = {
-    Verification.SECOND_ROUND: "IA con rieles y segunda lectura",
-    Verification.CODE: "IA con rieles",
-    Verification.NONE: "IA sin rieles",
-    Evaluator.KEYWORD_RULE: "Palabras clave, sin IA",
+    Verification.NONE: "IA",
+    Verification.CODE: "IA con verificación extra",
+    Evaluator.KEYWORD_RULE: "Palabras clave",
 }
 STRATEGIES = tuple(STRATEGY_NAMES)
-STRATEGY_IN_USE = Verification.CODE
-# A run starts once the model has answered, so the four of an evaluation start within seconds. Two
+# The one whose alerts a doctor sees.
+STRATEGY_FOR_DOCTORS = Verification.CODE
+# In the order that they are evaluated, which evaluate_strategies relies on. The first one asks the
+# model, and the others read what it answered. The one for doctors goes first so that a
+# cancellation leaves it saved. The keyword rule goes last.
+EVALUATION_ORDER = (Verification.CODE, Verification.NONE, Evaluator.KEYWORD_RULE)
+# A run starts once the model has answered, so the three of an evaluation start within seconds. Two
 # commands that somebody writes in a terminal take longer.
 MAXIMUM_SECONDS_BETWEEN_RUNS = 60
 
@@ -32,9 +34,9 @@ class SavedEvaluation:
     runs: tuple[SavedRun, ...]
 
     @property
-    def run_in_use(self) -> SavedRun | None:
+    def run_for_doctors(self) -> SavedRun | None:
         """The run that a doctor and the team see, or None if it was not saved."""
-        return self.find_run(STRATEGY_IN_USE)
+        return self.find_run(STRATEGY_FOR_DOCTORS)
 
     @property
     def missing(self) -> tuple[Strategy, ...]:
@@ -67,7 +69,7 @@ def group_runs(saved_runs: Iterable[SavedRun]) -> tuple[SavedEvaluation, ...]:
 
 
 def name_strategies(strategies: Sequence[Strategy]) -> str:
-    """Returns the names of these strategies, separated by a semicolon because some have commas."""
+    """Returns the names of these strategies, separated by a semicolon."""
     return "; ".join(STRATEGY_NAMES[each] for each in strategies)
 
 
@@ -75,7 +77,7 @@ def _follows(previous: SavedRun, run: SavedRun) -> bool:
     """Tells whether a run is the next one of the same press."""
     seconds = (run.started_at - previous.started_at).total_seconds()
     return (
-        STRATEGIES.index(find_strategy(run)) > STRATEGIES.index(find_strategy(previous))
+        EVALUATION_ORDER.index(find_strategy(run)) > EVALUATION_ORDER.index(find_strategy(previous))
         and (run.source_file, run.note_count) == (previous.source_file, previous.note_count)
         and seconds < MAXIMUM_SECONDS_BETWEEN_RUNS
     )

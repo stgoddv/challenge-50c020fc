@@ -116,15 +116,6 @@ RECORDING_ADVICE: Mapping[RecordingProblem, str] = {
         "La grabación no trae todas las notas pedidas. Otra se indica con --recording.\n"
         f"{OTHER_WAYS}"
     ),
-    RecordingProblem.NO_SECOND_ROUND: (
-        "La grabación no trae la segunda ronda, o la trae incompleta o con otras preguntas. Para "
-        "completarla en un archivo nuevo, con el mismo modelo que la respondió: "
-        "--model ollama --recording ARCHIVO --verify second-round (o --model claude)."
-    ),
-    RecordingProblem.OTHER_MODEL: (
-        "La grabación es de otro modelo. La segunda ronda se le pregunta al mismo que respondió "
-        "la primera."
-    ),
 }
 
 NOT_MARKED_AS_SEEN = (
@@ -173,7 +164,7 @@ def _build_parser() -> ArgumentParser:
     _define_evaluate(
         commands.add_parser(
             "evaluate",
-            help="evalúa un grupo de notas, y guarda la corrida y, si no es solo para comparar, "
+            help="evalúa un grupo de notas, y guarda la corrida y, si la hizo el asistente, "
             "sus avisos",
         )
     )
@@ -257,16 +248,14 @@ def _define_evaluate(evaluate: argparse.ArgumentParser) -> None:
         "--recording",
         type=Path,
         metavar="ARCHIVO",
-        help=f"qué grabación usar, en vez de {PUBLISHED_RECORDING.as_posix()}. Con --model ollama "
-        "o claude, la que se completa con la segunda ronda",
+        help=f"qué grabación usar, en vez de {PUBLISHED_RECORDING.as_posix()}",
     )
     evaluate.add_argument(
         "--verify",
         type=Verification,
         choices=list(Verification),
-        help="cómo se confirma lo que dice el modelo: con el código (code, por defecto); "
-        "además, con otra pregunta si el código no reconoce la frase (second-round); o sin "
-        "confirmar, solo para comparar (none)",
+        help="cómo se confirma lo que dice el modelo: con el código (code, por defecto) o sin "
+        "confirmar (none)",
     )
 
 
@@ -347,8 +336,8 @@ def _evaluate(options: argparse.Namespace) -> int:
     ):
         options.reject_arguments("only the assistant uses a model")
     is_asked = model is not ModelSource.RECORDING
-    if options.recording and is_asked and verification is not Verification.SECOND_ROUND:
-        options.reject_arguments("a model that is asked only completes a second round")
+    if options.recording and is_asked:
+        options.reject_arguments("a model that is asked does not read a recording")
     if options.own_notes is None:
         source = OFFICIAL_NOTES
         batch = read_official_notes(source, OFFICIAL_LABELS, options.notes)
@@ -362,7 +351,7 @@ def _evaluate(options: argparse.Namespace) -> int:
     try:
         recording = None
         if evaluator is Evaluator.ASSISTANT:
-            recording = _find_recording(batch, model, options.recording, verification)
+            recording = _find_recording(batch, model, options.recording)
         run_id, run = run_screening(batch, source, evaluator, DATABASE, recording, verification)
     except ModelError as error:
         advice = CLAUDE_ADVICE if model is ModelSource.CLAUDE else OLLAMA_ADVICE
@@ -371,7 +360,7 @@ def _evaluate(options: argparse.Namespace) -> int:
         return _report_failure(str(error), advice=RECORDING_ADVICE.get(error.problem))
     # Shown before the alerts: if they fail, the number of the run is needed to create them.
     _show_run(run_id, run)
-    return _alert_doctors(run_id, run) if run.is_for_doctors else 0
+    return _alert_doctors(run_id, run) if run.evaluator is Evaluator.ASSISTANT else 0
 
 
 def _alert_doctors(run_id: int, run: Run) -> int:
@@ -388,18 +377,14 @@ def _alert_doctors(run_id: int, run: Run) -> int:
     return 0
 
 
-def _find_recording(
-    batch: NoteBatch, model: ModelSource, chosen: Path | None, verification: Verification
-) -> Path:
+def _find_recording(batch: NoteBatch, model: ModelSource, chosen: Path | None) -> Path:
     """Returns the file with the answers about the notes, after asking for them if needed."""
     if model is ModelSource.RECORDING:
         return chosen or PUBLISHED_RECORDING
-    return _ask_model(batch, model, chosen, verification)
+    return _ask_model(batch, model)
 
 
-def _ask_model(
-    batch: NoteBatch, source: ModelSource, first_round: Path | None, verification: Verification
-) -> Path:
+def _ask_model(batch: NoteBatch, source: ModelSource) -> Path:
     """Asks a model about the notes, and returns the file with its answers."""
     if source is ModelSource.CLAUDE:
         client, ask, notice = claude, claude.ask_claude, ASKING_CLAUDE
@@ -408,14 +393,7 @@ def _ask_model(
     model = client.describe_model()
     print(notice, flush=True)
     recording = record_answers(
-        batch,
-        ask,
-        model,
-        client.compute_fingerprint(),
-        RECORDINGS,
-        _show_progress,
-        verification=verification,
-        first_round=first_round,
+        batch, ask, model, client.compute_fingerprint(), RECORDINGS, _show_progress
     )
     # Shown before evaluating: if that fails, the answers can be used again.
     print(f"Grabación: {recording.as_posix()}", flush=True)

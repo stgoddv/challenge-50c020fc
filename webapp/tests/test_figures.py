@@ -14,12 +14,7 @@ NEW_NOTES = REPORTS / "7-tercera-medicion-estrategias-modelo-local.md"
 OFFICIAL = REPORTS / "11-tercera-medicion-oficial-estrategias-modelo-local.md"
 MEASUREMENT = (WEBAPP / "measurement.md").read_text(encoding="utf-8")
 # The name of each strategy in the page, in the order of the columns of both reports.
-COLUMNS = (
-    "IA sin rieles",
-    "IA con rieles (en uso)",
-    "IA con rieles y segunda lectura",
-    "Palabras clave, sin IA",
-)
+COLUMNS = tuple(STRATEGY_NAMES.values())
 
 
 def read_published(path):
@@ -47,7 +42,7 @@ def test_the_published_figures_are_the_ones_of_the_report():
     assert shown == expected
 
 
-def test_the_four_strategies_are_explained():
+def test_the_three_strategies_are_explained():
     assert all(f"| **{name}**" in MEASUREMENT for name in STRATEGY_NAMES.values())
 
 
@@ -62,7 +57,7 @@ def test_a_note_that_was_not_processed_is_not_an_unneeded_review():
     table = OFFICIAL.read_text(encoding="utf-8")
     table = table.replace("**30 de 30**", "**27 de 30**")
     table = table.replace("| No procesadas | 0 | 0 ", "| No procesadas | 3 | 2 ")
-    assert [each.unneeded_reviews for each in read_figures(table)] == [0, 1, 3, 3]
+    assert [each.unneeded_reviews for each in read_figures(table)] == [0, 1, 3]
 
 
 @pytest.mark.parametrize(

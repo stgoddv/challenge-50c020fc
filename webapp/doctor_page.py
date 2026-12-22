@@ -54,8 +54,8 @@ def main() -> None:
         "Pacientes tuyos que podrían calificar para el estudio EST-01, con la frase de la nota "
         "que lo respalda. La decisión es tuya.",
     )
-    # Only the run of the strategy in use is for a doctor. The others are only to compare.
-    evaluations = {each.number: each for each in list_evaluations() if each.run_in_use}
+    # Only the run of the strategy for doctors is shown here. The others are only to compare.
+    evaluations = {each.number: each for each in list_evaluations() if each.run_for_doctors}
     if not evaluations:
         show_nothing_yet("Todavía no hay avisos. Aparecen cuando el operador evalúa las notas.")
         return
@@ -66,7 +66,7 @@ def main() -> None:
         number = choose_remembered("Evaluación", names, EVALUATION_NUMBER, "Elige una evaluación")
     if number is None:
         return
-    saved = evaluations[number].run_in_use
+    saved = evaluations[number].run_for_doctors
     run_id, run = saved.run_id, load_saved_run(saved)
     doctor_ids = sorted({note.doctor_id for note in run.evaluations})
     with right:

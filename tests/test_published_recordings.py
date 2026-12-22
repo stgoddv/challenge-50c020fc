@@ -86,10 +86,10 @@ def test_rnf5_the_published_comparisons_can_be_obtained_again(
     commands = (
         *(
             ("evaluate", *notes, "--recording", recording, "--verify", verification)
-            for verification in ("none", "code", "second-round")
+            for verification in ("none", "code")
         ),
         ("evaluate", *notes, "--evaluator", "keyword_rule"),
-        ("compare", *official, "--runs", "1", "2", "3", "4"),
+        ("compare", *official, "--runs", "1", "2", "3"),
     )
     require_published_figures(commands, report, tmp_path, monkeypatch)
 

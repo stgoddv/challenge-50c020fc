@@ -279,10 +279,8 @@ class Evaluator(StrEnum):
 class Verification(StrEnum):
     """How a fact that the model gave is confirmed before it is used."""
 
-    # Only to compare: it accepts what the model says, so no doctor is alerted.
     NONE = "none"
     CODE = "code"
-    SECOND_ROUND = "second-round"
 
 
 @dataclass(frozen=True)
@@ -316,11 +314,6 @@ class Run:
         origin = (self.model, self.recording_file, self.verification)
         if any(uses_model != (each is not None) for each in origin):
             raise ValueError("a run of the assistant, and only that one, has a model and a file")
-
-    @property
-    def is_for_doctors(self) -> bool:
-        """Whether its results may reach a doctor. The others are only to compare."""
-        return self.verification not in (None, Verification.NONE)
 
 
 class DoctorResponse(StrEnum):

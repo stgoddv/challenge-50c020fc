@@ -33,8 +33,7 @@ también se afinan con pruebas.
   demás notas.
 
 **Un paso no repite al anterior.** Si la revisión bloquea, no se vuelve a ocultar: son reglas fijas y darían lo mismo. Si la verificación rechaza, no se
-vuelve a extraer. Solo se reintenta dentro del paso 4, por una falla objetiva ([D40](minor-decisions.md#d40)). La excepción se pide: con `--verify second-round`, el paso 5 le hace al modelo
-[otra pregunta](verification.md#la-segunda-ronda), por un solo criterio.
+vuelve a extraer. Solo se reintenta dentro del paso 4, por una falla objetiva ([D40](minor-decisions.md#d40)).
 
 ## Paso 1. Leer
 
@@ -210,13 +209,12 @@ calcula el costo (R8). Qué se hace si no se llega a la meta está en el [plan d
   **respalde** lo que se afirma (R2, R5). Los requisitos no dicen cómo comprobar lo segundo: el cómo es nuestro.
 - **Cómo funciona:** dos lectores, el modelo y el código, que deben coincidir ([D4](../decisions.md#d4)). Las reglas, la tabla de nombres y los ejemplos
   están en **[verificar una cita](verification.md)**.
-- **Otras dos formas de confirmar** se eligen con `--verify`: con una segunda pregunta, o sin confirmar, solo para comparar ([cuáles son](verification.md#elegir-cómo-se-confirma-cada-dato)). Lo que sigue es lo que se hace por defecto.
+- **Otra forma de confirmar** se elige con `--verify`: sin confirmar, con `none` ([cuáles son](verification.md#elegir-cómo-se-confirma-cada-dato)). Lo que sigue es lo que se hace por defecto.
 - **Criterios de aceptación:**
   - toda cita aparece literalmente en la nota original y no contiene marcas (R3, CA2). Se guarda el tramo copiado de la nota, no lo que escribió el
     modelo;
   - si el modelo y el código no coinciden, queda `sin_info`, con su motivo. El código nunca corrige al modelo;
   - 0 datos malos aceptados que descarten a un paciente, en los casos propios, incluidas las 10 notas difíciles (límite U8);
-  - con la segunda lectura, un dato que solo leyó el modelo nunca descarta (R5).
 - **Si un dato no pasa:** hay duda ([S21](../assumptions.md#s21)), y su criterio termina en `sin_info`. El motivo es «no verificado» si la cita no lo respalda, y «dudoso» si lo respalda y otra mención lo contradice. No se reintenta.
 - **Cierre, común con la regla simple** (la búsqueda por palabras clave con que se compara): al final se comprueba que cada cita esté en la nota original y no traiga marcas ([D54](minor-decisions.md#d54)). Solo este cierre lee el texto original. Si
   falla una sola cita, el criterio completo queda «no verificado» ([D55](minor-decisions.md#d55)): quitar solo esa mención podría esconder una contradicción (R5).
@@ -320,7 +318,6 @@ Los asigna el código, no el modelo. Los usan el aviso, el detalle y «datos que
 **Avance.** Mientras se le pregunta a un modelo, cada nota terminada muestra una línea como «Nota 7 de 30», para que una corrida de varios minutos no parezca detenida.
 
 - Cuenta también las notas que no se envían, así que siempre llega al total. No cuenta las filas apartadas al leer.
-- Con la segunda lectura, una nota termina cuando se respondieron todas sus preguntas.
 - No dice qué nota es. Tiene siempre esa forma y sale en el momento, para que otros programas puedan leerla.
 - Si otro programa la lee y cierra la salida, se sigue preguntando y queda la grabación, pero el comando termina con error y sin corrida.
 - Con una grabación o con la regla simple no se muestra.

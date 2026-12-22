@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from evaluation_cases import answer, build_note, does_not_apply, missing, unknown
-from strategies import STRATEGIES, STRATEGY_IN_USE
+from strategies import EVALUATION_ORDER, STRATEGY_FOR_DOCTORS
 from trial_screening import cli
 from trial_screening.alerts import generate_alerts
 from trial_screening.domain import (
@@ -85,23 +85,23 @@ def build_run(
 def save_sample(run, with_alerts=True):
     """Saves a run in the current folder, with its alerts if it is of the assistant."""
     run_id = save_run(cli.DATABASE, run)
-    if with_alerts and run.is_for_doctors:
+    if with_alerts and run.evaluator is Evaluator.ASSISTANT:
         generate_alerts(cli.DATABASE, run_id, run)
     return run_id
 
 
 def save_press(first_note=None, **changes):
-    """Saves the four runs of one press, and returns the number of each one by its strategy.
+    """Saves the three runs of one press, and returns the number of each one by its strategy.
 
-    With a first note, every strategy but the one in use says something else of that patient.
+    With a first note, every strategy but the one for doctors says something else of that patient.
     """
     run_ids = {}
-    for strategy in STRATEGIES:
+    for strategy in EVALUATION_ORDER:
         if strategy is Evaluator.KEYWORD_RULE:
             run = build_run(strategy, **changes)
         else:
             run = build_run(verification=strategy, **changes)
-        if first_note and strategy is not STRATEGY_IN_USE:
+        if first_note and strategy is not STRATEGY_FOR_DOCTORS:
             run = replace(run, evaluations=(first_note, *run.evaluations[1:]))
         run_ids[strategy] = save_sample(run)
     return run_ids

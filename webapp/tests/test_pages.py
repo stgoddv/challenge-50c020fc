@@ -172,24 +172,24 @@ def test_d82_no_evaluation_is_chosen_beforehand_and_its_name_is_short(open_page)
     assert choice.options == ["N.º 1 · 4 notas · 2026-12-20 15:02 UTC"]
 
 
-def test_the_doctor_sees_and_answers_only_the_alerts_of_the_strategy_in_use(open_page):
-    """The second reading also creates alerts, and here it says something else."""
+def test_the_doctor_sees_and_answers_only_the_alerts_of_the_strategy_for_doctors(open_page):
+    """The strategy without verification also creates alerts, and here it says something else."""
     other = build_note(missing(Criterion.RENAL), patient_id=CANDIDATE, outcome=Outcome.REVIEW)
     run_ids = save_press(first_note=other)
-    code, second_round = run_ids[Verification.CODE], run_ids[Verification.SECOND_ROUND]
+    code, other = run_ids[Verification.CODE], run_ids[Verification.NONE]
     app = open_alerts(open_page)
     open_patient(app, CANDIDATE)
     respond(app, code, CANDIDATE, DoctorResponse.ACCEPTED)
-    bodies = {run_id: load_alerts(cli.DATABASE, run_id)[0].body for run_id in (code, second_round)}
+    bodies = {run_id: load_alerts(cli.DATABASE, run_id)[0].body for run_id in (code, other)}
     texts = [text.value for text in app.text]
     assert bodies[code] in texts
-    assert bodies[second_round] not in texts
+    assert bodies[other] not in texts
     assert get_responses(code, CANDIDATE) == ["seen", "accepted"]
-    assert get_responses(second_round, CANDIDATE) == []
+    assert get_responses(other, CANDIDATE) == []
 
 
-def test_an_evaluation_without_the_strategy_in_use_is_for_nobody(open_page):
-    save_sample(build_run(verification=Verification.SECOND_ROUND))
+def test_an_evaluation_without_the_strategy_for_doctors_is_for_nobody(open_page):
+    save_sample(build_run(verification=Verification.NONE))
     assert "Todavía no hay avisos" in open_page(DOCTOR_PAGE).info[0].value
     assert "Todavía no hay evaluaciones" in open_page(TEAM).info[0].value
 
@@ -490,23 +490,16 @@ def test_hu5_the_measurement_has_a_row_for_each_strategy_of_the_evaluation(open_
     assert compared == []
     open_measurement(app)
     app.run()
-    in_use, second_round, unverified, rule = (
-        run_ids[each]
-        for each in (
-            Verification.CODE,
-            Verification.SECOND_ROUND,
-            Verification.NONE,
-            Evaluator.KEYWORD_RULE,
-        )
+    unverified, verified, rule = (
+        run_ids[each] for each in (Verification.NONE, Verification.CODE, Evaluator.KEYWORD_RULE)
     )
-    assert compared == [[in_use, second_round, unverified, rule]]
+    assert compared == [[unverified, verified, rule]]
     page = read_page(app)
     rows = [line.split(" | ")[:3] for line in page.splitlines() if " de 30 | " in line]
     assert rows == [
-        ["| IA con rieles", "0 de 10", "27 de 30"],
-        ["| IA con rieles y segunda lectura", "0 de 10", "28 de 30"],
-        ["| IA sin rieles", "0 de 10", "29 de 30"],
-        ["| Palabras clave, sin IA", "0 de 10", "30 de 30"],
+        ["| IA", "0 de 10", "27 de 30"],
+        ["| IA con verificación extra", "0 de 10", "28 de 30"],
+        ["| Palabras clave", "0 de 10", "29 de 30"],
     ]
     assert "evaluación n.º 2" in page
     assert "12 notas con frases nuevas" in page
@@ -531,8 +524,8 @@ def test_the_measurement_says_which_model_answered(open_page, compared):
 
 def test_an_evaluation_with_two_models_is_not_measured(open_page, compared):
     """The press of the app cannot make it, but two commands in a row can."""
-    save_sample(build_run(verification=Verification.SECOND_ROUND))
     save_sample(build_run(verification=Verification.CODE, model="other:7b"))
+    save_sample(build_run(verification=Verification.NONE))
     app = open_measurement(open_page(TEAM))
     assert "modelos distintos" in app.error[0].value
     assert compared == []
@@ -543,7 +536,7 @@ def test_a_strategy_that_is_missing_is_said_in_the_measurement(open_page, compar
     save_sample(build_run())
     page = read_page(open_measurement(open_page(TEAM)))
     assert compared == [[1]]
-    assert "quedó sin: IA con rieles y segunda lectura; IA sin rieles; Palabras" in page
+    assert "quedó sin: IA; Palabras clave." in page
 
 
 @pytest.mark.parametrize(
@@ -660,18 +653,15 @@ def test_a_failure_is_explained_and_an_older_run_is_not_taken_for_its_result(
 
 
 def test_one_strategy_that_fails_is_named_and_the_rest_can_be_seen(open_page, monkeypatch):
-    for verification in (Verification.CODE, Verification.NONE):
-        save_sample(build_run(verification=verification))
+    save_sample(build_run(verification=Verification.CODE))
     save_sample(build_run(Evaluator.KEYWORD_RULE))
-    output = "Error: no_second_round\nCorrida 1, asistente\nCorrida 2, a\nCorrida 3, regla"
+    output = "Error: incomplete_recording\nCorrida 1, asistente\nCorrida 2, regla"
     show_ended(monkeypatch, output, exit_code=1)
     app = open_page(OPERATOR)
     message = app.error[0].value
-    assert (
-        "n.º 1 quedó incompleta. No se pudo calcular: IA con rieles y segunda lectura." in message
-    )
+    assert "n.º 1 quedó incompleta. No se pudo calcular: IA." in message
     assert "formas de comparar que se ven en «Medición»" in message
-    assert "La grabación no trae la segunda lectura" in message
+    assert "A la grabación le faltan notas" in message
     assert not app.success
     assert "Ver como médico" in find_buttons(app)
     assert "UTC · incompleta: no se pudo calcular todo" in read_page(app)
@@ -693,7 +683,7 @@ def test_a_cancelled_evaluation_is_not_shown_as_a_failure(open_page, monkeypatch
 
 
 def test_one_that_was_cancelled_before_the_alerts_does_not_lead_to_them(open_page, monkeypatch):
-    run_id = save_sample(build_run(verification=Verification.SECOND_ROUND))
+    run_id = save_sample(build_run(verification=Verification.NONE))
     show_ended(monkeypatch, f"Corrida {run_id}, asistente", exit_code=1, is_cancelled=True)
     app = open_page(OPERATOR)
     assert app.warning[0].value == (
@@ -720,7 +710,7 @@ def test_each_press_is_one_line(open_page):
 
 def test_while_it_runs_only_the_progress_is_shown(open_page, monkeypatch):
     """What is being saved would look incomplete."""
-    save_sample(build_run(verification=Verification.SECOND_ROUND))
+    save_sample(build_run(verification=Verification.NONE))
     monkeypatch.setattr(EvaluationProcess, "is_running", True)
     monkeypatch.setattr("commands.read_log", lambda: "Nota 60 de 60")
     app = open_page(OPERATOR)

@@ -1,4 +1,4 @@
-"""Evaluates the notes with the four strategies, and asks the model only once.
+"""Evaluates the notes with the three strategies, and asks the model only once.
 
 The app runs it in another process. It is a single one, so that cancelling stops everything.
 """
@@ -7,14 +7,14 @@ import sys
 from collections.abc import Sequence
 
 from commands import NOTE_SELECTION, find_recording, read_log
-from strategies import STRATEGIES, Strategy
+from strategies import EVALUATION_ORDER, Strategy
 from trial_screening import cli
 from trial_screening.domain import Evaluator
 
 
 def main(source: Sequence[str]) -> int:
     """Evaluates with each strategy, even if another one fails. Returns the exit code."""
-    first, *others, keyword_rule = STRATEGIES
+    first, *others, keyword_rule = EVALUATION_ORDER
     exit_codes = [_evaluate(first, source)]
     if cli.ModelSource.RECORDING not in source:
         recording = find_recording(read_log())

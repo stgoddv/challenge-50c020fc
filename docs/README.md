@@ -84,7 +84,7 @@ Aquí está el tradeoff principal del proyecto: mientras más se comprueba lo qu
 
 **La causa es el código, no el modelo.** En las 12 notas nuevas hay 84 criterios, y los dos modelos que probé leyeron bien 81 y 82. Con la comprobación del código quedan bien 37, porque no reconoce frases como «mujer de 52 años»: espera la palabra «paciente».
 
-**Qué hice.** Agregar palabras al código no termina nunca, y cada una abre otra forma de descartar mal. Quitar la comprobación tampoco sirve para avisar: en otras notas propias, el modelo local descartó así a un paciente que debía ir a «revisar». Por eso agregué una opción intermedia, la segunda lectura, y medí todas. En ella se le pregunta otra vez al modelo, sin decirle qué respondió, y para descartar a alguien sigue haciendo falta el código.
+**Qué hice.** Agregar palabras al código no termina nunca, y cada una abre otra forma de descartar mal. Quitar la comprobación tampoco es seguro: en otras notas propias, el modelo local descartó así a un paciente que debía ir a «revisar». Por eso medí las dos: con la comprobación y sin ella.
 
 Las cifras de cada estrategia, cuánto cuesta y [cuál conviene según la clínica](../reports/README.md#qué-estrategia-elegir) están en los reportes. Sus reglas y límites, en [verificar una cita](specs/verification.md#elegir-cómo-se-confirma-cada-dato).
 

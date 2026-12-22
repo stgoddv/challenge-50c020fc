@@ -720,6 +720,23 @@ def test_a_database_from_before_the_alerts_gets_its_tables(database):
     assert load_alerts(database, run_id) == (Alert("PAC-812", BODY, ALERT_DATE),)
 
 
+QUOTES_OF_A_CRITERION = "EXPLAIN QUERY PLAN SELECT * FROM quotes WHERE criterion_evaluation_id = 1"
+
+
+def test_the_quotes_of_a_criterion_are_found_with_an_index(database):
+    save_run(database, RUN)
+    [[*_, plan]] = execute(database, QUOTES_OF_A_CRITERION)
+    assert "USING INDEX" in plan
+
+
+def test_a_database_from_before_the_index_of_the_quotes_gets_it(database):
+    save_run(database, RUN)
+    execute(database, "DROP INDEX quotes_by_criterion")
+    assert "SCAN" in execute(database, QUOTES_OF_A_CRITERION)[0][-1]
+    assert load_run(database, 1) == RUN
+    assert "USING INDEX" in execute(database, QUOTES_OF_A_CRITERION)[0][-1]
+
+
 def make_it_older(database):
     """Leaves the table of runs as it was before it had the way of verifying."""
     [[sql]] = execute(database, "SELECT sql FROM sqlite_master WHERE name = 'runs'")
@@ -748,8 +765,8 @@ def test_in_a_database_from_before_the_strategies_the_assistant_verified_with_th
     assert load_run(database, 1) == ASSISTANT_RUN
     assert load_run(database, 2) == RUN
     assert [each.verification for each in list_runs(database)] == [Verification.CODE, None]
-    second = replace(ASSISTANT_RUN, verification=Verification.SECOND_ROUND)
-    assert load_run(database, save_run(database, second)) == second
+    unverified = replace(ASSISTANT_RUN, verification=Verification.NONE)
+    assert load_run(database, save_run(database, unverified)) == unverified
 
 
 def test_the_database_rejects_a_strategy_that_does_not_exist(database):

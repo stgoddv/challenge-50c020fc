@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS runs (
     version TEXT NOT NULL CHECK (version <> ''),
     model TEXT CHECK (model <> ''),
     recording_file TEXT CHECK (recording_file <> ''),
-    verification TEXT CHECK (verification IN ('none', 'code', 'second-round')),
+    verification TEXT CHECK (verification IN ('none', 'code')),
     CHECK ((evaluator = 'assistant') = (model IS NOT NULL)),
     CHECK ((evaluator = 'assistant') = (recording_file IS NOT NULL)),
     CHECK ((evaluator = 'assistant') = (verification IS NOT NULL))
@@ -86,6 +86,9 @@ CREATE TABLE IF NOT EXISTS quotes (
     full_sentence TEXT CHECK (trim(full_sentence) <> '')
 ) STRICT;
 
+-- Reading a run looks for the quotes of each criterion; without it every look scans the table.
+CREATE INDEX IF NOT EXISTS quotes_by_criterion ON quotes (criterion_evaluation_id);
+
 CREATE TABLE IF NOT EXISTS unprocessed_notes (
     id INTEGER PRIMARY KEY,
     run_id INTEGER NOT NULL REFERENCES runs (id),
@@ -120,7 +123,7 @@ CREATE TABLE IF NOT EXISTS alert_responses (
 ADD_VERIFICATION = """
 BEGIN IMMEDIATE;
 ALTER TABLE runs ADD COLUMN verification TEXT
-    CHECK (verification IN ('none', 'code', 'second-round'));
+    CHECK (verification IN ('none', 'code'));
 UPDATE runs SET verification = 'code' WHERE evaluator = 'assistant';
 COMMIT;
 """
@@ -171,11 +174,6 @@ class SavedRun:
     started_at: datetime
     note_count: int
     verification: Verification | None = None
-
-    @property
-    def is_for_doctors(self) -> bool:
-        """Whether its results may reach a doctor, as in the whole run."""
-        return self.verification not in (None, Verification.NONE)
 
 
 def save_run(database: Path, run: Run) -> int:

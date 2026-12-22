@@ -38,9 +38,6 @@ ERROR_EXPLANATIONS = {
     RecordingProblem.INCOMPLETE: (
         "A la grabación le faltan notas. Elige otra, o pregúntale a un modelo."
     ),
-    RecordingProblem.NO_SECOND_ROUND: (
-        "La grabación no trae la segunda lectura. Elige otra, o pregúntale a un modelo."
-    ),
     **dict.fromkeys(
         (MeasurementProblem.NO_ANSWERS_FOR_RUN, MeasurementProblem.OFFICIAL_NOTES_REQUIRED),
         "Esta evaluación no trae las 30 notas que tienen respuesta oficial.",

@@ -43,7 +43,6 @@ EVALUATOR_NAMES = {Evaluator.ASSISTANT: "asistente", Evaluator.KEYWORD_RULE: "re
 VERIFICATION_NAMES = {
     Verification.NONE: "sin confirmar",
     Verification.CODE: "confirma el código",
-    Verification.SECOND_ROUND: "segunda ronda",
 }
 CRITERION_NAMES = {
     Criterion.AGE: "Edad",

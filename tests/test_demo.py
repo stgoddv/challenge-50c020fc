@@ -80,7 +80,7 @@ def test_the_demo_shows_every_step_and_can_be_repeated(project, recording):
             "show-patient",
             "evaluate",
             "measure",
-            *["evaluate"] * 4,
+            *["evaluate"] * 3,
             "compare",
         ]
         assert "Corrida 1, asistente: 2 notas evaluadas y 0 no procesadas." in output

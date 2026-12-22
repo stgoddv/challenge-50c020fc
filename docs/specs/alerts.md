@@ -44,10 +44,7 @@ Los tres primeros salen de las notas de desarrollo, con las que se construyó el
 Los requisitos no lo definen. Los avisos se crean al terminar `evaluate` con el asistente, apenas la corrida queda guardada ([D146](minor-decisions.md#d146)). Una corrida es una evaluación completa de un grupo de notas. Se parte siempre de un **resultado ya guardado** y se crean solo los que
 faltan: si algo falla, la corrida no se pierde, y se crean después con `generate-alerts`.
 
-**Una corrida que solo sirve para comparar no los crea.** Si se piden igual, se detiene con un error:
-
-- la de la regla simple, que busca palabras clave sin usar un modelo (`not_an_assistant_run`);
-- la que se pidió sin confirmar los datos, con `--verify none` (`not_a_verified_run`).
+**La corrida de la regla simple no los crea,** porque busca palabras clave sin usar un modelo. Si se piden igual, se detiene con un error (`not_an_assistant_run`). Las del asistente sí los crean, con `--verify code` o con `--verify none`.
 
 | Comando | Qué hace |
 |---|---|

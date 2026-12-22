@@ -16,7 +16,7 @@ from commands import (
     read_log,
 )
 from figures import read_figures
-from strategies import STRATEGIES, group_runs
+from strategies import EVALUATION_ORDER, group_runs
 from trial_screening import cli
 from trial_screening.assistant import ollama
 from trial_screening.domain import Evaluator, Verification
@@ -34,7 +34,6 @@ nota_id,resultado,edad,diagnostico,hba1c,embarazo,renal,insulina,otro_estudio
 NOTA-102,revisar,sin_info,sin_info,sin_info,no_aplica,sin_info,sin_info,sin_info
 """
 MODEL = "invented:1b"
-CODE, SECOND_ROUND = Verification.CODE, Verification.SECOND_ROUND
 
 
 @pytest.fixture(autouse=True)
@@ -56,13 +55,10 @@ def model():
     )
 
 
-def record(model, verification):
+def record(model):
     """Leaves a recording, and returns its path as the page gives it."""
     batch = read_official_notes(cli.OFFICIAL_NOTES, cli.OFFICIAL_LABELS, NoteSelection.ALL)
-    fingerprint = ollama.compute_fingerprint()
-    path = record_answers(
-        batch, model, MODEL, fingerprint, cli.RECORDINGS, verification=verification
-    )
+    path = record_answers(batch, model, MODEL, ollama.compute_fingerprint(), cli.RECORDINGS)
     return path.as_posix()
 
 
@@ -77,9 +73,9 @@ def evaluate(*source):
         return evaluate_strategies.main(source)
 
 
-def test_rf1_one_press_evaluates_every_note_with_the_four_strategies(model):
+def test_rf1_one_press_evaluates_every_note_with_the_three_strategies(model):
     """Until the official measurement ended, it was only the notes without an official answer."""
-    recording = record(model, SECOND_ROUND)
+    recording = record(model)
     evaluation = EvaluationProcess()
     evaluation.start("Grabación", ("--model", "recording", "--recording", recording))
     evaluation._process.wait(timeout=60)
@@ -92,15 +88,15 @@ def test_rf1_one_press_evaluates_every_note_with_the_four_strategies(model):
         assert [note.note_id for note in notes] == ["NOTA-101", "NOTA-102"]
 
 
-def test_a_model_is_asked_once_for_the_four_strategies(monkeypatch, model):
+def test_a_model_is_asked_once_for_the_three_strategies(monkeypatch, model):
     monkeypatch.setattr(ollama, "describe_model", lambda: MODEL)
     monkeypatch.setattr(ollama, "ask_ollama", model)
     assert evaluate("--model", "ollama") == 0, read_log()
     assert len(model.received) == 2
     runs = [load_run(cli.DATABASE, saved.run_id) for saved in list_runs(cli.DATABASE)]
-    assert [run.verification or run.evaluator for run in runs] == list(STRATEGIES)
+    assert [run.verification or run.evaluator for run in runs] == list(EVALUATION_ORDER)
     [recording] = cli.RECORDINGS.glob("*.json")
-    assert [run.recording_file for run in runs] == [recording.as_posix()] * 3 + [None]
+    assert [run.recording_file for run in runs] == [recording.as_posix()] * 2 + [None]
 
 
 @pytest.mark.parametrize(
@@ -119,26 +115,29 @@ def test_without_answers_nothing_is_saved(source, code):
     assert list_runs(cli.DATABASE) == ()
 
 
-def test_the_others_are_saved_if_one_fails(model):
-    recording = record(model, CODE)
+def test_the_others_are_saved_if_one_fails(monkeypatch, model):
+    recording = record(model)
+    evaluate_command = cli.main
+    monkeypatch.setattr(
+        cli, "main", lambda arguments: 1 if "none" in arguments else evaluate_command(arguments)
+    )
     assert evaluate("--model", "recording", "--recording", recording) == 1
     [saved] = group_runs(list_runs(cli.DATABASE))
-    assert saved.missing == (SECOND_ROUND,)
-    assert find_error(read_log()) == "no_second_round"
+    assert saved.missing == (Verification.NONE,)
 
 
-def test_the_strategies_that_do_not_verify_create_no_alerts(model):
-    evaluate("--model", "recording", "--recording", record(model, SECOND_ROUND))
+def test_every_strategy_of_the_assistant_creates_alerts_and_the_keyword_rule_does_not(model):
+    evaluate("--model", "recording", "--recording", record(model))
     [saved] = group_runs(list_runs(cli.DATABASE))
-    for strategy in (Verification.NONE, Evaluator.KEYWORD_RULE):
-        assert not load_alerts(cli.DATABASE, saved.find_run(strategy).run_id)
-    assert load_alerts(cli.DATABASE, saved.run_in_use.run_id)
+    for strategy in (Verification.NONE, Verification.CODE):
+        assert load_alerts(cli.DATABASE, saved.find_run(strategy).run_id)
+    assert not load_alerts(cli.DATABASE, saved.find_run(Evaluator.KEYWORD_RULE).run_id)
 
 
 def test_hu5_the_figures_come_from_the_official_answers_and_show_no_note(model):
-    evaluate("--model", "recording", "--recording", record(model, SECOND_ROUND))
+    evaluate("--model", "recording", "--recording", record(model))
     comparison = compare_with_official([run.run_id for run in list_runs(cli.DATABASE)])
     assert "NOTA-102" not in comparison
     figures = read_figures(comparison)
-    assert [each.right_outcomes for each in figures] == ["1 de 1"] * 4
-    assert [each.right_values for each in figures] == ["7 de 7"] * 4
+    assert [each.right_outcomes for each in figures] == ["1 de 1"] * 3
+    assert [each.right_values for each in figures] == ["7 de 7"] * 3

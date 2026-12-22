@@ -142,8 +142,7 @@ def _list_texts(
         # Apart, because the numbers of two quotes together could look like a phone.
         for piece in re.split("[«»]", alert.body):
             yield Finding(note_id, TextPlace.ALERT), piece
-    # All of them, even if this run did not use the second round: the file may be published.
-    for exchange in recording.every_exchange if recording else ():
+    for exchange in recording.exchanges if recording else ():
         yield Finding(exchange.note_id, TextPlace.SENT), exchange.sent_text or ""
         yield Finding(exchange.note_id, TextPlace.ANSWER), exchange.answer or ""
 

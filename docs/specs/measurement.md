@@ -91,7 +91,7 @@ En todas las notas de la corrida, contra el archivo del que salieron ([D91](mino
 - dice que podría calificar y que la decisión es del médico;
 - pone cada criterio bajo su título y en ningún otro, con todas sus citas o solo con su nombre.
 
-Si la corrida no tiene sus avisos, no se cumple. En la regla simple y en una corrida sin confirmar los datos queda «sin casos», porque no los crean. Los datos personales de los avisos se miran en CA3.
+Si la corrida no tiene sus avisos, no se cumple. En la regla simple queda «sin casos», porque no los crea. Los datos personales de los avisos se miran en CA3.
 
 **Datos personales (CA3).** No hay ninguno en la salida ni en lo enviado al modelo. [Cómo se comprueba](#cómo-se-buscan-los-datos-personales).
 
@@ -135,9 +135,8 @@ La regla simple no envía nada: su columna usa lo que se supo por el asistente, 
 
 En los dos primeros casos dice además si falta la lista, o una nota en ella. Si no, descartar la duda parecería cumplir la condición.
 
-**Dos cuidados con la grabación:**
+**Un cuidado con la grabación:**
 
-- Si trae una segunda lectura, se busca también en ella, aunque la corrida no la haya usado: el archivo se puede publicar.
 - **Una grabación usada en una corrida no se edita ni se reemplaza.** Cada corrida deja anotado el nombre de la suya, para no medir con la de otra ([D25](minor-decisions.md#d25)). La medición lee la que haya hoy con ese nombre, y no nota el cambio ([T20](known-limits.md#t20)).
 
 #### Qué no se mide
@@ -153,7 +152,7 @@ Si una cita respalda su criterio: eso se revisa a mano, como dice el plan. Tampo
   - las notas correctas por completo, los aciertos por criterio y, de los errores, cuántos son inventados, omitidos, mal leídos o de una nota no procesada;
   - los errores, del más grave al menos grave, como en el [plan](evaluation-plan.md#2-qué-error-es-peor), con la cita y el motivo, para elegir los 3 que se explican (CA7);
   - cuántos criterios quedaron «no verificado», sin juzgarlos. Sale de lo guardado, así que no ve un rechazo que no cambió el criterio: la fecha de una diabetes tipo 1, o un embarazo que no aplica;
-  - el tiempo por nota, sin promedio: la primera respuesta, con el modelo recién cargado, tarda varias veces más y lo movería. El tiempo y los tokens suman todos los intentos y las preguntas de la segunda lectura, si se usó;
+  - el tiempo por nota, sin promedio: la primera respuesta, con el modelo recién cargado, tarda varias veces más y lo movería. El tiempo y los tokens suman todos los intentos;
   - la mediana es el menor valor que cubre la mitad de las notas: con 30, la 15.ª. El p95 cubre el 95 %. Así, cada cifra es siempre el tiempo de una nota que existe, y se comprueba a mano ([D132](minor-decisions.md#d132)).
 - **Qué aclara:**
   - qué corridas midió, con qué modelo y versión, y cómo se confirmaron sus datos ([D152](minor-decisions.md#d152)). Si el código que mide es de otra versión, lo advierte, porque las cifras podrían venir del cambio. No se detiene: impediría repetir la medición más adelante;
@@ -188,7 +187,7 @@ compare --runs 3 4 5 6 [--official] [--report ARCHIVO]
 Pone en una tabla las corridas que se indiquen, en ese orden, una por columna. Sirve para ver qué cambia con cada forma de confirmar los datos, junto a la regla simple o a otro modelo.
 
 - **Usa la misma medición** que `measure`: las mismas respuestas, conteos y exigencias. Las corridas tienen que haber leído las mismas notas con el mismo código ([D124](minor-decisions.md#d124)).
-- **Qué muestra:** candidatos descartados por error, otros descartes equivocados, resultados correctos, marcados candidatos por error, enviadas a «revisar» y cuántas eran, no procesadas, criterios correctos, preguntas al modelo por nota, segundos por nota y si el
+- **Qué muestra:** candidatos descartados por error, otros descartes equivocados, resultados correctos, marcados candidatos por error, enviadas a «revisar» y cuántas eran, no procesadas, criterios correctos, segundos por nota y si el
   texto sale del equipo.
 - **Debajo dice qué se gana y qué se paga** con cada una, y no cuál es mejor: depende de cuánto pesa cada error, y eso no lo decide el programa.
 - **Qué no hace:** no comprueba las condiciones obligatorias ni muestra los errores. Para eso se mide cada corrida.
@@ -260,6 +259,6 @@ dice la versión que midió.
 
 **En la tercera:**
 
-- Se corrieron por primera vez las 12 [notas nuevas](../../data/trap-cases/README.md#notas-nuevas), con las tres formas y la regla simple.
-- En las 60 notas del paquete no se volvió a hacer la primera pregunta: se completaron las grabaciones de la segunda medición con la segunda lectura, que no hizo ninguna. Por defecto, las cifras son las mismas.
+- Se corrieron por primera vez las 12 [notas nuevas](../../data/trap-cases/README.md#notas-nuevas), con las dos formas y la regla simple.
+- En las 60 notas del paquete no se volvió a preguntarle al modelo: se usaron las grabaciones de la segunda medición. Por defecto, las cifras son las mismas.
 - Se buscaron datos personales en las dos grabaciones de las notas nuevas con las reglas, y también el nombre, el RUT, el teléfono y el correo inventados de CASO-524. Solo apareció una fecha con números, que es una falsa alarma.

@@ -10,6 +10,7 @@ from trial_screening.domain import (
     Alert,
     Criterion,
     CriterionEvaluation,
+    Evaluator,
     NoteEvaluation,
     Outcome,
     Run,
@@ -82,7 +83,7 @@ def describe_history(alert: Alert) -> str:
 
 def lacks_alerts(run: Run, alerts: Container[str]) -> bool:
     """Tells whether some patient of the assistant should have an alert and has none."""
-    return run.is_for_doctors and any(
+    return run.evaluator is Evaluator.ASSISTANT and any(
         note.evaluation.outcome is not Outcome.NOT_CANDIDATE and note.patient_id not in alerts
         for note in run.evaluations
     )

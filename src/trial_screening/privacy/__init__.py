@@ -6,5 +6,5 @@ In reading order:
 - review: blocks a text that may still have something, with rules of its own.
 - text: the little that both share.
 
-Rules: docs/specs/evaluate-notes.md, steps 2 and 3
+How it works: docs/implementation/privacy.md
 """

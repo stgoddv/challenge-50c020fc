@@ -9,5 +9,5 @@ In reading order:
 - verification: accepts or rejects each fact, after mentions reads the same note on its own.
 - claims: reads what the model said without that verification.
 
-Rules and examples: docs/specs/verification.md
+How it works: docs/implementation/extraction.md and docs/implementation/verification.md
 """

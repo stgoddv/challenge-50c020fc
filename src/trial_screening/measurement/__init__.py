@@ -11,5 +11,5 @@ In reading order:
 - report: writes everything above as Markdown.
 - comparison: writes several runs side by side, with what each one costs.
 
-Rules: docs/specs/measurement.md. Limits and goals: docs/specs/evaluation-plan.md
+How it works: docs/implementation/measurement.md. Limits and goals: docs/evaluation.md
 """

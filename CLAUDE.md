@@ -3,16 +3,16 @@
 Lee una nota clínica ficticia en español, evalúa los 7 criterios del estudio EST-01 con cita literal, clasifica al paciente (posible candidato, no candidato o revisar) y arma un aviso al médico.
 **Decide el médico.**
 
-Este archivo dice cómo trabajan los agentes en este repositorio. Para entender el proyecto, empezar por [docs/README.md](docs/README.md).
+Este archivo dice cómo trabajan los agentes en este repositorio. Para entender el proyecto, empezar por el [README](README.md) y la [arquitectura](docs/architecture.md).
 
 ## Forma de trabajo
 
 - Avanzar paso a paso. El diseño se conversa antes de implementar, y no se empieza una etapa sin que la persona a cargo lo pida.
-- Leer [docs/specs/requirements.md](docs/specs/requirements.md) antes de cualquier tarea: trae las reglas, los valores de cada criterio y los casos fáciles de errar.
+- Leer [docs/requirements.md](docs/requirements.md) antes de cualquier tarea: trae las reglas, los valores de cada criterio y los casos fáciles de errar.
 - **Las reglas clínicas salen de los requisitos y de los criterios del estudio,** no de nosotros. Un caso nuevo se agrega solo con la frase que lo pide; si el texto no responde, es «sin información» o «revisar», y no una regla propia.
 - No inventar requisitos. Lo que no está ahí se agrega solo si resuelve un vacío real, y se marca como supuesto o como decisión. Ante la duda, lo más simple, o preguntar.
 - **Las reglas se agregan cuando los datos las piden, no cuando se nos ocurren.** Se anticipa solo lo que pide un requisito, o un daño grave (descartar mal a alguien, mostrar un dato personal) si se puede describir cómo ocurriría.
-  Y anticipar es escribir la prueba: la regla se agrega si la prueba falla. El resto se anota en [posibles reglas](docs/specs/possible-rules.md).
+  Y anticipar es escribir la prueba: la regla se agrega si la prueba falla.
 - **El código y la especificación dicen lo mismo.** Una regla que sale de `docs/` sale también del código y de sus pruebas, en el mismo PR, y al revés.
 - Decir de dónde sale cada cosa: un requisito, una fuente, una medición o una idea propia.
 - **Para decidir:** comparar con los requisitos. Con un solo arreglo razonable, se aplica. Si no, se comparan cinco opciones y se parte por la mejor, o por la más simple que cumple y con una meta
@@ -25,7 +25,7 @@ Las 30 notas con respuesta oficial sirven **solo para medir**. Si influyen en el
 - No se leen, tampoco ahora que ya se midió: si alguien ajusta el sistema con ellas, dejan de servir para medir el cambio. No abrir `data/official/etiquetas.csv` fila por fila ni leer las notas etiquetadas. Tampoco mostrar `notas_clinicas.csv` completo, porque las incluye.
 - Se separan por código (`nota_id` presente en `etiquetas.csv`). Se desarrolla con las otras 30 y con casos propios. Vale también para la regla simple y para los subagentes.
 - Excepción declarada: `ejemplos_aceptacion.json` publica la respuesta de NOTA-025 y NOTA-028.
-- La lista de datos personales con que se comprueba CA3 la hizo **el modelo local**, después de las corridas de la primera medición ([D149](docs/specs/minor-decisions.md#d149)). Un agente no lee esas notas para hacerla, y la lista no se publica.
+- La lista de datos personales con que se comprueba CA3 la hizo **el modelo local**, después de las corridas de la primera medición. Un agente no lee esas notas para hacerla, y la lista no se publica.
 - La primera medición, a ciegas, ya se hizo. Las posteriores van aparte, con todo congelado y diciendo qué cambió. Los resultados están en [reports/README.md](reports/README.md).
 - Para comprobar un cambio con frases nuevas hacen falta notas nuevas: las que ya se corrieron no sirven dos veces ([casos propios](data/trap-cases/README.md)).
 
@@ -92,7 +92,7 @@ Valen para código, documentos y diseño. Cada hallazgo trae un ejemplo concreto
 
 - Se comprueba antes de corregir: el revisor también se equivoca. Lo que no es cierto se descarta, y se anota por qué.
 - Máximo dos vueltas. La segunda, solo si la primera trajo algo `critical` o `high`, y mira solo lo corregido. Si aparece otro, se conversa en vez de lanzar una tercera.
-- Lo cierto que quede sin corregir, del nivel que sea, va a [pendiente de corregir](docs/specs/known-limits.md#pendiente-de-corregir).
+- Lo cierto que quede sin corregir se dice en el PR. Si puede descartar mal a alguien, marcarlo candidato por error o mostrar un dato personal, va también a los [límites conocidos](docs/evaluation.md#límites-conocidos).
 
 ## Estilo de código
 
@@ -130,10 +130,13 @@ Worth a look: risks, doubts or decisions to review (only if there are any).
 
 ## Documentos
 
-Cada dato vive en un solo lugar, y los demás lo enlazan o lo citan por su código. El índice y los códigos están en [docs/README.md](docs/README.md).
+Los lee una persona que no conoce el proyecto y tiene poco tiempo. Los de `docs/` son para cualquier lector. Los de `docs/implementation/` explican el código a quien lo va a modificar.
 
-- **`docs/` describe lo que existe.** Si al construir o probar cambia una regla, una cifra, un supuesto o una decisión, o aparece una nueva, se actualiza en el mismo PR, junto con todo lo que la cita. El revisor lo
-  comprueba.
-- Toda decisión lleva su porqué y qué se descartó. Si no hay una razón documentada, se declara como criterio nuestro: no se inventa.
-- Los códigos no se reutilizan. Lo reemplazado o resuelto no se borra: pasa a una tabla corta al final de su documento, que dice en una línea qué lo cambió.
-- Lo pendiente de corregir dice qué falta, por qué no se corrigió, qué consecuencia tiene y cuándo retomarlo. No son los límites del método, que van en el mismo archivo y, resumidos, en el README, ni las mejoras futuras, que van en el roadmap.
+**Antes de cambiar una parte del código, leer su documento.** La tabla está en [CONTRIBUTING.md](CONTRIBUTING.md#dónde-está-cada-cosa), junto con el código que se repite a propósito y no se debe unificar.
+
+- **Un documento nuevo, o uno de más de 1.500 palabras, se conversa antes.** Los de `docs/implementation/` tienen un máximo de 700, y una prueba lo comprueba. Si algo no cabe, se resume o se saca lo que menos importa.
+- **Qué se escribe:** lo que ayuda a entender el sistema, a usarlo o a cuestionar una decisión. En `docs/implementation/`, solo lo que no se ve abriendo un archivo: cómo se conectan las partes, qué no se debe romper y qué archivos toca un cambio. Se citan archivos y funciones, no líneas, y no se copian valores que ya están en el código. Lo demás va en el código, el commit o el PR.
+- **Redacción:** profesional y natural, en frases completas, como se le explicaría a un colega. Sin frases de efecto, sin códigos internos y sin suponer que se leyó otro documento.
+- **`docs/` describe lo que existe.** Si cambia una regla, una cifra o una decisión, se actualiza en el mismo PR. Cada dato vive en un solo lugar, salvo el resumen del README.
+- Una decisión lleva su motivo y qué se descartó. Si no hay una razón documentada, se declara como criterio nuestro.
+- Lo que deja de ser cierto se borra: queda en el historial de git.

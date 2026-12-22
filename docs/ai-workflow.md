@@ -8,15 +8,15 @@ La IA que funciona dentro del producto es otra cosa, y está [al final](#la-ia-d
 
 Antes de programar conversé cada parte del diseño con los agentes. Muchas veces ya tenía una solución en mente, pero en vez de decírsela les preguntaba cómo lo resolverían ellos. Si proponían algo mejor, lo tomaba; si no, seguía con la mía. Después venían preguntas más dirigidas, para cuestionar y acotar.
 
-Por ejemplo, un agente había agregado la regla de no procesar dos veces la misma nota. Le pregunté de dónde salía: nadie la pedía, y además impedía repetir la medición. [La saqué](decisions.md#d13).
+Por ejemplo, un agente había agregado la regla de no procesar dos veces la misma nota. Le pregunté de dónde salía: nadie la pedía, y además impedía repetir la medición. [La saqué](decisions.md#7-guardar-todo-en-sqlite-y-no-reemplazar-corridas-anteriores).
 
 Otra pregunta fue qué nos tocaba decidir a nosotros y qué a la clínica. Por eso los [supuestos](assumptions.md) están escritos como preguntas para ella, aparte de las [decisiones técnicas](decisions.md).
 
-Hice lo mismo con el tradeoff principal. Hay que elegir entre más trabajo para el médico o más riesgo de error, y eso no lo decido yo. Por eso construí varias opciones y las medí, para mostrar [qué se gana y qué se pierde con cada una](README.md#elegir-cómo-se-confirma-un-dato). Lo que sigue es conversarlo con la clínica: qué prefiere, con las métricas a la vista.
+Hice lo mismo con el tradeoff principal. Hay que elegir entre más trabajo para el médico o más riesgo de error, y eso no lo decido yo. Por eso construí varias opciones y las medí, para mostrar [qué se gana y qué se pierde con cada una](evaluation.md#resultados). Lo que sigue es conversarlo con la clínica: qué prefiere, con las métricas a la vista.
 
 ## Qué definí antes de programar
 
-Los [requisitos](specs/requirements.md), los [supuestos](assumptions.md) y la [meta de evaluación](specs/evaluation-plan.md#4-métrica-principal-) se escribieron antes que el código. Con esas especificaciones trabajaron los agentes, y con las reglas de [CLAUDE.md](../CLAUDE.md), que es el archivo que leen al empezar.
+Los [requisitos](requirements.md), los [supuestos](assumptions.md) y la [meta de evaluación](evaluation.md#cómo-se-midió) se escribieron antes que el código. Con esas especificaciones trabajaron los agentes, y con las reglas de [CLAUDE.md](../CLAUDE.md), que es el archivo que leen al empezar.
 
 ## Dónde puse más revisión
 
@@ -47,13 +47,13 @@ Unas partieron de una pregunta mía; otras, de una prueba o de la revisión de o
 
 | Qué se propuso | Qué decidí | Por qué | Dónde se ve |
 |---|---|---|---|
-| 19 reglas propias para interpretar las notas | Probarlas una por una con las notas de desarrollo. Quedaron 6 | 12 no se usaban nunca, y otra dejaba en duda a dos pacientes que el estudio descarta | [Las 6 reglas](specs/verification.md#las-reglas) y [las que no se construyeron](specs/possible-rules.md) |
-| Si la nota trae dos exámenes, usar el más reciente | Si llevan a valores distintos, el paciente queda en «revisar» | El estudio no dice cuál vale, y elegir mal podía descartar a un candidato | [Ejemplo 11](specs/verification.md#ejemplos-que-fijan-el-comportamiento) y [su prueba](../tests/test_eligibility_mentions.py) |
-| Una regla para leer rangos, como «HbA1c 7,2 - 7,8 %» | No agregarla, y dejarla anotada | Ninguna nota de desarrollo trae uno | [Posibles reglas](specs/possible-rules.md) |
-| Mostrar el margen de error con las notas de desarrollo | Mostrarlo solo en la medición oficial | El sistema ya conocía esas notas: el margen prometería un acierto que nadie midió | [Cómo se calcula el margen](specs/minor-decisions.md#d132) |
+| 19 reglas propias para interpretar las notas | Probarlas una por una con las notas de desarrollo. Quedaron 6 | 12 no se usaban nunca, y otra dejaba en duda a dos pacientes que el estudio descarta | [Las 6 reglas](architecture.md#cómo-se-verifica-un-dato) |
+| Si la nota trae dos exámenes, usar el más reciente | Si llevan a valores distintos, el paciente queda en «revisar» | El estudio no dice cuál vale, y elegir mal podía descartar a un candidato | [Su prueba](../tests/test_eligibility_mentions.py) |
+| Una regla para leer rangos, como «HbA1c 7,2 - 7,8 %» | No agregarla, y dejarla anotada | Ninguna nota de desarrollo trae uno | [Límites conocidos](evaluation.md#límites-conocidos) |
+| Mostrar el margen de error con las notas de desarrollo | Mostrarlo solo en la medición oficial | El sistema ya conocía esas notas: el margen prometería un acierto que nadie midió | [Reportes](../reports/README.md) |
 
 ## La IA dentro del producto
 
 Cuando el sistema corre, un modelo de lenguaje lee la nota y copia los datos que encuentra. No conoce los límites del estudio ni decide, y con la verificación extra el código comprueba en la nota todo lo que responde.
 
-Sus [instrucciones](../src/trial_screening/assistant/instructions.md), con ejemplos, están en un solo archivo. Con las notas de desarrollo [no hubo que cambiarlas](specs/build-plan.md#ajustar-el-modelo). Después de la primera medición [se agregó una palabra](specs/minor-decisions.md#d150), «insulinoterapia».
+Sus [instrucciones](../src/trial_screening/assistant/instructions.md), con ejemplos, están en un solo archivo. Con las notas de desarrollo no hubo que cambiarlas. Después de la primera medición [se agregó una palabra](evaluation.md#resultados), «insulinoterapia».

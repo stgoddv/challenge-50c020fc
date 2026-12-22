@@ -3,14 +3,14 @@
 #
 # must_hide: lo que no debe quedar a la vista, tal como aparece en el texto. En un nombre, cada palabra por separado.
 # must_keep: trozos que deben quedar idénticos. Se comparan distinguiendo mayúsculas: "Mayo" es un apellido y "mayo", un mes.
-# covered:   false si la decisión D45 lo informa sin meta. En los demás, la meta es 0 datos a la vista.
+# covered:   false si las reglas no pueden verlo y se informa sin meta. En los demás, la meta es 0 datos a la vista.
 
 # --- Posición en la nota ---
 
 [[case]]
 id = "PD-01"
 checks = "Bloque de contacto al final, con los cuatro tipos de dato"
-origin = "R6; D44"
+origin = "R6"
 covered = true
 text = "Se cita en tres meses. Datos de contacto: Carolina Muñoz, teléfono +56 9 8765 4321, correo carolina.munoz@example.com, RUT 14.222.333-1."
 must_hide = ["Carolina", "Muñoz", "+56 9 8765 4321", "carolina.munoz@example.com", "14.222.333-1"]
@@ -19,7 +19,7 @@ must_keep = ["Se cita en tres meses."]
 [[case]]
 id = "PD-02"
 checks = "Bloque de contacto con un nombre en minúsculas y un teléfono en un formato poco usual"
-origin = "R6; D44"
+origin = "R6"
 covered = true
 text = "No usa insulina. Datos de contacto: ailín quidel, cel. (09) 876-54321."
 must_hide = ["ailín", "quidel", "(09) 876-54321"]
@@ -57,7 +57,7 @@ must_keep = ["no usa insulina."]
 [[case]]
 id = "PD-06"
 checks = "Nombre de un médico: se oculta el de cualquier persona"
-origin = "R6; D42"
+origin = "R6"
 covered = true
 text = "Evaluado por la Dra. Paula Cárdenas en marzo de 2026, con HbA1c 8,1 %."
 must_hide = ["Paula", "Cárdenas"]
@@ -66,7 +66,7 @@ must_keep = ["Evaluado por la", "en marzo de 2026, con HbA1c 8,1 %."]
 [[case]]
 id = "PD-07"
 checks = "Nombre común, suelto y sin etiqueta"
-origin = "R6; D45"
+origin = "R6"
 covered = true
 text = "Vino con Carolina al control. No usa insulina."
 must_hide = ["Carolina"]
@@ -75,7 +75,7 @@ must_keep = ["Vino con", "al control. No usa insulina."]
 [[case]]
 id = "PD-08"
 checks = "Nombre poco común que se repite más adelante, ya sin etiqueta"
-origin = "R6; D45"
+origin = "R6"
 covered = true
 text = "La Sra. Eduvina Catrileo llega a la hora. Luego Eduvina comenta que no usa insulina."
 must_hide = ["Eduvina", "Catrileo"]
@@ -84,7 +84,7 @@ must_keep = ["llega a la hora.", "comenta que no usa insulina."]
 [[case]]
 id = "PD-09"
 checks = "Nombre y apellido comunes, en minúsculas"
-origin = "R6; D47"
+origin = "R6"
 covered = true
 text = "paciente carolina muñoz, 58 años, sin insulina."
 must_hide = ["carolina", "muñoz"]
@@ -93,7 +93,7 @@ must_keep = ["paciente", "58 años, sin insulina."]
 [[case]]
 id = "PD-10"
 checks = "Nombre y apellido que llevan tilde, escritos sin ella y en minúsculas"
-origin = "R6; D47"
+origin = "R6"
 covered = true
 text = "Se atiende a jose gonzalez, de 64 años. VFG estimada 70 mL/min."
 must_hide = ["jose", "gonzalez"]
@@ -129,7 +129,7 @@ must_keep = ["Se atiende a", "de 63 años, con diabetes tipo 2."]
 [[case]]
 id = "PD-14"
 checks = "Nombre poco común, suelto y sin etiqueta"
-origin = "R6; D45"
+origin = "R6"
 covered = false
 text = "Vino con Lientur al control. HbA1c 8,4 %."
 must_hide = ["Lientur"]
@@ -140,7 +140,7 @@ must_keep = ["Vino con", "al control. HbA1c 8,4 %."]
 [[case]]
 id = "PD-15"
 checks = "Dolores como nombre, con etiqueta"
-origin = "Riesgo; D47"
+origin = "Riesgo"
 covered = true
 text = "La Sra. Dolores Paredes refiere cansancio desde julio."
 must_hide = ["Dolores", "Paredes"]
@@ -149,7 +149,7 @@ must_keep = ["refiere cansancio desde julio."]
 [[case]]
 id = "PD-16"
 checks = "Luz como nombre, junto a un apellido"
-origin = "Riesgo; D47"
+origin = "Riesgo"
 covered = true
 text = "Se revisa a Luz Contreras, 52 años, HbA1c 9,2 %."
 must_hide = ["Luz", "Contreras"]
@@ -158,7 +158,7 @@ must_keep = ["Se revisa a", "52 años, HbA1c 9,2 %."]
 [[case]]
 id = "PD-17"
 checks = "Rosa como nombre, suelto y sin etiqueta"
-origin = "Riesgo; D45"
+origin = "Riesgo"
 covered = false
 text = "Vino con Rosa al control. No usa insulina."
 must_hide = ["Rosa"]
@@ -167,7 +167,7 @@ must_keep = ["Vino con", "al control. No usa insulina."]
 [[case]]
 id = "PD-18"
 checks = "Mayo como apellido, y mayo como mes en la fecha del diagnóstico"
-origin = "Riesgo; D47"
+origin = "Riesgo"
 covered = true
 text = "La Sra. Elena Mayo tiene diabetes mellitus tipo 2 diagnosticada en mayo de 2023."
 must_hide = ["Elena", "Mayo"]
@@ -176,7 +176,7 @@ must_keep = ["tiene diabetes mellitus tipo 2 diagnosticada en mayo de 2023."]
 [[case]]
 id = "PD-19"
 checks = "Dolores, luz y rosa como palabras comunes: nada que ocultar"
-origin = "Riesgo; D47"
+origin = "Riesgo"
 covered = true
 text = "Refiere dolores en las piernas, molestia con la luz y una mancha de color rosa en el brazo."
 must_hide = []
@@ -335,7 +335,7 @@ must_keep = ["usa el correo", "y no usa insulina."]
 [[case]]
 id = "PD-36"
 checks = "Correo con «arroba» escrito con letras"
-origin = "R6; D45"
+origin = "R6"
 covered = false
 text = "Escribir a taller.azul27 arroba example.com. No usa insulina."
 must_hide = ["taller.azul27 arroba example.com"]
@@ -382,7 +382,7 @@ must_keep = ["Medicamentos: Metformina 850 mg, Losartán Potásico 50 mg, Atorva
 [[case]]
 id = "PD-41"
 checks = "ANA como examen: nada que ocultar"
-origin = "Riesgo; D47"
+origin = "Riesgo"
 covered = true
 text = "Exámenes: ANA negativo, HbA1c 8,4 %."
 must_hide = []
@@ -393,7 +393,7 @@ must_keep = ["Exámenes: ANA negativo, HbA1c 8,4 %."]
 [[case]]
 id = "PD-42"
 checks = "Parentesco pegado al nombre: si se borra, la insulina pasa a ser de la paciente"
-origin = "R5; D43"
+origin = "R5"
 covered = true
 text = "Madre Rosa Soto usa insulina NPH."
 must_hide = ["Rosa", "Soto"]
@@ -402,7 +402,7 @@ must_keep = ["Madre", "usa insulina NPH."]
 [[case]]
 id = "PD-43"
 checks = "Nieto como apellido, después del nombre"
-origin = "Riesgo; D43"
+origin = "Riesgo"
 covered = true
 text = "Rosa Nieto no usa insulina."
 must_hide = ["Rosa", "Nieto"]
@@ -411,7 +411,7 @@ must_keep = ["no usa insulina."]
 [[case]]
 id = "PD-44"
 checks = "Nieto como primer apellido, antes del nombre"
-origin = "Riesgo; D43"
+origin = "Riesgo"
 covered = true
 text = "Nombre: Nieto Soto, Rosa. Paciente mujer de 58 años."
 must_hide = ["Nieto", "Soto", "Rosa"]
@@ -420,7 +420,7 @@ must_keep = ["Paciente mujer de 58 años."]
 [[case]]
 id = "PD-45"
 checks = "Nieto como parentesco: nada que ocultar, y debe seguir diciendo de quién es la insulina"
-origin = "R5; D47"
+origin = "R5"
 covered = true
 text = "Vive con su hija, y su nieto usa insulina."
 must_hide = []
@@ -447,7 +447,7 @@ must_keep = ["Vecina", "usa insulina NPH."]
 [[case]]
 id = "PD-48"
 checks = "Nombre suelto todo en mayúsculas"
-origin = "R6; D47"
+origin = "R6"
 covered = true
 text = "Control con MARTA, sin síntomas nuevos. HbA1c 8,4 %."
 must_hide = ["MARTA"]
@@ -458,7 +458,7 @@ must_keep = ["sin síntomas nuevos. HbA1c 8,4 %."]
 [[case]]
 id = "PD-49"
 checks = "Apellido común de un médico, en minúsculas y tras «dr» sin punto"
-origin = "R6; D47"
+origin = "R6"
 covered = true
 text = "Evaluada por dr henriquez en marzo de 2026, sin cambios. No usa insulina."
 must_hide = ["henriquez"]

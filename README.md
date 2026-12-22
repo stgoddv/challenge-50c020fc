@@ -169,6 +169,10 @@ Por defecto, las tres repiten respuestas grabadas; también sirven [con Ollama y
 
 ![Página del médico, con un aviso y sus criterios](docs/images/doctor-alert.png)
 
+![Equipo científico: qué dato falta pedir de cada paciente](docs/images/team-patients.png)
+
+![Medición: las tres formas en las notas oficiales y en las 48 propias](docs/images/measurement.png)
+
 ## 6. Para leer más
 
 - [Resumen del proyecto](docs/README.md): cómo funciona, qué cumple, privacidad y camino a producción. Desde ahí se llega a todos los documentos.

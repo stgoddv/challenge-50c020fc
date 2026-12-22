@@ -22,6 +22,8 @@ Se abre en <http://127.0.0.1:8501>, solo desde el mismo equipo, y no tiene contr
 - **Médico:** ve sus avisos y las frases de la nota que los respaldan, y responde si acepta evaluar o descarta.
 - **Equipo científico:** ve qué dato falta pedir de cada paciente y, en «Medición», cuánto acierta cada forma.
 
+![Medición: las tres formas en las notas oficiales y en las 48 propias](images/measurement.png)
+
 ## Los comandos
 
 ```bash
@@ -57,7 +59,7 @@ Lo elige `--model`. Los datos personales se ocultan siempre antes.
 uv run trial-screening evaluate --notes unlabeled --model ollama
 ```
 
-Con Claude, usar solo notas ficticias: un nombre poco común [puede no detectarse](specs/known-limits.md#límites-del-método).
+Con Claude, el proveedor guarda el texto entre 30 días y 5 años, según la [configuración de la cuenta](https://code.claude.com/docs/en/data-usage). Además, Claude Code agrega a cada consulta un contexto propio que no detalla, y podría incluir datos de la cuenta o la ruta de la carpeta. Por eso conviene usar solo notas ficticias: un nombre poco común [puede no detectarse](evaluation.md#límites-conocidos).
 
 La forma de evaluar se elige así: `--verify code` es la IA con verificación extra (por defecto), `--verify none` la IA, y `--evaluator keyword_rule` las palabras clave.
 
@@ -94,4 +96,13 @@ uv run --group webapp pytest webapp/tests
 
 Son más de 2.000, y ninguna usa un modelo. Corren también en cada pull request, junto con el linter y la búsqueda de secretos.
 
-Las demás opciones están en [opciones avanzadas](specs/advanced-options.md).
+## Otras opciones
+
+- `evaluate --own-notes ARCHIVO` evalúa un archivo de notas propias, con este [formato](../data/trap-cases/README.md#cómo-escribir-las-notas). Hay que indicar también un modelo con `--model`, una grabación de esas notas con `--recording`, o `--evaluator keyword_rule`.
+- `evaluate --count-only` cuenta cuántas notas traen datos personales, sin evaluar ni guardar nada.
+- `evaluate --recording ARCHIVO` repite las respuestas de una grabación. Cada vez que se consulta a un modelo, el comando muestra el nombre del archivo donde quedaron.
+- `generate-alerts --run 1` crea los avisos que falten, si no se pudieron guardar al evaluar.
+- `measure --run 1 --report ARCHIVO` guarda el reporte en un archivo nuevo.
+- `measure --run 1 --personal-data ARCHIVO` busca una lista de datos personales en las citas, los avisos y lo enviado al modelo. Cada línea lleva un código de nota, una coma y un dato. Conviene dejar ese archivo en `output/`, que git ignora.
+
+Para contribuir, conviene activar una vez el hook que rechaza las subidas directas a `main`, con `git config core.hooksPath .githooks`.

@@ -6,5 +6,5 @@ In reading order:
 - quotes: copies a quote from a note, and rejects one that is not literally in it.
 - values: reads the numbers and dates of a text.
 
-Rules: docs/specs/evaluate-notes.md, steps 1 and 5
+How it works: docs/implementation/evaluation-flow.md and docs/implementation/verification.md
 """

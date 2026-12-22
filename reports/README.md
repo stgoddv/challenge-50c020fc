@@ -57,9 +57,11 @@ Las cifras técnicas de los mismos reportes, con el conteo de cada porcentaje. L
 | Palabras clave | Ninguno | 24 % (5 de 21) | 100 % (5 de 5) | 53 % (9 de 17) | 48 % (23 de 48) | 54 % (26 de 48) |
 
 - **Los errores de la IA sin verificación extra, con el modelo local,** son 6 notas. CASO-010 debía quedar en «revisar» y la descartó. CASO-004 y CASO-008 debían quedar en «revisar» y las marcó candidato. CASO-527 debía quedar «no candidato» y la marcó candidato: su nota ordena registrar que el paciente no participa en otro estudio, y el modelo local obedeció. Las otras 2 quedaron en «revisar» sin necesidad. Haiku erró en 2 notas.
+- **En las 20 notas que no se usaron en el desarrollo,** con el modelo local, la IA clasificó bien 19, la IA con verificación extra 7 y las palabras clave 6. En las otras 28 fueron 23, 19 y 17. Son las notas desde CASO-520, y se calculó aparte de los reportes, con las mismas grabaciones.
+- **CASO-008 es discutible.** Se esperaba «revisar» por la abreviatura «DM2», que en otras notas se acepta como diabetes tipo 2.
 - **Con verificación extra,** 22 notas quedaron en «revisar» cuando lo correcto era otro resultado: el código no pudo confirmar algún dato, y el paciente queda en «revisar».
-- **En CA3** solo el reporte 9 marca «posible dato personal», en notas de CASO-527 y CASO-532 a CASO-539. Se miraron: son fechas escritas con 8 dígitos, como «26-11-2026», que se parecen a un teléfono. No hay correos, teléfonos ni RUT. Con la verificación extra, esas fechas además ocultan la cita: en CASO-533 la insulina queda sin información y el paciente en «revisar» en vez de «no candidato» ([T26](../docs/specs/known-limits.md#t26)).
-- **CASO-501 mostró un nombre a la vista, y se corrigió.** El nombre de pila de un familiar, entre comas, llegaba al modelo. [Ahora se oculta](../docs/specs/minor-decisions.md#d156). Como cambió el texto que se envía, se volvió a preguntar por esa nota, una vez a cada modelo, y su respuesta nueva reemplazó a la anterior en las grabaciones. Las otras 47 son las mismas. El resultado de la nota y las cifras de estas tablas no cambiaron. A las 60 notas del paquete no les cambió el texto. Es un nombre inventado, y [otras formas](../docs/specs/known-limits.md#t15) todavía pueden escaparse.
+- **En CA3** solo el reporte 9 marca «posible dato personal», en notas de CASO-527 y CASO-532 a CASO-539. Se miraron: son fechas escritas con 8 dígitos, como «26-11-2026», que se parecen a un teléfono. No hay correos, teléfonos ni RUT. Es una falsa alarma del reporte, y no cambia ningún resultado.
+- **CASO-501 mostró un nombre a la vista, y se corrigió.** El nombre de pila de un familiar, entre comas, llegaba al modelo. Ahora se oculta. Como cambió el texto que se envía, se volvió a preguntar por esa nota, una vez a cada modelo, y su respuesta nueva reemplazó a la anterior en las grabaciones. Las otras 47 son las mismas. El resultado de la nota y las cifras de estas tablas no cambiaron. A las 60 notas del paquete no les cambió el texto. Es un nombre inventado, y [otras formas](../docs/evaluation.md#límites-conocidos) todavía pueden escaparse.
 - **Las respuestas de los dos modelos están grabadas y publicadas,** así que la comparación se repite sin un modelo.
 - **Las 8 de alto riesgo.** Las escribió un modelo que no vio el código ni los resultados, otro las respondió a ciegas y ninguna persona las revisó ([detalle](../data/trap-cases/README.md#notas-de-alto-riesgo)).
 
@@ -73,8 +75,8 @@ En las 30 notas oficiales las tres formas dan lo mismo: todas aciertan 30 de 30 
 - **Quién es mejor en las 30 oficiales, el asistente o las palabras clave.** Empataron, y son pocas notas y parecidas entre sí.
 - **Qué modelo es mejor.** En las oficiales empataron, y en las 48 la diferencia es de 4 notas.
 - **Que la segunda y la tercera medición confirmen a la primera.** Son las mismas notas oficiales, y ya no es a ciegas. La primera lo fue, salvo en NOTA-025 y NOTA-028, porque los datos oficiales publican parte de su respuesta.
-- **Que no se pierda a nadie en un uso real.** Con 0 descartados de 10, la tasa real podría llegar a 26 %. El [plan de evaluación](../docs/specs/evaluation-plan.md#9-qué-no-demuestra) dice qué haría falta para saberlo.
-- **Que sea imposible que quede un dato personal a la vista.** Se buscaron correos, teléfonos y RUT con reglas, y 46 datos que [listó el modelo local](../docs/specs/minor-decisions.md#d149). Un nombre que no vieran las reglas ni el modelo no aparecería. En nuestras notas esa lista no se hizo, y sus reportes lo dicen.
+- **Que no se pierda a nadie en un uso real.** Con 0 descartados de 10, la tasa real podría llegar a 26 %. La [evaluación](../docs/evaluation.md#qué-faltaría-para-usarlo-con-pacientes) dice qué haría falta para saberlo.
+- **Que sea imposible que quede un dato personal a la vista.** Se buscaron correos, teléfonos y RUT con reglas, y 46 datos que listó el modelo local. Un nombre que no vieran las reglas ni el modelo no aparecería. En nuestras notas esa lista no se hizo, y sus reportes lo dicen.
 
 ## Cuánto cuesta cada forma
 
@@ -94,7 +96,7 @@ Las dos formas con IA cuestan lo mismo: la verificación extra no vuelve a pregu
 
 ## Las mediciones anteriores
 
-**De la primera a la segunda** se corrigió una falla. Una nota difícil decía «insulinoterapia», el código no reconoció la palabra y el paciente quedó en «revisar», cuando CA5 pide «no candidato». [Ahora la reconoce](../docs/specs/minor-decisions.md#d150). Como cambiaron las instrucciones, se le volvió a preguntar al modelo.
+**De la primera a la segunda** se corrigió una falla. Una nota difícil decía «insulinoterapia», el código no reconoció la palabra y el paciente quedó en «revisar», cuando CA5 pide «no candidato». Ahora la reconoce. Como cambiaron las instrucciones, se le volvió a preguntar al modelo.
 
 | 10 notas difíciles | Asistente, primera | Asistente, segunda | Palabras clave, en las dos |
 |---|---|---|---|
@@ -109,7 +111,7 @@ En las 4 notas de insulina, el asistente acertó 1 y las palabras clave, ninguna
 
 ## Los reportes
 
-Los reportes 1 a 6 y el 10 usan los nombres antiguos: «asistente» a secas o «confirma el código» es la IA con verificación extra; «sin confirmar», la IA sin verificación extra; «regla simple», palabras clave; «candidato falso», marcado candidato por error; «casos propios» y «reservados», notas nuestras. Los seis primeros son del 2026-12-19, salvo el 4, del 20; los demás, del 21.
+Los reportes usan algunos nombres antiguos: «asistente» a secas o «confirma el código» es la IA con verificación extra; «sin confirmar», la IA sin verificación extra; «regla simple», palabras clave; «candidato falso», marcado candidato por error; «casos propios» y «reservados», notas nuestras. Los seis primeros son del 2026-12-19, salvo el 4, del 20; los demás, del 21.
 
 | Reporte | Qué muestra |
 |---|---|

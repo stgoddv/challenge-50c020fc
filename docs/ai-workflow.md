@@ -26,7 +26,7 @@ En lo que puede descartar mal a un paciente o mostrar un dato personal: ocultar 
 
 Un agente programaba y otro distinto buscaba cómo romperlo. En lo delicado, la mayoría de los casos de prueba los escribió un agente que no había visto el código. Cada parte llegó en un pull request con un solo propósito y las pruebas en verde. Otro agente la revisó antes; algunos arreglos finales se comprobaron solo con pruebas. Yo decidí si cada uno se integraba.
 
-Así se hicieron las formas de confirmar un dato:
+Así se hicieron las estrategias para comprobar lo que dice la IA:
 
 1. **Un agente las programó,** y las probó solo con notas que ya se conocían.
 2. **Otro, sin ver el código, escribió lo que las mide:** [pruebas con respuestas buenas y malas del modelo](../tests/test_second_round_cases.py) y [12 notas nuevas](../data/trap-cases/second-reserved-notes.toml), cada una con su respuesta. Las notas se corrieron por primera vez al medir, con todo congelado.
@@ -39,7 +39,7 @@ Un agente suena igual de seguro cuando se equivoca, así que las reglas escritas
 - **[CI](../.github/workflows/checks.yml).** Cada pull request corre las pruebas y el linter, y busca secretos y dependencias con fallas conocidas.
 - **[Hook de git](../.githooks/pre-push).** Rechaza las subidas directas a `main`.
 - **[Guardia de los agentes](../.claude/hooks/guard.py).** Bloquea los comandos que mostrarían las notas con respuesta oficial, y los que aprueban o integran un pull request. Detiene descuidos, no a quien quiera rodearlo.
-- **Notas reservadas para medir.** Son las 30 con respuesta oficial. Los agentes no las leyeron mientras construían; solo conocían lo que el paquete de datos publica como ejemplo de dos de ellas. Para comprobar que no quedara un dato personal a la vista, la lista de esos datos la hizo un modelo local, después de las corridas ([D149](specs/minor-decisions.md#d149)).
+- **Notas solo para medir.** Los agentes no leyeron las 30 con respuesta oficial mientras construían. Solo conocían lo que el paquete de datos publica como ejemplo de dos de ellas.
 
 ## Algunas correcciones
 
@@ -50,11 +50,10 @@ Unas partieron de una pregunta mía; otras, de una prueba o de la revisión de o
 | 19 reglas propias para interpretar las notas | Probarlas una por una con las notas de desarrollo. Quedaron 6 | 12 no se usaban nunca, y otra dejaba en duda a dos pacientes que el estudio descarta | [Las 6 reglas](specs/verification.md#las-reglas) y [las que no se construyeron](specs/possible-rules.md) |
 | Si la nota trae dos exámenes, usar el más reciente | Si llevan a valores distintos, el paciente queda en «revisar» | El estudio no dice cuál vale, y elegir mal podía descartar a un candidato | [Ejemplo 11](specs/verification.md#ejemplos-que-fijan-el-comportamiento) y [su prueba](../tests/test_eligibility_mentions.py) |
 | Una regla para leer rangos, como «HbA1c 7,2 - 7,8 %» | No agregarla, y dejarla anotada | Ninguna nota de desarrollo trae uno | [Posibles reglas](specs/possible-rules.md) |
-| Buscar dependencias con fallas con la versión instalada de la herramienta | Fijar otra versión | Probada con un paquete vulnerable, terminaba en verde sin revisar nada | [D115](specs/minor-decisions.md#d115) |
-| Mostrar el margen de error con las notas de desarrollo | Mostrarlo solo en la medición oficial | El sistema ya conocía esas notas: el margen prometería un acierto que nadie midió | [D132](specs/minor-decisions.md#d132) |
+| Mostrar el margen de error con las notas de desarrollo | Mostrarlo solo en la medición oficial | El sistema ya conocía esas notas: el margen prometería un acierto que nadie midió | [Cómo se calcula el margen](specs/minor-decisions.md#d132) |
 
 ## La IA dentro del producto
 
 Cuando el sistema corre, un modelo de lenguaje lee la nota y copia los datos que encuentra. No conoce los límites del estudio ni decide, y por defecto el código comprueba en la nota todo lo que responde.
 
-Sus [instrucciones](../src/trial_screening/assistant/instructions.md), con ejemplos, están en un solo archivo, y las [preguntas de la segunda ronda](../src/trial_screening/assistant/second-questions.toml), en otro. Con las notas de desarrollo [no hubo que cambiarlas](specs/build-plan.md#ajustar-el-modelo). Después de la primera medición se agregó una palabra, «insulinoterapia» ([D150](specs/minor-decisions.md#d150)).
+Sus [instrucciones](../src/trial_screening/assistant/instructions.md), con ejemplos, están en un solo archivo, y las [preguntas de la segunda lectura](../src/trial_screening/assistant/second-questions.toml), en otro. Con las notas de desarrollo [no hubo que cambiarlas](specs/build-plan.md#ajustar-el-modelo). Después de la primera medición [se agregó una palabra](specs/minor-decisions.md#d150), «insulinoterapia».

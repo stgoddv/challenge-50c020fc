@@ -1,92 +1,121 @@
 # Verificar una cita
 
-Detalle del paso 5 de [evaluar una nota](evaluate-notes.md). La decisión y sus alternativas están en [D4](../decisions.md#d4), y la evidencia, en la
+Es el detalle del paso 5 de [evaluar una nota](evaluate-notes.md). El porqué y las alternativas están en la [decisión D4](../decisions.md#d4), y la evidencia, en la
 [investigación](../research/quote-verification.md).
 
 **El problema.** Que una cita exista no prueba nada: «glicemia 121 mg/dL» está en la nota y no respalda una HbA1c de 121.
 
-**La idea.** Dos lectores: el modelo entiende la frase, y el código la lee de una forma mucho más básica. El dato se acepta solo si los dos leen lo mismo en la cita. Si no, hay duda, y R5 dice qué
-hacer: «Ante la duda se prefiere «revisar»».
+**La idea.** Hay dos lectores: el modelo, que entiende la frase, y el código, que la lee de una forma mucho más básica. Un dato se acepta solo si los dos leen lo mismo en la cita. Si no, hay duda, y la
+regla R5 dice qué hacer: «Ante la duda se prefiere «revisar»».
 
 - El código no corrige al modelo, aunque tenga con qué: su lectura también puede fallar.
-- **Las redacciones raras no tienen una regla propia.** En «suspendió insulina», el código solo ve que la nota nombra la insulina sin un «no», y el modelo entiende que ya no la usa. No coinciden: «revisar».
-- Cada regla sale de una frase de los requisitos. Las que se pensaron y las notas todavía no piden están en
-  [posibles reglas](possible-rules.md#posibles-reglas-si-aparecen-casos).
+- **Las redacciones raras no tienen una regla propia.** En «suspendió insulina», el código solo ve que la nota nombra la insulina sin un «no». El modelo entiende que ya no la usa. No coinciden, y queda «revisar».
+- Cada regla sale de una frase de los requisitos. Las que se pensaron y ninguna nota ha pedido están en [posibles reglas](possible-rules.md#posibles-reglas-si-aparecen-casos).
 
-Esto es lo que se hace por defecto. Quien evalúa puede [elegir otra forma](#elegir-cómo-se-confirma-cada-dato).
+Así trabaja la opción por defecto, **IA con rieles**: los rieles son estas comprobaciones, que evitan que un error del modelo llegue a la decisión. Quien evalúa puede [elegir otra](#elegir-cómo-se-confirma-cada-dato).
 
 ## Cuándo hay duda
 
-Los requisitos no la definen. Es un supuesto nuestro ([S21](../assumptions.md#s21)), con tres casos:
+Los requisitos no la definen. Es un supuesto nuestro ([S21](../assumptions.md#s21)), con tres casos, que se miran en este orden:
 
-1. **La cita no respalda la respuesta.** No está en la nota, no muestra el dato, su tramo no nombra el criterio, o el código lee ahí otro valor.
-2. **No se reconoce lo que dice la frase.** El modelo responde que es confusa, o el número o la fecha vienen en una forma que el código no sabe leer, o
-   hay más de una edad o de una fecha en el mismo tramo y no se sabe cuál es. En los exámenes vale el número que sigue al nombre (V2).
+1. **La cita no respalda la respuesta.** No está en la nota, no muestra el dato, no nombra el criterio en la misma parte de la frase, o el código lee ahí otro valor.
+2. **No se reconoce lo que dice la frase.** El modelo responde que es confusa. O el número o la fecha vienen en una forma que el código no sabe leer. O hay más de una edad o de una fecha en la misma parte de la frase, y no se sabe cuál es. En los exámenes
+   no pasa esto último: vale el número que sigue al nombre.
 3. **La nota se contradice.** Otra mención del mismo criterio lleva a un valor distinto.
 
-En los tres, el criterio queda `sin_info`. Se miran en ese orden: si la cita no respalda el dato, queda «no verificado», aunque la nota además se contradiga.
+En los tres, el criterio queda «sin información» (`sin_info`). Si la cita no respalda el dato, el motivo es «no verificado», aunque la nota además se contradiga.
 
 ## Las reglas
+
+Un **tramo** es la parte de la frase entre dos signos: comas, puntos, puntos y coma o saltos de línea. La coma o el punto de un decimal no separan. Dónde se corta es criterio nuestro ([D57](minor-decisions.md#d57)).
 
 | # | Regla | De dónde sale |
 |---|---|---|
 | <a id="v1"></a>V1 | **La cita es literal.** El código busca en la nota el fragmento que copió el modelo. Se guarda el texto de la nota, no el que escribió el modelo | R3: «Toda cita debe aparecer literalmente en la nota» |
-| <a id="v2"></a>V2 | **El dato va con el nombre de su criterio,** en el mismo tramo: sin una coma, un punto, un punto y coma ni un salto de línea entre ambos | R2: la frase «que lo respalda». Dónde se corta el tramo es criterio nuestro ([D57](minor-decisions.md#d57)) |
+| <a id="v2"></a>V2 | **El dato va con el nombre de su criterio,** en el mismo tramo | R2: la frase «que lo respalda» |
 | <a id="v3"></a>V3 | **La fecha del diagnóstico es la que va con la diabetes,** y la de otro estudio, la que va con la participación. Es V2 para las fechas | R1: «diagnóstico hace 1 año o más» y «participación en otro estudio en los últimos 6 meses» |
-| <a id="v4"></a>V4 | **Un «no» o un «sin» antes del nombre, o un «negativo» o «negativa» después, niega la mención,** si va en el mismo tramo. Vale para embarazo, insulina, otro estudio e «insuficiencia renal grave»; en el diagnóstico no se lee. Sin ellos, la mención se lee como que ocurre | Criterios: «No usa insulina», «sin insulina», «No participa en otros estudios clínicos». «Negativo» sale de las notas sin etiqueta: «Test de embarazo negativo». «Negativa» es la misma palabra: «Prueba de embarazo negativa» |
+| <a id="v4"></a>V4 | **Un «no» o un «sin» antes del nombre, o un «negativo» o «negativa» después, niega la mención,** si va en el mismo tramo. Sin ellos, se lee como que ocurre. Vale para embarazo, insulina, otro estudio e «insuficiencia renal grave». En el diagnóstico no se lee | Criterios: «No usa insulina», «sin insulina», «No participa en otros estudios clínicos». Notas de desarrollo: «Test de embarazo negativo». «Negativa» es la misma palabra |
 | <a id="v5"></a>V5 | **Una lista de medicamentos sin insulina respalda que no la usa.** Es la frase completa que empieza con «Medicamentos:» y trae algo después | Criterios: «una lista de medicamentos con o sin insulina» |
 | <a id="v6"></a>V6 | **Todas las menciones del criterio llevan al mismo valor.** El código busca cada lugar de la nota donde está el nombre del criterio, y lo lee con V2 a V4 | R5: «Ante la duda se prefiere «revisar»» |
 
-- **V1.** Al comparar se toleran solo diferencias que no cambian lo escrito: espacios, tipo de comillas y forma Unicode de una misma letra ([D113](minor-decisions.md#d113)). Se busca como palabras completas: «8,4» no está en «18,4». La cita es el fragmento solo si
-  está dentro de la frase del dato y trae enteros el dato y la palabra que lo niega. Si no, como «usa insulina» sacado de «No usa insulina», «4 %» de «HbA1c 8,4 %» o dos frases juntas, la cita pasa a ser la frase del dato. Si el modelo dice que es confusa, la cita es el tramo entero donde está el nombre del criterio: una
-  parte puede decir lo contrario, como «usar insulina» de «Niega usar insulina». Una duda sobre una fecha muestra solo el fragmento. Si la cita trae una marca como `[NOMBRE]`, no queda cita que mostrar y el criterio queda
-  `sin_info` ([D55](minor-decisions.md#d55)). Si una cita está dentro de otra del mismo dato, se muestra solo la más larga.
-- **V2.** El fragmento debe tocar el dato: el número, la fecha, el tipo de diabetes o, en los «sí o no», el nombre del criterio. En «HbA1c 8,4 % en ayunas», «en ayunas» no respalda nada. El nombre, en cambio, se exige en el tramo de la nota,
-  porque el modelo suele copiar «61 años» o «junio de 2015» solos. La coma o el punto de un decimal no separan: «8,4» y «8.4» son el mismo número. En los exámenes, el número va justo después del nombre, con «estimada» o dos puntos como lo único en medio («VFG
-  estimada 72 mL/min»), y su unidad es la del criterio o no trae («hemoglobina glicosilada 8,4»). Así, «HbA1c previa 11,2 %» y «VFG > 60» no se reconocen.
-- **V4.** El código lee el «no» en la nota, aunque el fragmento del modelo lo haya dejado fuera.
-- **V5.** La lista vale solo si el modelo se apoya en ella. Una lista sin insulina no contradice un uso escrito aparte: «Usa insulina NPH. Medicamentos: metformina 850 mg» excluye (CA5). Al revés sí: si el modelo cita la lista, ese uso la
-  contradice.
-- **V6.** No contradice una mención que no trae el dato («se solicita HbA1c»), ni una que repite a otra con menos detalle («control de diabetes tipo 2», si otra trae el tipo y la fecha). El tipo y la fecha pueden venir de frases distintas, y la
-  fecha se compara también con la de la frase del tipo. El paso 5 no conoce los umbrales, así que no sabe si dos números llevan al mismo valor. Entrega la mención que dio el modelo y las que dicen algo distinto, y el paso 6 las compara
-  ([D118](minor-decisions.md#d118)).
+Las notas de desarrollo son las 30 del paquete que no traen respuesta oficial.
+
+**V1: qué se muestra como cita**
+
+| Caso | Se muestra |
+|---|---|
+| El fragmento trae enteros el dato y la palabra que lo niega | El fragmento |
+| Le falta algo («usa insulina», de «No usa insulina»; «4 %», de «HbA1c 8,4 %»), o une dos frases | La frase del dato |
+| El modelo dice que es confusa | Todo el tramo con el nombre del criterio. Una parte puede decir lo contrario: «usar insulina», de «Niega usar insulina» |
+| El modelo dice que una fecha es confusa | Solo el fragmento |
+| Una cita está dentro de otra del mismo dato | La más larga |
+| La cita trae una marca, como `[NOMBRE]` | Nada, y el criterio queda «sin información» ([D55](minor-decisions.md#d55)) |
+
+Al comparar se toleran solo diferencias que no cambian lo escrito: espacios, tipo de comillas y forma Unicode de una misma letra ([D113](minor-decisions.md#d113)). Se buscan palabras completas: «8,4» no está en «18,4».
+
+**V2: dónde tiene que estar cada cosa**
+
+- **El fragmento debe tocar el dato:** el número, la fecha, el tipo de diabetes o, en los «sí o no», el nombre del criterio. En «HbA1c 8,4 % en ayunas», el fragmento «en ayunas» no respalda nada.
+- **El nombre se exige en el mismo tramo de la nota, no en el fragmento,** porque el modelo suele copiar solo «61 años» o «junio de 2015».
+- **En los exámenes, el número va justo después del nombre.** En medio puede haber solo «estimada» o dos puntos: «VFG estimada 72 mL/min». La unidad es la del criterio, o no hay: «hemoglobina glicosilada 8,4». Por eso «HbA1c previa 11,2 %» y
+  «VFG > 60» no se reconocen.
+- «8,4» y «8.4» son el mismo número.
+
+**V4.** El código lee el «no» en la nota, aunque el fragmento del modelo lo haya dejado fuera.
+
+**V5.** La lista vale solo si el modelo se apoya en ella:
+
+- Si el modelo cita un uso, una lista sin insulina no lo contradice: «Usa insulina NPH. Medicamentos: metformina 850 mg» excluye (CA5, el criterio de uso de insulina).
+- Si el modelo cita la lista, un uso escrito aparte sí la contradice.
+
+**V6: qué no es una contradicción**
+
+- Una mención sin el dato: «se solicita HbA1c».
+- Una que repite a otra con menos detalle: «control de diabetes tipo 2», si otra trae el tipo y la fecha.
+- Que el tipo y la fecha de la diabetes vengan de frases distintas. La fecha se compara también con la de la frase del tipo.
+
+El paso 5 no conoce los umbrales del estudio, así que no sabe si dos números llevan al mismo valor. Entrega la mención que dio el modelo y las que dicen algo distinto, y el paso 6 las compara ([D118](minor-decisions.md#d118)).
 
 ## Elegir cómo se confirma cada dato
 
 Se elige al evaluar, con `--verify`, y solo vale con el asistente ([D152](minor-decisions.md#d152)).
 
-| Valor | Qué dato se acepta | Avisos |
-|---|---|---|
-| `code`, por defecto | El que el código también lee: las reglas V1 a V6 | Sí |
-| `second-round` | Los de `code` y, si el código no reconoció la frase, el que el modelo repite ante una segunda pregunta | Sí |
-| `none` | Lo que dijo el modelo, si su cita está literal en la nota y el número o la fecha está en esa cita. Una glicemia tomada por HbA1c pasa | No: sirve solo para comparar |
+| Estrategia | `--verify` | Qué dato se acepta | ¿Crea avisos? |
+|---|---|---|---|
+| **IA con rieles,** por defecto | `code` | El que el código también lee, con las reglas V1 a V6 | Sí |
+| **IA con rieles y segunda lectura** | `second-round` | Los de la IA con rieles. Si el código no reconoció la frase, también el que el modelo repite ante una segunda pregunta | Sí |
+| **IA sin rieles** | `none` | Lo que dijo el modelo, si su cita está literal en la nota y trae el número o la fecha. Una glicemia tomada por HbA1c pasa | No: sirve solo para comparar |
 
 En las tres toda cita es literal (R3), y las tres evalúan y deciden igual. Qué dio cada una, cuánto cuesta y cuál conviene está en los [resultados](../../reports/README.md#qué-estrategia-elegir).
 
 ### La segunda ronda
 
-**El problema que resuelve.** «DM2 diagnosticada en 2018» es clara, pero el código no conoce «DM2», y con `code` queda en «revisar». Agregar palabras a la tabla no termina nunca.
+Es la segunda lectura de `second-round`: otra pregunta al mismo modelo, sobre un solo criterio.
 
-1. **Cuándo se pregunta.** Si el criterio quedó «no verificado», el modelo respondió `found` con una cita literal y un valor que se sabe leer, y ninguna mención que lee el código dice otra cosa. Una mención de diabetes sin tipo o sin fecha no
-   dice otra cosa.
+**El problema que resuelve.** «DM2 diagnosticada en 2018» es clara, pero el código no conoce «DM2», y con IA con rieles queda en «revisar». Agregar palabras a la tabla no termina nunca.
+
+1. **Cuándo se pregunta.** Si se dan las tres cosas:
+   - el criterio quedó «no verificado»;
+   - el modelo encontró el dato (`found`), con una cita literal y un valor que se sabe leer;
+   - ninguna mención que lee el código dice otra cosa. Una diabetes sin tipo o sin fecha no dice otra cosa.
 2. **Qué se pregunta.** Un solo criterio, con el mismo texto ya autorizado. No se le dice que ya respondió, ni qué. Las preguntas están en `assistant/second-questions.toml`, y la respuesta tiene la misma forma que la primera.
-3. **Cuándo se acepta.** Los dos valores son iguales, ya convertidos, y las dos citas están en la nota. «2018» y «marzo de 2018» no son iguales. En la HbA1c y la VFG, las dos citas nombran el examen (CA4), con un nombre de la tabla de abajo. Basta que
-   una palabra empiece con él: «VFGe». Se muestra la cita de la primera respuesta. Además, la cita tiene que poder respaldar el dato:
+3. **Cuándo se acepta.** Los dos valores son iguales, ya convertidos, y las dos citas están en la nota. «2018» y «marzo de 2018» no son iguales. Se muestra la primera cita, que además tiene que poder respaldar el dato:
+   - **en la HbA1c y la VFG, las dos citas nombran el examen** (CA4, el criterio de la HbA1c ausente), con un nombre de la [tabla](#nombres-de-cada-criterio). Basta que una palabra empiece con él: «VFGe»;
    - **un límite o un número negado no es un resultado** ([D5](../decisions.md#d5)): «VFG < 30», «VFG por debajo de 30», «VFG no llega a 30». Se mira el tramo de la nota donde están el examen y su número, aunque la cita lo haya dejado fuera;
-   - **el número es del examen que nombra:** si entre los dos hay una coma, un punto, un punto y coma o un salto de línea, y después una letra, es de otra cosa: «HbA1c pendiente; glicemia 8,4 mmol/L». «La VFG, 52 mL/min» sí vale;
-   - **la edad** trae «año» o «años», y **un «sí o no»** (embarazo, insulina, otro estudio), al menos dos palabras. El tipo de diabetes no lo exige: «DM2» es una sola.
-4. **No cambia lo que descarta.** Un dato no se usa si con él algún criterio pasa a descartar al paciente (R5), ni si deja de hacerlo: una edad que solo leyó el modelo no anula un embarazo que el código sí leyó. Si nadie leyó un embarazo, una edad aceptada sí
-   sirve para «embarazo no aplica».
-5. **Si falla,** el criterio queda como con `code`. La nota nunca deja de procesarse por eso. Son los mismos reintentos que la primera vez ([D40](minor-decisions.md#d40)).
+   - **el número es del examen que nombra.** Es de otra cosa si entre los dos hay un signo que separa tramos y después una letra: «HbA1c pendiente; glicemia 8,4 mmol/L». «La VFG, 52 mL/min» sí vale;
+   - **la edad** trae «año» o «años»;
+   - **un «sí o no»** (embarazo, insulina, otro estudio) trae al menos dos palabras. El tipo de diabetes no lo exige: «DM2» es una sola.
+4. **No cambia lo que descarta** (R5). Un dato no se usa si con él algún criterio pasa a descartar al paciente, ni si deja de hacerlo. Por ejemplo, una edad que solo leyó el modelo no anula un embarazo que el código sí leyó. Si nadie leyó un embarazo, esa edad
+   sí sirve para «embarazo no aplica».
+5. **Si falla,** el criterio queda como con IA con rieles, y la nota se procesa igual. Los reintentos son los mismos que la primera vez ([D40](minor-decisions.md#d40)).
 
-**Si el código lee otra cosa, no se pregunta, aunque lea mal.** «Nunca ha necesitado insulina» nombra la insulina con una negación que el código no conoce: lee un uso, y queda en «revisar». Es a propósito: el código no reconoce la frase, pero sí que se
-nombra la insulina, y CA5 pide no dejarla pasar.
+**Si el código lee otra cosa, no se pregunta, aunque lea mal.** «Nunca ha necesitado insulina» trae una negación que el código no conoce: lee un uso, y queda en «revisar». Es a propósito: el código sí reconoce que se nombra la insulina, y CA5 pide no dejarla pasar.
 
-Los porqués de estos límites están en [D153](minor-decisions.md#d153).
+El porqué de estos límites está en [D153](minor-decisions.md#d153).
 
 ## Nombres de cada criterio
 
-Una sola tabla, para verificar y para instruir al modelo ([D49](minor-decisions.md#d49)). Cada nombre está en los criterios del estudio o en las notas sin etiqueta, salvo «insulinoterapia», que salió de un caso propio ([D150](minor-decisions.md#d150)).
+Es una sola tabla, para verificar y para instruir al modelo ([D49](minor-decisions.md#d49)). Cada nombre está en los criterios del estudio o en las notas de desarrollo, salvo «insulinoterapia», que salió de una nota propia ([D150](minor-decisions.md#d150)).
 
 | Criterio | Nombres | Dato que lo acompaña |
 |---|---|---|
@@ -101,9 +130,11 @@ Una sola tabla, para verificar y para instruir al modelo ([D49](minor-decisions.
 
 Se comparan sin mirar mayúsculas ni tildes, y como palabras completas: «prediabetes» no es «diabetes».
 
+«Insulinoterapia» está también en las palabras que nunca se ocultan como un nombre. Si la nota habla solo de un plan («Se conversa iniciar insulinoterapia») y trae además una lista sin insulina, queda en «revisar» (un límite conocido, [D150](minor-decisions.md#d150)).
+
 ## Ejemplos que fijan el comportamiento
 
-Cada uno es una prueba, con la respuesta del modelo escrita a mano. Son frases inventadas: muestran que las reglas hacen lo que dicen, no cuánto acierta el asistente.
+Cada uno es una prueba, con la respuesta del modelo escrita a mano. `sin_info` es «sin información», que deja la nota en «revisar» si nada más la descarta. Son frases inventadas: muestran que las reglas hacen lo que dicen, no cuánto acierta el asistente.
 
 | # | Texto | Responde el modelo | Qué pasa | Resultado |
 |---|---|---|---|---|
@@ -126,22 +157,36 @@ Cada uno es una prueba, con la respuesta del modelo escrita a mano. Son frases i
 | 17 | «En diálisis», sin VFG | Insuficiencia grave | El tramo de la cita no trae un nombre del criterio (V2) | `sin_info` |
 | 18 | «DM2 diagnosticada en 2018» | Tipo 2, 2018 | «DM2» no está en la tabla de nombres (V2) | `sin_info` |
 
+
 Del 14 al 18 no hay una regla para cada uno: caen en la duda. Cubren el opcional de probar con «notas ambiguas, abreviadas o con negaciones».
 
 ## Qué queda abierto
 
-| Límite | Ejemplo | Qué pasa |
+Ninguna de estas frases aparece en las 30 notas de desarrollo.
+
+**Puede descartar mal a alguien,** si los dos lectores se equivocan igual. La defensa es el modelo, y por eso se prueba con casos propios:
+
+| Tipo de frase | Ejemplo | Qué lee el código |
 |---|---|---|
-| **Un descarte falso,** si los dos lectores se equivocan igual | «Su madre usa insulina», y el modelo responde que la usa el paciente | El código lee lo mismo, y se descarta. La defensa es el modelo, y por eso se prueba con casos propios |
-| **Lo mismo, con una negación que el código no lee** | «No tiene diabetes tipo 1», y el modelo responde tipo 1; «Insulina: no», y responde que la usa | Igual: **puede descartar**. En el diagnóstico, solo si la nota no dice también «diabetes tipo 2»: ahí se contradicen y va a «revisar» |
-| **Lo mismo, en los exámenes** | Un rango («HbA1c 7,2 - 7,8 %», del que se lee solo el primer número), una meta («HbA1c 7,0 % como meta»), otra unidad escrita sin «/» («HbA1c 66 mmol») o un riesgo («Riesgo de insuficiencia renal grave») | Igual: el código lee el número o las palabras junto a su nombre, y **puede descartar** |
-| **Un diagnóstico claro en «revisar»** | «Diabetes tipo 2, diagnosticada en 2015»: la coma separa la fecha | No se pierde a nadie, pero se revisa un caso de más |
-| **Una respuesta correcta en «revisar»** | «Diabetes tipo 2 diagnosticada en 2015. Control de diabetes en marzo de 2026»: la fecha del control se lee como otra fecha de la diabetes (V6) | Igual |
-| **Un uso claro de insulina en «revisar»** | «Sin hipoglicemias con insulina NPH»: el código lee el «sin» como que no la usa | No se pierde a nadie, pero incumple CA5 |
-| **Un candidato falso** | «Medicamentos: metformina, Lantus 10 UI», si el modelo no reconoce la marca: el código tampoco ([T4](known-limits.md#t4)) | Un aviso de más. El médico ve la lista en el [detalle](queries.md#vista-2-detalle-de-un-paciente): en el aviso casi nunca [cabe](alerts.md#que-siempre-quepa) |
-| **Lo mismo, con una lista que no nombra nada** | «Medicamentos: sin cambios», y el modelo responde que no la usa | Igual |
-| **Lo mismo, con una participación escrita de otra forma** | «Ha participado en un estudio hasta agosto de 2026. No participa en otros estudios», y el modelo cita solo la segunda | Igual: el código no ve la primera, y no hay contradicción |
+| Un familiar | «Su madre usa insulina», y el modelo responde que la usa el paciente | Lo mismo |
+| Una negación que el código no lee | «Insulina: no», y el modelo responde que la usa. «No tiene diabetes tipo 1», y responde tipo 1 | Lo mismo. En el diagnóstico, si la nota dice también «diabetes tipo 2», se contradicen y va a «revisar» |
+| Un número que no es el resultado | Un rango («HbA1c 7,2 - 7,8 %»), una meta («HbA1c 7,0 % como meta») u otra unidad sin «/» («HbA1c 66 mmol») | El número que sigue al nombre. En el rango, solo el primero |
+| Un riesgo | «Riesgo de insuficiencia renal grave» | Que la tiene |
 
-Con `second-round` se agregan otros, y todos pueden dar **un candidato falso, nunca un descarte.** Están en los [límites](known-limits.md#límites-del-método).
+**Puede marcar candidato a alguien por error.** Es un aviso de más para el médico:
 
-Ninguno aparece en las 30 notas sin etiqueta.
+| Tipo de frase | Ejemplo | Por qué |
+|---|---|---|
+| Una marca de insulina | «Medicamentos: metformina, Lantus 10 UI», si el modelo no la reconoce | El código tampoco ([T4](known-limits.md#t4)). El médico ve la lista en el [detalle](queries.md#vista-2-detalle-de-un-paciente): en el aviso casi nunca [cabe](alerts.md#que-siempre-quepa) |
+| Una lista que no nombra nada | «Medicamentos: sin cambios», y el modelo responde que no usa insulina | El código ve una lista sin insulina |
+| Una participación escrita de otra forma | «Ha participado en un estudio hasta agosto de 2026. No participa en otros estudios», y el modelo cita solo la segunda | El código no ve la primera, y no hay contradicción |
+
+**Queda en «revisar» aunque la nota es clara.** No se pierde a nadie, pero se revisa un caso de más:
+
+| Ejemplo | Por qué |
+|---|---|
+| «Diabetes tipo 2, diagnosticada en 2015» | La coma separa la fecha |
+| «Diabetes tipo 2 diagnosticada en 2015. Control de diabetes en marzo de 2026» | La fecha del control se lee como otra fecha de la diabetes (V6) |
+| «Sin hipoglicemias con insulina NPH» | El código lee el «sin» como que no la usa. Incumple CA5, que pide «no candidato»; queda en «revisar» |
+
+Con la segunda lectura se agregan otros. Todos pueden **marcar candidato a alguien por error, y ninguno descartarlo.** Están en los [límites](known-limits.md#límites-del-método).

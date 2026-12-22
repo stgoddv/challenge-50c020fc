@@ -65,9 +65,11 @@ Sin aviso, porque quedaron como «no candidato»: 1 (PAC-304)
   - en una contradicción muestra las dos frases;
   - la explicación no dice más que la nota. «No participa en otros estudios» habla del presente ([L20](../assumptions.md#casos-límite)), así que dice «La nota no indica otro estudio en los últimos 6 meses»;
   - señala qué criterios causaron el resultado, y muestra el código CIE-10 `E11` junto al diagnóstico;
-  - con `--doctor`, muestra lo mismo y registra que ese médico [vio el aviso](alerts.md#paso-4-registrar-la-respuesta). Si el paciente no es suyo, no muestra nada y da un error (`not_a_patient_of_doctor`). Tampoco muestra una corrida que solo sirve para comparar, igual que «mis avisos»: `not_an_assistant_run` si es de la regla simple, `not_a_verified_run` si no se confirmaron los datos. Sin `--doctor` no
-    registra nada: así lo usa el equipo científico.
-- **Si falla al registrar:** el detalle ya se mostró, porque se registra después. Se informa la falla, y el comando termina con 1. Se registra al abrirlo otra vez.
+  - con `--doctor`, muestra lo mismo y registra que ese médico [vio el aviso](alerts.md#paso-4-registrar-la-respuesta). No muestra nada y da un error si:
+    - el paciente no es suyo (`not_a_patient_of_doctor`);
+    - la corrida solo sirve para comparar, igual que en «mis avisos»: es de la regla simple (`not_an_assistant_run`) o no se confirmaron los datos (`not_a_verified_run`);
+  - sin `--doctor` no registra nada: así lo usa el equipo científico.
+- **Si falla al registrar:** el detalle ya se mostró, porque se registra después. Se informa la falla, y el comando termina con 1. Se registra al abrirlo otra vez. Quedarse sin el detalle por esa falla sería peor que quedarse sin el «visto».
 - **Qué no hace:** no muestra la nota completa, ni la original ni con los datos ocultados ([D89](minor-decisions.md#d89)). Tampoco recomienda qué hacer: la decisión es del
   médico.
 - **Origen:** HU2, RF8, R2, R3, R6, S1.

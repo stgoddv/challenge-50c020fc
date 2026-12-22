@@ -113,8 +113,7 @@ corrija ni conozca los umbrales; no convertir unidades; y que la segunda lectura
 - **Juicio nuestro, sin evidencia publicada:** la regla de los dos lectores y cómo lee el código. Se ajustan con los casos propios.
 - **Límite que no desaparece:** un error pasa si el modelo se equivoca y el código no conoce esa redacción. Cero errores en 60 casos malos solo permite afirmar
   «hasta 4,9 %» (95 % de confianza); en 100, «hasta 3,0 %», y eso si fueran representativos.
-- **Sin confirmar:** cualquiera de estas opciones en notas chilenas; NLI clínico en español; NegEx-MES original (se usó una reescritura de su lógica); el listado
-  completo de insulinas registradas en Chile; y la revisión por pares de VERGE, gTrex y las demás publicaciones de 2026, salvo la de Johns Hopkins (ML4H 2026).
+- **Sin confirmar:** cualquiera de estas opciones en notas chilenas; NLI clínico en español; NegEx-MES original (se usó una reescritura de su lógica); y la revisión por pares de VERGE, gTrex y las demás publicaciones de 2026, salvo la de Johns Hopkins (ML4H 2026).
 
 ## Detalle para construir
 
@@ -139,38 +138,20 @@ Lo que encontró la investigación al comparar una cita con la nota. Sirve para 
 - **Cita repetida:** evaluar todas las apariciones. Si difieren, queda como dudosa.
 - **Cita corta:** no fijar un mínimo de letras, «58 años» es válida. Exigir que traiga el dato y su nombre.
 
-### Insulinas
-
-El código solo busca las palabras «insulina» e «insulinoterapia» ([T4](../specs/known-limits.md#t4)). Esta lista sirve si un caso pide reconocer marcas.
-
-**Principios activos**, según la [OMS, ATC A10A](https://atcddd.fhi.no/atc_ddd_index/?code=A10AE) (actualizado el 2026-01-20): humana, lispro, asparta, glulisina, glargina,
-detemir, degludec e icodec. Mezclas: glargina + lixisenatida, degludec + liraglutida, degludec + asparta e icodec + semaglutida.
-
-**Tipos y abreviaturas** (lista nuestra): NPH, isófana, cristalina, regular, rápida, basal, premezcla, «ins.».
-
-**Marcas:**
-
-| Origen | Marcas |
-|---|---|
-| España, [registro CIMA de la AEMPS](https://cima.aemps.es/cima/rest/medicamentos?atc=A10AE) | Abasaglar, Actrapid, Apidra, Awiqli, Bysumlog, Dazparda, Fiasp, Humalog, Humulina, Insulatard, Insuman, Lantus, Levemir, Lyumjev, Mixtard, NovoMix, NovoRapid, Ondibta, Onswik, Ryzodeg, Semglee, Suliqua, Toujeo, Tresiba, Xultophy |
-| Comprobadas en Chile | Basaglar, Lantus y Humulin N ([Clapes UC, 2025](https://s3.us-east-2.amazonaws.com/assets.clapesuc.cl/informe_diabetes_publicar_c9a9beb8df.pdf)); Humalog ([Salcobrand](https://salcobrand.cl/products/insulina-lispro-100ui-ml-inyectable-8567a606-1104-4d26-9b9e-66dfd8a5d15e)); Insulatard ([Cenabast, 2026](https://www.cenabast.cl/wp-content/uploads/2026/03/ANALISIS-ECONOMICO-DE-LOS-MEDICAMENTOS-INCLUIDOS-EN-LA-LEY-CENABAST.pdf)) |
-
-- La fuente oficial chilena es el [registro del ISP](https://registrosanitario.ispch.gob.cl/). La página abre, pero no se logró extraer un listado. Incluir marcas de más no hace daño.
-- **No son insulina:** semaglutida, liraglutida y dulaglutida por sí solas. «Resistencia a la insulina» e «insulinemia» no indican uso.
-- **Sí contienen insulina:** Xultophy y Suliqua.
-
 ### Casos de prueba de la verificación
 
-La función recibe la nota, el criterio y una respuesta falsa o correcta, y devuelve si la acepta, el motivo y el tramo. No necesita modelo. El inventario propuesto tiene unos 110 casos;
-se parte con [18](../../data/trap-cases/README.md#respuestas-falsas).
+La función recibe la nota, el criterio y una respuesta falsa o correcta, y devuelve si la acepta, el motivo y el tramo. No necesita modelo. Hoy son
+[18](../../data/trap-cases/README.md#respuestas-falsas), que sirven para encontrar fallas y no para afirmar una tasa.
 
-| Grupo | Casos | Ejemplos |
-|---|---|---|
-| Literalidad | 20 | Tildes, NFC, comillas, recorte del «no», cita repetida, trozos unidos, cita inventada |
-| Números | 25 | 8,4 y 84, previa, meta, > 60, unidad, glicemia con el mismo número |
-| Fechas | 15 | Mes y año, solo año, «hace 5 años», fecha de otra persona |
-| Sí o no | 35 | Negación, suspensión, retomó, plan, familiar, duda, doble negación |
-| Ausencia | 15 | Lista completa, recortada, con marca, con error de escritura, lista de suspendidos |
+Los tipos de falla que conviene cubrir:
+
+| Grupo | Ejemplos |
+|---|---|
+| Literalidad | Tildes, NFC, comillas, recorte del «no», cita repetida, trozos unidos, cita inventada |
+| Números | 8,4 y 84, previa, meta, > 60, unidad, glicemia con el mismo número |
+| Fechas | Mes y año, solo año, «hace 5 años», fecha de otra persona |
+| Sí o no | Negación, suspensión, retomó, plan, familiar, duda, doble negación |
+| Ausencia | Lista completa, recortada, con marca, con error de escritura, lista de suspendidos |
 
 - Al menos dos casos por motivo de rechazo, y el mismo texto con la respuesta correcta y la contraria.
 - **Alteraciones automáticas:** tomar casos buenos y cambiar una cifra, quitar el «no» o cambiar el mes. Todos deben rechazarse.
@@ -197,6 +178,3 @@ fichas de MEDSPANER ([negación](https://huggingface.co/medspaner/roberta-es-cli
 
 **Código y corpus:** [NegEx-MES](https://github.com/PlanTL-GOB-ES/NegEx-MES), código y listas · [medspaCy](https://github.com/medspacy/medspacy), archivos de reglas ·
 [NUBes](https://github.com/Vicomtech/NUBes-negation-uncertainty-biomedical-corpus), artículo y licencia
-
-**Medicamentos:** [OMS, ATC A10A](https://atcddd.fhi.no/atc_ddd_index/?code=A10AE), cinco subgrupos · [CIMA, AEMPS](https://cima.aemps.es/cima/rest/medicamentos?atc=A10AE), datos
-completos de A10AB a A10AE · Clapes UC, en parte · Cenabast, solo las menciones de insulina · Salcobrand, ficha comercial

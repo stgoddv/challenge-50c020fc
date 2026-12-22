@@ -240,14 +240,13 @@ R8 pide comparar con «una regla simple de palabras clave». Es **una opción de
 
 ## La medición oficial
 
-Se hizo tres veces, y las tres están publicadas en los [reportes](../../reports/README.md), con lo que no se puede concluir. El orden y las reglas están en el [plan](evaluation-plan.md#7-cómo-se-mide). El código quedó fijo antes de cada una ([D102](minor-decisions.md#d102)), con una etiqueta de git, y cada reporte
-dice la versión que midió.
+Se hizo tres veces, y las tres están publicadas en los [reportes](../../reports/README.md), con lo que no se puede concluir. El orden y las reglas están en el [plan](evaluation-plan.md#7-cómo-se-mide). El código quedó fijo antes de cada una ([D102](minor-decisions.md#d102)), y cada reporte dice la versión que midió.
 
-| Medición | Etiqueta | Qué cambió |
-|---|---|---|
-| Primera | `first-measurement` | Es la única a ciegas, salvo en NOTA-025 y NOTA-028. Una de las 10 notas difíciles, las que se reservaron para la primera medición, no cumplió CA5, el uso de insulina |
-| Segunda | `second-measurement` | Cambió en el código solo que el asistente reconoce «insulinoterapia» ([D150](minor-decisions.md#d150)). Además se corrió Claude Haiku |
-| Tercera | `third-measurement` | Compara las [formas de confirmar un dato](verification.md#elegir-cómo-se-confirma-cada-dato), con los dos modelos |
+| Medición | Qué cambió |
+|---|---|
+| Primera | Es la única a ciegas, salvo en NOTA-025 y NOTA-028. Una de las 10 notas difíciles, las que se reservaron para la primera medición, no cumplió CA5, el uso de insulina |
+| Segunda | Cambió en el código solo que el asistente reconoce «insulinoterapia» ([D150](minor-decisions.md#d150)). Además se corrió Claude Haiku |
+| Tercera | Compara las [formas de confirmar un dato](verification.md#elegir-cómo-se-confirma-cada-dato), con los dos modelos |
 
 **En las dos primeras,** después de congelar y de correr las 10 notas difíciles ([D93](minor-decisions.md#d93)):
 

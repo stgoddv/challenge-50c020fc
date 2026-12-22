@@ -167,9 +167,15 @@ uv run trial-screening show-patient --run 1 --patient PAC-340 --doctor MED-06
 
 Por defecto, las tres repiten respuestas grabadas; también sirven [con Ollama y con Claude](docs/usage.md).
 
+**Médico:** sus avisos, con filtro por resultado. Al abrir un paciente ve el aviso, los 7 criterios con su frase y responde si acepta evaluarlo.
+
 ![Página del médico, con un aviso y sus criterios](docs/images/doctor-alert.png)
 
+**Equipo científico, Pacientes:** qué dato falta pedir de cada paciente y a qué médico.
+
 ![Equipo científico: qué dato falta pedir de cada paciente](docs/images/team-patients.png)
+
+**Equipo científico, Medición:** las tres formas comparadas en las 30 notas oficiales y en las 48 propias.
 
 ![Medición: las tres formas en las notas oficiales y en las 48 propias](docs/images/measurement.png)
 

@@ -85,6 +85,7 @@ Lo que sabemos que está incompleto y decidimos no corregir todavía. Todo halla
 | <a id="t17"></a>T17 | En Windows, con Claude Code instalado por npm, el límite de espera no corta una respuesta pegada: hay que usar Ctrl+C. No ocurrió en las pruebas | Si una corrida se queda esperando |
 | <a id="t19"></a>T19 | Una combinación de argumentos que no se puede usar muestra `invalid_arguments` y el uso, sin decir cuál sobra | Si alguien se confunde |
 | <a id="t21"></a>T21 | En la app web, si Ollama acepta la conexión y no contesta, la página del operador espera hasta 10 minutos | Si ocurre |
+| <a id="t25"></a>T25 | El chequeo de dependencias ignora la alerta [GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9) de Pillow, que llega con Streamlit. No tiene corrección, y no afecta: la falla está en `ImageMath`, que la app no usa | Sola: la CI vuelve a fallar cuando salga la corrección (`--ignore-until-fixed`) |
 | <a id="t22"></a>T22 | Al cancelar una evaluación en la interfaz web mientras se le pregunta al modelo, se pierden las respuestas que ya dio, porque la grabación se escribe al final ([D125](minor-decisions.md#d125)), y la nota que se estaba enviando a Claude puede terminar de enviarse. Si se cancela después, en los segundos en que se calculan las tres formas, la evaluación queda incompleta. Si se cierra a la fuerza el servidor, la evaluación sigue sola, y al volver no la reconoce: hay que preguntar todo de nuevo, o esperar a que termine la que quedó suelta | Si se evalúan muchas más notas |
 
 ### Resuelto

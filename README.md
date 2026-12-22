@@ -11,7 +11,7 @@ Lee una nota clínica, evalúa los 7 criterios del estudio EST-01 con la frase e
 
 ## 1. Arquitectura elegida y modelo de priorización
 
-El programa está escrito en Python, sin bibliotecas externas, y se usa desde la línea de comandos o desde una interfaz web. Se organizó en módulos, uno por etapa, que se pasan tipos de datos simples (nota, criterio, resultado, aviso). Los resultados se guardan en una base de datos SQLite.
+El programa está escrito en Python, sin bibliotecas externas salvo Streamlit para la interfaz web, y se usa desde la línea de comandos o desde una interfaz web. Se organizó en módulos, uno por etapa, que se pasan tipos de datos simples (nota, criterio, resultado, aviso). Los resultados se guardan en una base de datos SQLite.
 
 Hay flujos para el médico y para el equipo científico. El principal es el de análisis: lectura, ocultamiento de datos personales, revisión de lo ocultado, extracción, verificación de lo extraído, evaluación de criterios, decisión, guardado y aviso.
 
@@ -139,7 +139,7 @@ Modelo local: US$ 0 por nota y 5,7 segundos (mediana), con tarjeta gráfica. Cla
 
 ### Límites
 
-Son pocas notas, y ficticias. Con 0 descartados de 10 candidatos, la pérdida real podría llegar a 26 % (intervalo de confianza binomial exacto Clopper-Pearson). Para usarlo con pacientes faltan, al menos, validación clínica y control de acceso por identidad.
+Son pocas notas, y ficticias. Con 0 descartados de 10 candidatos, la pérdida real podría llegar a 26 % (límite superior del intervalo de confianza al 95 %, binomial exacto Clopper-Pearson). Para usarlo con pacientes faltan, al menos, validación clínica y control de acceso por identidad.
 
 [Todos los resultados](reports/README.md).
 
@@ -150,6 +150,8 @@ Son pocas notas, y ficticias. Con 0 descartados de 10 candidatos, la pérdida re
 ```bash
 uv run --group webapp streamlit run webapp/app.py
 ```
+
+En la app, primero se pulsa «Evaluar» en la página Operador. Después se ven los resultados en Médico y en Equipo científico.
 
 **Opción 2: una demo en la terminal.** Solo requiere Python 3.12 o superior, sin instalar nada.
 

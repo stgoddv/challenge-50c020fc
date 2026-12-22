@@ -7,7 +7,6 @@ import streamlit as st
 
 from components import (
     EVALUATION_NUMBER,
-    LIST_HEIGHT,
     bring_into_view,
     choose_outcome,
     choose_patient,
@@ -32,8 +31,9 @@ from trial_screening.domain import (
 )
 from trial_screening.storage import StorageError, load_alerts
 
-# The outcomes that have an alert. The patients who are not candidates are listed apart.
-ALERT_OUTCOMES = (Outcome.CANDIDATE, Outcome.REVIEW)
+# The outcomes the doctor can filter by. The patients who are not candidates have no alert, and
+# are listed apart.
+LISTED_OUTCOMES = (Outcome.CANDIDATE, Outcome.REVIEW, Outcome.NOT_CANDIDATE)
 # That the doctor saw it is registered by opening it.
 DECISION_BUTTONS = {
     DoctorResponse.ACCEPTED: "Acepto evaluar",
@@ -90,7 +90,7 @@ def _show_patients(run_id: int, run: Run, doctor_id: str) -> None:
     notes = [note for note in run.evaluations if note.doctor_id == doctor_id]
     list_key = f"doctor_{run_id}_{doctor_id}"
     left, right = st.columns([2, 3], gap="large")
-    with left.container(height=LIST_HEIGHT, border=False):
+    with left:
         _show_list(list_key, run, notes, alerts)
     note = get_open_note(list_key, notes)
     with right:
@@ -121,20 +121,21 @@ def _show_list(
         st.markdown("No tienes avisos en esta evaluación.")
     dates = {code: write_date(_get_last_change(alert)) for code, alert in alerts.items()}
     statuses = {code: _describe_status(alert) for code, alert in alerts.items()}
-    outcome = _choose_outcome(list_key, alerted)
-    shown = [note for note in alerted if outcome in (None, note.evaluation.outcome)]
-    choose_patient(list_key, shown, dates, statuses)
-    if discarded:
+    outcome = _choose_outcome(list_key, [*alerted, *discarded])
+    if outcome is not Outcome.NOT_CANDIDATE:
+        shown = [note for note in alerted if outcome in (None, note.evaluation.outcome)]
+        choose_patient(list_key, shown, dates, statuses)
+    if discarded and outcome in (None, Outcome.NOT_CANDIDATE):
         st.subheader(f"Sin aviso: {len(discarded)}", anchor=False)
         st.caption("No califican para el estudio. Puedes revisar por qué.")
         choose_patient(list_key, discarded, {})
 
 
-def _choose_outcome(list_key: str, alerted: Sequence[NoteEvaluation]) -> Outcome | None:
-    """Offers a button for each outcome that has alerts, even if only one does. None if no alert."""
+def _choose_outcome(list_key: str, notes: Sequence[NoteEvaluation]) -> Outcome | None:
+    """Offers a button for each outcome that has patients, even if only one does."""
     counts = {
-        outcome: sum(note.evaluation.outcome is outcome for note in alerted)
-        for outcome in ALERT_OUTCOMES
+        outcome: sum(note.evaluation.outcome is outcome for note in notes)
+        for outcome in LISTED_OUTCOMES
     }
     counts = {outcome: count for outcome, count in counts.items() if count}
     # Opens with everyone: filtering is up to the doctor.

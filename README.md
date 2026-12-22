@@ -2,14 +2,52 @@
 
 Lee una nota clínica, evalúa los 7 criterios del estudio EST-01 con la frase exacta de cada uno y avisa al médico. Decide el médico. Las notas son ficticias. [Resumen del proyecto](docs/README.md).
 
-1. [Arquitectura elegida y modelo de priorización](#1-arquitectura-elegida-y-modelo-de-priorización)
-2. [Cómo validé los casos límite](#2-cómo-validé-los-casos-límite)
-3. [Qué herramientas de IA usé y qué corregí manualmente](#3-qué-herramientas-de-ia-usé-y-qué-corregí-manualmente)
-4. [Mediciones y resultados](#4-mediciones-y-resultados)
-5. [Cómo ejecutar](#5-cómo-ejecutar)
+1. [Cómo ejecutar](#1-cómo-ejecutar)
+2. [Arquitectura elegida y modelo de priorización](#2-arquitectura-elegida-y-modelo-de-priorización)
+3. [Cómo validé los casos límite](#3-cómo-validé-los-casos-límite)
+4. [Qué herramientas de IA usé y qué corregí manualmente](#4-qué-herramientas-de-ia-usé-y-qué-corregí-manualmente)
+5. [Mediciones y resultados](#5-mediciones-y-resultados)
 6. [Para leer más](#6-para-leer-más)
 
-## 1. Arquitectura elegida y modelo de priorización
+## 1. Cómo ejecutar
+
+**Opción 1: la app web.** Requiere [uv](https://docs.astral.sh/uv/), que instala lo necesario.
+
+```bash
+uv run --group webapp streamlit run webapp/app.py
+```
+
+En la app, primero se pulsa «Evaluar» en la página Operador. Después se ven los resultados en Médico y en Equipo científico.
+
+**Opción 2: una demo en la terminal.** Solo requiere Python 3.12 o superior, sin instalar nada.
+
+```bash
+python demo.py
+```
+
+**Opción 3: la línea de comandos.** Requiere uv. Funciona igual que la app y la demo, que usan por dentro estos mismos comandos. Solo es menos cómoda para probar, porque el resultado sale como texto.
+
+```bash
+uv run trial-screening evaluate --notes unlabeled
+uv run trial-screening list-alerts --run 1 --doctor MED-06
+uv run trial-screening show-patient --run 1 --patient PAC-340 --doctor MED-06
+```
+
+Por defecto, las tres repiten respuestas grabadas; también sirven [con Ollama y con Claude](docs/usage.md).
+
+**Médico:** sus avisos, con filtro por resultado. Al abrir un paciente ve el aviso, los 7 criterios con su frase y responde si acepta evaluarlo.
+
+![Página del médico, con un aviso y sus criterios](docs/images/doctor-alert.png)
+
+**Equipo científico, Pacientes:** qué dato falta pedir de cada paciente y a qué médico.
+
+![Equipo científico: qué dato falta pedir de cada paciente](docs/images/team-patients.png)
+
+**Equipo científico, Medición:** las tres formas comparadas en las 30 notas oficiales y en las 48 propias.
+
+![Medición: las tres formas en las notas oficiales y en las 48 propias](docs/images/measurement.png)
+
+## 2. Arquitectura elegida y modelo de priorización
 
 El programa está escrito en Python, sin bibliotecas externas salvo Streamlit para la interfaz web, y se usa desde la línea de comandos o desde una interfaz web. Se organizó en módulos, uno por etapa, que se pasan tipos de datos simples (nota, criterio, resultado, aviso). Los resultados se guardan en una base de datos SQLite.
 
@@ -49,7 +87,7 @@ Es el clásico dilema entre recall y precision: la IA sola tiene más recall y l
 
 Las 17 decisiones, con su porqué y lo que se descartó, están en [decisiones](docs/decisions.md).
 
-## 2. Cómo validé los casos límite
+## 3. Cómo validé los casos límite
 
 Con las notas oficiales no tuve ningún caso problemático, ni siquiera con la estrategia completamente determinística.
 
@@ -67,7 +105,7 @@ Además hay más de 2.000 pruebas automáticas. Comprueban que toda cita esté t
 
 Los errores que encontró esta prueba están más abajo en el apartado de mediciones.
 
-## 3. Qué herramientas de IA usé y qué corregí manualmente
+## 4. Qué herramientas de IA usé y qué corregí manualmente
 
 Usé Claude Code con varios agentes, y los dirigí como un líder técnico a su equipo. Primero definí los requisitos funcionales y no funcionales, los posibles flujos, la arquitectura de alto nivel y las tecnologías. A partir de eso armé un roadmap por fases.
 
@@ -83,7 +121,7 @@ Corregí cuestionando lo que proponían y pidiendo cambios:
 
 [Cómo trabajé con IA](docs/ai-workflow.md).
 
-## 4. Mediciones y resultados
+## 5. Mediciones y resultados
 
 ### Tabla de resultados
 
@@ -142,44 +180,6 @@ Modelo local: US$ 0 por nota y 5,7 segundos (mediana), con tarjeta gráfica. Cla
 Son pocas notas, y ficticias. Con 0 descartados de 10 candidatos, la pérdida real podría llegar a 26 % (límite superior del intervalo de confianza al 95 %, binomial exacto Clopper-Pearson). Para usarlo con pacientes faltan, al menos, validación clínica y control de acceso por identidad.
 
 [Todos los resultados](reports/README.md).
-
-## 5. Cómo ejecutar
-
-**Opción 1: la app web.** Requiere [uv](https://docs.astral.sh/uv/), que instala lo necesario.
-
-```bash
-uv run --group webapp streamlit run webapp/app.py
-```
-
-En la app, primero se pulsa «Evaluar» en la página Operador. Después se ven los resultados en Médico y en Equipo científico.
-
-**Opción 2: una demo en la terminal.** Solo requiere Python 3.12 o superior, sin instalar nada.
-
-```bash
-python demo.py
-```
-
-**Opción 3: la línea de comandos.** Requiere uv. Funciona igual que la app y la demo, que usan por dentro estos mismos comandos. Solo es menos cómoda para probar, porque el resultado sale como texto.
-
-```bash
-uv run trial-screening evaluate --notes unlabeled
-uv run trial-screening list-alerts --run 1 --doctor MED-06
-uv run trial-screening show-patient --run 1 --patient PAC-340 --doctor MED-06
-```
-
-Por defecto, las tres repiten respuestas grabadas; también sirven [con Ollama y con Claude](docs/usage.md).
-
-**Médico:** sus avisos, con filtro por resultado. Al abrir un paciente ve el aviso, los 7 criterios con su frase y responde si acepta evaluarlo.
-
-![Página del médico, con un aviso y sus criterios](docs/images/doctor-alert.png)
-
-**Equipo científico, Pacientes:** qué dato falta pedir de cada paciente y a qué médico.
-
-![Equipo científico: qué dato falta pedir de cada paciente](docs/images/team-patients.png)
-
-**Equipo científico, Medición:** las tres formas comparadas en las 30 notas oficiales y en las 48 propias.
-
-![Medición: las tres formas en las notas oficiales y en las 48 propias](docs/images/measurement.png)
 
 ## 6. Para leer más
 

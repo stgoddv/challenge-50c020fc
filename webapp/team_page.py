@@ -1,6 +1,6 @@
 """The page of the scientific team: any patient, what to ask for, and how often it is right."""
 
-from pathlib import Path
+from collections.abc import Mapping
 
 import streamlit as st
 
@@ -8,6 +8,7 @@ from commands import CommandError, compare_with_official, explain_error
 from components import (
     LIST_HEIGHT,
     bring_into_view,
+    choose_outcome,
     choose_patient,
     get_open_note,
     list_evaluations,
@@ -19,21 +20,22 @@ from components import (
     warn_of_unprocessed,
 )
 from figures import Figures, UnreadableFiguresError, read_figures
+from measurement_text import TABLE_HEADER, describe_time_and_cost, read_measurement_text
 from run_rows import describe_evaluation, name_missing, name_model
-from strategies import STRATEGY_NAMES, SavedEvaluation, name_strategies
+from strategies import (
+    OFFICIAL_COST,
+    STRATEGY_NAMES,
+    SavedEvaluation,
+    Strategy,
+    name_strategies,
+)
 from trial_screening.domain import NoteEvaluation, Outcome, Run
 from trial_screening.measurement.measuring import MINIMUM_CORRECT
 from trial_screening.storage import SavedRun
-from trial_screening.study.wording import OUTCOME_NAMES
 
-MEASUREMENT = Path(__file__).with_name("measurement.md")
-# Where the text leaves room for the figures of the chosen evaluation.
-OFFICIAL_FIGURES = "{official}"
-# From the most to the least serious.
-TABLE_HEADER = """\
-| Estrategia | Candidatos descartados | Resultados correctos | A «revisar» de más \
-| Marcados candidatos por error | Criterios correctos | Segundos por nota (mediana / máximo) |
-|---|---|---|---|---|---|---|"""
+UNPROCESSED_EXPLANATION = (
+    "No cuentan como error en las otras columnas, y tampoco están entre las bien clasificadas."
+)
 
 
 def main() -> None:
@@ -64,14 +66,10 @@ def _show_patients(run_id: int, run: Run) -> None:
 
     It never marks an alert as seen: only its doctor does.
     """
-    outcome = st.pills(
-        "Resultado",
-        list(Outcome),
-        # Without anyone to review, the list would open empty.
-        default=Outcome.REVIEW if _count(run, Outcome.REVIEW) else None,
-        format_func=lambda each: f"{OUTCOME_NAMES[each].capitalize()}: {_count(run, each)}",
-        key=f"outcome_{run_id}",
-    )
+    counts = {outcome: _count(run, outcome) for outcome in Outcome}
+    # Without anyone to review, the list would open empty.
+    default = Outcome.REVIEW if counts[Outcome.REVIEW] else None
+    outcome = choose_outcome(f"outcome_{run_id}", counts, default)
     notes = [note for note in run.evaluations if outcome in (None, note.evaluation.outcome)]
     list_key = f"team_{run_id}"
     left, right = st.columns([2, 3], gap="large")
@@ -103,8 +101,8 @@ def _write_caption(note: NoteEvaluation) -> str:
 
 
 def _show_measurement(evaluation: SavedEvaluation) -> None:
-    """Shows what each strategy is, its figures and why there are three."""
-    before, after = MEASUREMENT.read_text(encoding="utf-8").split(OFFICIAL_FIGURES)
+    """Shows what each strategy is, its figures with the official answers and the harder test."""
+    before, after = read_measurement_text()
     st.markdown(before)
     _show_official_figures(evaluation)
     st.markdown(after)
@@ -132,15 +130,32 @@ def _show_official_figures(evaluation: SavedEvaluation) -> None:
     st.markdown(
         f"Respondió el modelo {name_model(model)}. "
         f"Calculada con la evaluación n.º {evaluation.number} y las respuestas oficiales. "
-        f"Meta: {MINIMUM_CORRECT} resultados correctos."
+        f"Meta: {MINIMUM_CORRECT} pacientes bien clasificados."
     )
-    rows = [
-        _write_row(STRATEGY_NAMES[each], measured)
-        for each, measured in zip(runs, figures, strict=True)
-    ]
+    rows = [_write_row(each, measured) for each, measured in zip(runs, figures, strict=True)]
     st.markdown("\n".join((TABLE_HEADER, *rows)))
+    notice = _describe_unprocessed(dict(zip(runs, figures, strict=True)))
+    if notice:
+        st.caption(notice)
     if evaluation.missing:
         st.caption(f"Esta evaluación quedó sin: {name_strategies(evaluation.missing)}.")
+
+
+def _describe_unprocessed(figures: Mapping[Strategy, Figures]) -> str:
+    """Says how many notes each strategy left unprocessed, or nothing if every note was processed.
+
+    The table does not show them: they are in no discard and in no wrong candidate, but neither
+    among the well classified.
+    """
+    unprocessed = [
+        f"{STRATEGY_NAMES[strategy]}: {measured.unprocessed} "
+        f"{'nota sin procesar' if measured.unprocessed == 1 else 'notas sin procesar'}"
+        for strategy, measured in figures.items()
+        if measured.unprocessed
+    ]
+    if not unprocessed:
+        return ""
+    return f"{'. '.join(unprocessed)}. {UNPROCESSED_EXPLANATION}"
 
 
 # The runs themselves identify it, because a new database repeats their numbers.
@@ -150,16 +165,15 @@ def _measure(runs: tuple[SavedRun, ...]) -> tuple[Figures, ...]:
     return read_figures(compare_with_official([run.run_id for run in runs]))
 
 
-def _write_row(name: str, figures: Figures) -> str:
+def _write_row(strategy: Strategy, figures: Figures) -> str:
     """Returns the figures of a strategy, in the order of the header."""
     cells = (
-        name,
-        figures.lost_candidates,
-        figures.right_outcomes,
-        str(figures.unneeded_reviews),
+        STRATEGY_NAMES[strategy],
+        f"**{figures.wrongly_discarded}**",
         str(figures.false_candidates),
-        figures.right_values,
-        figures.seconds,
+        str(figures.unneeded_reviews),
+        f"{figures.right_outcomes} de {figures.total}",
+        describe_time_and_cost(strategy, OFFICIAL_COST),
     )
     return f"| {' | '.join(cells)} |"
 

@@ -24,7 +24,8 @@ from streamlit.testing.v1 import AppTest
 import components
 from commands import CommandError, EvaluationProcess
 from evaluation_cases import build_note, missing
-from strategies import STRATEGY_NAMES
+from measurement_text import describe_time_and_cost
+from strategies import OFFICIAL_COST, STRATEGY_NAMES
 from trial_screening import cli
 from trial_screening.alerts import record_response
 from trial_screening.assistant import claude, ollama
@@ -40,12 +41,6 @@ from trial_screening.storage import StorageError, load_alerts
 OPERATOR, DOCTOR_PAGE, TEAM = "operator_page.py", "doctor_page.py", "team_page.py"
 
 APP = Path(components.__file__).with_name("app.py")
-
-
-@pytest.fixture(autouse=True)
-def answer_at_once(monkeypatch):
-    """A test presses a button sooner than a person."""
-    monkeypatch.setattr(components, "MINIMUM_READING_SECONDS", 0)
 
 
 @pytest.fixture
@@ -205,11 +200,63 @@ def test_no_page_names_a_strategy_while_nothing_fails(open_page, page):
 def test_hu1_a_doctor_sees_their_alerts_and_none_of_another(open_page):
     save_sample(build_run())
     page = read_page(open_alerts(open_page))
-    assert "Avisos: 2\n" in page
+    assert "Avisos de tus pacientes: 2\n" in page
     assert "Sin aviso: 1\n" in page
     for patient_id in (CANDIDATE, REVIEW, DISCARDED):
         assert f"**{patient_id}**" in page
     assert OTHER_PATIENT not in page
+
+
+def list_alerted(app):
+    """The patients that the doctor can open, in the order of the page."""
+    return [
+        label.removeprefix("Abrir ") for label in find_buttons(app) if label.startswith("Abrir")
+    ]
+
+
+def test_the_alerts_open_without_a_filter_and_offer_the_groups_that_exist(open_page):
+    save_sample(build_run())
+    app = open_alerts(open_page)
+    [filter_] = app.button_group
+    assert [option.content for option in filter_.proto.options] == [
+        "Posible candidato: 1",
+        "Revisar: 1",
+        "No candidato: 1",
+    ]
+    assert filter_.value is None
+    assert list_alerted(app) == [CANDIDATE, REVIEW, DISCARDED]
+
+
+def test_the_filter_shows_only_the_chosen_group(open_page):
+    save_sample(build_run())
+    app = open_alerts(open_page)
+    app.button_group[0].set_value(Outcome.REVIEW).run()
+    check_no_fault(app)
+    assert list_alerted(app) == [REVIEW]
+    assert "Avisos de tus pacientes: 2\n" in read_page(app)
+    assert "Sin aviso: 1\n" not in read_page(app)
+    app.button_group[0].set_value(Outcome.CANDIDATE).run()
+    assert list_alerted(app) == [CANDIDATE]
+    app.button_group[0].set_value(Outcome.NOT_CANDIDATE).run()
+    assert list_alerted(app) == [DISCARDED]
+    assert "Sin aviso: 1\n" in read_page(app)
+    app.button_group[0].set_value(None).run()
+    assert list_alerted(app) == [CANDIDATE, REVIEW, DISCARDED]
+
+
+def test_a_group_without_patients_has_no_button(open_page):
+    save_sample(build_run(notes=(NOTES[0], NOTES[2])))
+    [filter_] = open_alerts(open_page).button_group
+    assert [option.content for option in filter_.proto.options] == [
+        "Posible candidato: 1",
+        "No candidato: 1",
+    ]
+
+
+def test_without_alerts_the_discarded_can_still_be_filtered(open_page):
+    save_sample(build_run(notes=NOTES[2:3]))
+    [filter_] = open_alerts(open_page).button_group
+    assert [option.content for option in filter_.proto.options] == ["No candidato: 1"]
 
 
 def test_d148_opening_an_alert_shows_it_as_it_was_saved_and_marks_it_once(open_page):
@@ -303,21 +350,37 @@ def test_r7_a_late_click_never_answers_for_the_patient_that_was_just_opened(open
     open_patient(app, REVIEW)
     late = app.button(key=f"respond_{run_id}_{REVIEW}_accepted").click()
     late_state = app.session_state["open_patient"]
-    app.session_state["open_patient"] = (late_state[0], CANDIDATE, late_state[2])
+    app.session_state["open_patient"] = (late_state[0], CANDIDATE)
     late.run()
     assert f"{CANDIDATE} podría calificar" in read_page(app)
     assert get_responses(run_id, REVIEW) == ["seen"]
     assert get_responses(run_id, CANDIDATE) == ["seen"]
 
 
-def test_r7_the_second_click_that_opened_a_patient_is_not_an_answer(open_page, monkeypatch):
-    monkeypatch.setattr(components, "MINIMUM_READING_SECONDS", 60)
+def test_a_decision_is_saved_as_soon_as_the_alert_is_open(open_page):
+    """Nobody asked to wait: the buttons are the same ones from the first moment."""
     run_id = save_sample(build_run())
     app = open_alerts(open_page)
     open_patient(app, REVIEW)
-    respond(app, run_id, REVIEW, DoctorResponse.ACCEPTED)
-    assert get_responses(run_id, REVIEW) == ["seen"]
-    assert "No se registró nada" in app.warning[0].value
+    respond(app, run_id, REVIEW, DoctorResponse.DISMISSED)
+    assert get_responses(run_id, REVIEW) == ["seen", "dismissed"]
+    assert not app.warning
+
+
+def find_scripts(app):
+    """The scripts that the page asks the browser to run."""
+    return [each.proto.body for each in app.get("html") if "<script>" in each.proto.body]
+
+
+def test_the_page_moves_to_the_detail_only_when_it_was_opened(open_page):
+    """Opening an alert marks it as seen and shows the page again: it moves only once."""
+    save_sample(build_run())
+    app = open_alerts(open_page)
+    open_patient(app, REVIEW)
+    assert len(find_scripts(app)) == 1
+    assert "detail_to_show" not in app.session_state
+    app.run()
+    assert not find_scripts(app)
 
 
 def test_r7_a_double_click_registers_a_decision_once(open_page):
@@ -453,19 +516,34 @@ def open_measurement(app):
     return app
 
 
-def write_comparison(*columns):
-    """A table like the one of the command, with the right outcomes of each run."""
+def write_comparison(*columns, unprocessed=()):
+    """A table like the one of the command, with the right outcomes of each run.
+
+    "unprocessed" has the notes that each run left out, in order. A run without one has none.
+    """
     names = (
         "Candidatos descartados por error",
         "Otros descartes equivocados",
         "**Resultados correctos**",
         "Candidatos falsos",
+        "Revisión innecesaria",
         "No procesadas",
         "Criterios correctos, de 7 por nota",
         "Segundos por nota (mediana / máximo)",
     )
+    left_out = [*unprocessed, *[0] * (len(columns) - len(unprocessed))]
     cells = [
-        ("0 de 10", "0 de 6", f"**{right} de 30**", "0", "0", "1 de 2", "5") for right in columns
+        (
+            "1 de 10",
+            "2 de 6",
+            f"**{right} de 30**",
+            "3",
+            str(30 - right - 6),
+            str(out),
+            "1 de 2",
+            "5",
+        )
+        for right, out in zip(columns, left_out, strict=True)
     ]
     return "\n".join(f"| {' | '.join(row)} |" for row in zip(names, *cells, strict=True))
 
@@ -477,7 +555,7 @@ def compared(monkeypatch):
 
     def compare(run_ids):
         calls.append(list(run_ids))
-        return write_comparison(*range(27, 27 + len(run_ids)))
+        return write_comparison(*range(20, 20 + len(run_ids)))
 
     monkeypatch.setattr("commands.compare_with_official", compare)
     return calls
@@ -495,14 +573,31 @@ def test_hu5_the_measurement_has_a_row_for_each_strategy_of_the_evaluation(open_
     )
     assert compared == [[unverified, verified, rule]]
     page = read_page(app)
-    rows = [line.split(" | ")[:3] for line in page.splitlines() if " de 30 | " in line]
+    costs = {each: describe_time_and_cost(each, OFFICIAL_COST) for each in STRATEGY_NAMES}
+    rows = [line for line in page.splitlines() if " de 30 | " in line]
     assert rows == [
-        ["| IA", "0 de 10", "27 de 30"],
-        ["| IA con verificación extra", "0 de 10", "28 de 30"],
-        ["| Palabras clave", "0 de 10", "29 de 30"],
+        f"| IA | **3** | 3 | 4 | 20 de 30 | {costs[Verification.NONE]} |",
+        f"| IA con verificación extra | **3** | 3 | 3 | 21 de 30 | {costs[Verification.CODE]} |",
+        f"| Palabras clave | **3** | 3 | 2 | 22 de 30 | {costs[Evaluator.KEYWORD_RULE]} |",
     ]
     assert "evaluación n.º 2" in page
-    assert "12 notas con frases nuevas" in page
+    assert "Prueba más exigente: 48 notas" in page
+
+
+def test_the_unprocessed_notes_are_said_under_the_table_by_strategy(open_page, monkeypatch):
+    monkeypatch.setattr(
+        "commands.compare_with_official",
+        lambda run_ids: write_comparison(20, 21, 22, unprocessed=(3, 0, 1)),
+    )
+    save_press()
+    page = read_page(open_measurement(open_page(TEAM)))
+    assert "IA: 3 notas sin procesar. Palabras clave: 1 nota sin procesar. No cuentan" in page
+    assert "IA con verificación extra: 0" not in page
+
+
+def test_without_unprocessed_notes_nothing_is_said_about_them(open_page, compared):
+    save_press()
+    assert "sin procesar" not in read_page(open_measurement(open_page(TEAM)))
 
 
 def test_a_new_database_does_not_show_the_figures_of_the_previous_one(open_page, compared, project):

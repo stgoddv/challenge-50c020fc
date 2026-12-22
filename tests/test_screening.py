@@ -46,7 +46,9 @@ from trial_screening.screening import (
 from trial_screening.storage import StorageError, load_run
 
 DATA = Path(__file__).parent.parent / "data"
-ADJUSTMENT_PATH = DATA / "trap-cases" / "adjustment-notes.toml"
+DEMANDING_PATH = DATA / "trap-cases" / "demanding-notes.toml"
+# The first group of the demanding notes: the pairs that the keyword rule was checked against.
+ADJUSTMENT_IDS = frozenset(f"CASO-{number:03d}" for number in range(1, 15))
 PERSONAL_DATA = "Rosa Soto"
 MINIMUM_PART_LENGTH = 3
 
@@ -81,7 +83,7 @@ def database(tmp_path):
 def screen(database):
     """Evaluates a group of notes with the keyword rule, and returns the run as it was saved."""
 
-    def screen_batch(batch, source=ADJUSTMENT_PATH):
+    def screen_batch(batch, source=DEMANDING_PATH):
         run_id, run = run_screening(batch, source, Evaluator.KEYWORD_RULE, database)
         assert load_run(database, run_id) == run
         return run
@@ -105,7 +107,10 @@ def read_unlabeled():
 
 
 def read_adjustment():
-    return read_own_notes(ADJUSTMENT_PATH)
+    batch = read_own_notes(DEMANDING_PATH)
+    return replace(
+        batch, notes=tuple(each for each in batch.notes if each.note_id in ADJUSTMENT_IDS)
+    )
 
 
 def invent_note(text, row_number=1):
@@ -161,7 +166,8 @@ def test_the_unlabeled_notes_are_evaluated_without_losing_any(screen):
 def test_the_rule_misses_only_the_insulin_that_the_patient_does_not_use_today(screen):
     """Compares the whole set of differences, so any change in what the rule reads is noticed."""
     run = screen(read_adjustment())
-    cases = tomllib.loads(ADJUSTMENT_PATH.read_text(encoding="utf-8"))["note"]
+    notes = tomllib.loads(DEMANDING_PATH.read_text(encoding="utf-8"))["note"]
+    cases = [each for each in notes if each["nota_id"] in ADJUSTMENT_IDS]
     differences = {
         (case["nota_id"], name)
         for case in cases

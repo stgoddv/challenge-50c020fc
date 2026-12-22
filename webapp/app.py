@@ -5,6 +5,7 @@ from pathlib import Path
 import streamlit as st
 
 from commands import explain_error
+from components import forget_detail_to_show
 from trial_screening import cli
 
 LOCAL_ADDRESS = "127.0.0.1"
@@ -46,6 +47,8 @@ def main() -> None:
         except Exception:
             # The message is dropped because it may repeat a path or a saved value.
             st.error(explain_error("internal_error"))
+        # A rerun leaves before this line, so the move to the detail lasts until the page is shown.
+        forget_detail_to_show()
 
 
 def _apply_style() -> None:

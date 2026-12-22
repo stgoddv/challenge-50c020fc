@@ -5,14 +5,14 @@ Es el detalle del paso 5 de [evaluar una nota](evaluate-notes.md). El porqué y 
 
 **El problema.** Que una cita exista no prueba nada: «glicemia 121 mg/dL» está en la nota y no respalda una HbA1c de 121.
 
-**La idea.** Hay dos lectores: el modelo, que entiende la frase, y el código, que la lee de una forma mucho más básica. Un dato se acepta solo si los dos leen lo mismo en la cita. Si no, hay duda, y la
+**La idea.** Con la verificación extra hay dos lectores: el modelo, que entiende la frase, y el código, que la lee de una forma mucho más básica. Un dato se acepta solo si los dos leen lo mismo en la cita. Si no, hay duda, y la
 regla R5 dice qué hacer: «Ante la duda se prefiere «revisar»».
 
 - El código no corrige al modelo, aunque tenga con qué: su lectura también puede fallar.
 - **Las redacciones raras no tienen una regla propia.** En «suspendió insulina», el código solo ve que la nota nombra la insulina sin un «no». El modelo entiende que ya no la usa. No coinciden, y queda «revisar».
 - Cada regla sale de una frase de los requisitos. Las que se pensaron y ninguna nota ha pedido están en [posibles reglas](possible-rules.md#posibles-reglas-si-aparecen-casos).
 
-Así trabaja la opción por defecto, **IA con rieles**: los rieles son estas comprobaciones, que evitan que un error del modelo llegue a la decisión. Quien evalúa puede [elegir otra](#elegir-cómo-se-confirma-cada-dato).
+Así trabaja la **IA con verificación extra**. Quien evalúa puede [elegir otra forma](#elegir-cómo-se-confirma-cada-dato).
 
 ## Cuándo hay duda
 
@@ -80,12 +80,12 @@ El paso 5 no conoce los umbrales del estudio, así que no sabe si dos números l
 
 Se elige al evaluar, con `--verify`, y solo vale con el asistente ([D152](minor-decisions.md#d152)).
 
-| Estrategia | `--verify` | Qué dato se acepta | ¿Crea avisos? |
-|---|---|---|---|
-| **IA con rieles,** por defecto | `code` | El que el código también lee, con las reglas V1 a V6 | Sí |
-| **IA sin rieles** | `none` | Lo que dijo el modelo, si su cita está literal en la nota y trae el número o la fecha. Una glicemia tomada por HbA1c pasa | Sí |
+| Forma | `--verify` | Qué dato se acepta |
+|---|---|---|
+| **IA con verificación extra** | `code` | El que el código también lee, con las reglas V1 a V6 |
+| **IA** | `none` | Lo que dijo el modelo, si su cita está literal en la nota y trae el número o la fecha. Una glicemia tomada por HbA1c pasa |
 
-En las dos toda cita es literal (R3), y las dos evalúan y deciden igual. Qué dio cada una, cuánto cuesta y cuál conviene está en los [resultados](../../reports/README.md#qué-estrategia-elegir).
+En las dos toda cita es literal (R3), y las dos evalúan y deciden igual. Qué dio cada una y cuánto cuesta está en los [resultados](../../reports/README.md#las-48-notas-propias). Las palabras clave, la tercera forma, no usan esta verificación.
 
 ## Nombres de cada criterio
 

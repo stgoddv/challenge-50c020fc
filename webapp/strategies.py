@@ -15,6 +15,11 @@ STRATEGY_NAMES: dict[Strategy, str] = {
     Evaluator.KEYWORD_RULE: "Palabras clave",
 }
 STRATEGIES = tuple(STRATEGY_NAMES)
+# Seconds per note with the local model, and the estimated cost in dollars of 1,000 notes with
+# Claude Haiku. The own notes get longer answers, so they cost more than the official ones.
+SECONDS_PER_NOTE = "6"
+OFFICIAL_COST = "0,87"
+HARDER_COST = "1,01"
 # The one whose alerts a doctor sees.
 STRATEGY_FOR_DOCTORS = Verification.CODE
 # In the order that they are evaluated, which evaluate_strategies relies on. The first one asks the

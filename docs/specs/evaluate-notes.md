@@ -74,15 +74,27 @@ vuelve a extraer. Solo se reintenta dentro del paso 4, por una falla objetiva ([
 | Formato | Correo, teléfono, y RUT sin validar el dígito, en los [formatos cubiertos](#formatos-cubiertos) | No confundir con fechas ni con números clínicos |
 | Bloque de contacto | Todo lo que sigue a «Datos de contacto:» | Se oculta entero ([D44](minor-decisions.md#d44)) |
 | Contexto | El nombre que sigue a un título («Sra.», «Dr.»), a «Nombre:», a un parentesco («su hija») o a «paciente» | Con mayúscula se oculta; en minúsculas, solo si está en la lista de nombres ([D43](minor-decisions.md#d43)). El parentesco queda visible |
+| Nombre junto a una coma | Una palabra suelta con mayúscula, separada por comas del parentesco o del título: «su hermana, Jacinta, usa insulina» ([reglas](#nombre-junto-a-una-coma)) | Solo si no está en el vocabulario clínico ni escrita toda en mayúsculas ([D156](minor-decisions.md#d156)). El parentesco y el título quedan visibles |
 | Parejas con mayúscula | Dos o más palabras seguidas con mayúscula, y la forma «Nieto Soto, Rosa». Ve los nombres sin etiqueta ([qué ve cada capa](../research/note-redaction.md#las-capas-se-complementan)) | No si son términos clínicos, parentescos, negaciones ni verbos |
 | Lista de nombres y apellidos | Un nombre de pila o un apellido común suelto, también en minúsculas | No trae los que también son palabras comunes ([D47](minor-decisions.md#d47)) |
 | Repetición | Un nombre ya hallado, en otra parte del texto | Si también es un mes o un parentesco, solo con mayúscula |
 
 **Los títulos** son Sr., Sra., Srta., don, doña, Dr., Dra., Drs. y Dres., o su forma completa. «Dr.», «Dra.», «Drs.» y «Dres.» tienen tres reglas propias:
 
-- puede seguir una coma o un guion: «DR, QUILODRAN». Con «Sra.» no se acepta un signo, y es criterio nuestro;
+- puede seguir una coma o un guion: «DR, QUILODRAN». Con «Sra.» no se acepta un signo, porque «SRA» también es «sin ruidos agregados»;
 - puede haber hasta dos iniciales con punto, que se ocultan junto con el apellido: «Dra. J.P. Quilodrán»;
 - la línea siguiente no se toma como nombre, porque puede ser una indicación: «Indicaciones de la Dra.» y, debajo, «Suspender insulina».
+
+<a id="nombre-junto-a-una-coma"></a>
+**Un nombre junto a una coma** se oculta en tres formas:
+
+| Forma | Se oculta | Queda igual |
+|---|---|---|
+| Tras un parentesco y una coma, si después viene otra coma, un punto o el fin de la línea | «Acude con su esposa, Herminia.» | «Vive con su hijo, Camina a diario.», «Padre, Glibenclamida; madre, sana.» |
+| Tras «señor/a», «señorita» o «doctor/a» y una coma, si después viene otra coma | «La señora, Jacinta, también es diabética» | «La señora, Tranquila.» |
+| Antes de una coma y «su» con un parentesco, tras «acompañado/a por», «acompañado/a de», o «acude», «viene», «vino» o «vive» y «con» | «Acompañado por Jacinta, su esposa.» | «Usa Lantus, su esposa la inyecta.» |
+
+Lo que viene después de la palabra distingue un nombre del comienzo de una frase. Una palabra toda en mayúsculas no se toca, porque ahí van las siglas: «su padre, HTA, DM2».
 
 **Por qué varias capas.** Cada una ve algo que las otras no y, donde fallar es grave, dos cubren lo mismo por caminos distintos. Por eso una capa barata se queda aunque «dé igual» en las pruebas, y se quita solo si oculta información clínica. La redundancia solo sirve si no fallan por la misma causa.
 
@@ -123,6 +135,7 @@ Con una de esas palabras delante se aceptan más formatos, porque la palabra dic
 | Un apellido poco común tras «Dr.», si en medio hay una inicial sin punto, más de dos iniciales, dos puntos o un salto de línea | «Dr. J Quilodrán», «Dr. J.P.M. Quilodrán», «Doctor: Quilodrán» |
 | Un apellido solo tras «Pcte.», porque ahí puede venir un dato clínico («Pcte. Hipertensa») | «Pcte. Quilodrán» |
 | Un nombre con guion junto a una coma ([T15](known-limits.md#t15)) | «Quilodrán-Huaiquil, María José» queda «Quilodrán-Huaiquil, [NOMBRE]», o «[NOMBRE]-Huaiquil, [NOMBRE]» si la nota repite «Quilodrán» con un trato |
+| Un nombre poco común junto a una coma, fuera de las [tres formas cubiertas](#nombre-junto-a-una-coma) ([T15](known-limits.md#t15)) | Quedan igual «la paciente, Jacinta, refiere dolor», «su hija mayor, Jacinta, la cuida», «su hija, Jacinta de 32 años» y «SU HIJA, JACINTA, USA INSULINA» |
 | Lo que sigue a una partícula extranjera | «Dra. Carolina von Appen» queda «Dra. [NOMBRE] von Appen» |
 | Un correo con «arroba» escrito en letras | «quilodran arroba correo.cl» |
 
@@ -209,7 +222,7 @@ calcula el costo (R8). Qué se hace si no se llega a la meta está en el [plan d
   **respalde** lo que se afirma (R2, R5). Los requisitos no dicen cómo comprobar lo segundo: el cómo es nuestro.
 - **Cómo funciona:** dos lectores, el modelo y el código, que deben coincidir ([D4](../decisions.md#d4)). Las reglas, la tabla de nombres y los ejemplos
   están en **[verificar una cita](verification.md)**.
-- **Otra forma de confirmar** se elige con `--verify`: sin confirmar, con `none` ([cuáles son](verification.md#elegir-cómo-se-confirma-cada-dato)). Lo que sigue es lo que se hace por defecto.
+- **Otra forma de confirmar** se elige con `--verify`: la IA sin verificación extra, con `none` ([cuáles son](verification.md#elegir-cómo-se-confirma-cada-dato)). Lo que sigue es la verificación extra, con `code`.
 - **Criterios de aceptación:**
   - toda cita aparece literalmente en la nota original y no contiene marcas (R3, CA2). Se guarda el tramo copiado de la nota, no lo que escribió el
     modelo;

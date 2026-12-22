@@ -15,7 +15,7 @@ from commands import (
     find_error,
     read_log,
 )
-from figures import read_figures
+from figures import read_columns, read_figures
 from strategies import EVALUATION_ORDER, group_runs
 from trial_screening import cli
 from trial_screening.assistant import ollama
@@ -139,5 +139,6 @@ def test_hu5_the_figures_come_from_the_official_answers_and_show_no_note(model):
     comparison = compare_with_official([run.run_id for run in list_runs(cli.DATABASE)])
     assert "NOTA-102" not in comparison
     figures = read_figures(comparison)
-    assert [each.right_outcomes for each in figures] == ["1 de 1"] * 3
-    assert [each.right_values for each in figures] == ["7 de 7"] * 3
+    assert [(each.right_outcomes, each.total) for each in figures] == [(1, 1)] * 3
+    right_values = [each["Criterios correctos, de 7 por nota"] for each in read_columns(comparison)]
+    assert right_values == ["7 de 7"] * 3

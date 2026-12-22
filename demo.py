@@ -23,8 +23,8 @@ REPORT = Path("output/demo-report.md")
 # The database is new each time, so these are always the numbers of the runs.
 RUN, KEYWORD_RULE_RUN = "1", "2"
 STRATEGY_RUNS = ("3", "4", "5")
-NEW_NOTES = "data/trap-cases/second-reserved-notes.toml"
-NEW_NOTES_RECORDING = "data/recorded/new-notes/ollama.json"
+DEMANDING_NOTES = "data/trap-cases/demanding-notes.toml"
+DEMANDING_NOTES_RECORDING = "data/recorded/demanding-notes/ollama.json"
 # The note of this patient does not say whether she uses insulin, so a doctor has to review it.
 DOCTOR, PATIENT = "MED-06", "PAC-340"
 
@@ -125,14 +125,15 @@ def show_results() -> None:
 
 
 def show_strategies() -> None:
-    """Compares the ways to confirm a fact, with new notes where they give different results."""
-    evaluate = ("evaluate", "--own-notes", NEW_NOTES)
+    """Compares the ways to use the model and the keyword rule, with our own demanding notes."""
+    evaluate = ("evaluate", "--own-notes", DEMANDING_NOTES)
     show_step(
-        "6. Compara las dos formas de confirmar lo que dice el modelo, y la regla simple, en 12\n"
-        "   notas nuestras con frases nuevas. Los resultados están en reports/README.md.",
-        *(*evaluate, "--recording", NEW_NOTES_RECORDING, "--verify", "none"),
+        "6. Compara el modelo sin verificación extra, con verificación extra y la regla simple,\n"
+        "   en las 48 notas difíciles que escribimos nosotros. Los resultados están en\n"
+        "   reports/README.md.",
+        *(*evaluate, "--recording", DEMANDING_NOTES_RECORDING, "--verify", "none"),
     )
-    run_command(*evaluate, "--recording", NEW_NOTES_RECORDING, "--verify", "code")
+    run_command(*evaluate, "--recording", DEMANDING_NOTES_RECORDING, "--verify", "code")
     run_command(*evaluate, "--evaluator", "keyword_rule")
     run_command("compare", "--runs", *STRATEGY_RUNS)
 

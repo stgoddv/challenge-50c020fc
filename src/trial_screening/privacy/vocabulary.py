@@ -23,6 +23,9 @@ DOCTOR_ABBREVIATIONS = _words("dr dra drs dres")
 
 TITLES = DOCTOR_ABBREVIATIONS | _words("sr sra srta senor senora senorita doctor doctora don dona")
 
+# Only after these, a name can come between commas. Not after "sra", for the same reason.
+TITLES_IN_FULL = _words("senor senora senorita doctor doctora")
+
 PHONE_LABELS = _words("fono fonos telefono telefonos tel cel celular")
 
 # They stay visible: without them, what a relative does would read as done by the patient.
@@ -48,7 +51,8 @@ _VERBS = (
     "refiere refuerzan solicita solicitan termino tiene toma usa vive"
 )
 
-# From the criteria of the study and the notes without an official answer.
+# From the criteria of the study and the notes without an official answer. The last line is other
+# ways to say an exclusion: hidden as a name, a patient who does not qualify could pass.
 _CLINICAL_WORDS = (
     "acido actividad actualmente adherencia alimentacion ambulatorio ano anos antecedentes "
     "arterial atorvastatina ayunas clinico clinicos colesterol control controlada controles "
@@ -59,7 +63,9 @@ _CLINICAL_WORDS = (
     "insulina insulinoterapia ldl lesiones linagliptina losartan manana masculina masculino "
     "medicamentos mellitus metformina mujer noche nph paciente participacion periodicos peso "
     "pies positivo presion proximo recientes regular relevantes renal rutina semanas sintomas "
-    "test tipo tratamiento ui ultimo ultimos uso varon velocidad vfg"
+    "test tipo tratamiento ui ultimo ultimos uso varon velocidad vfg "
+    "dializada dializado gestante hemodializada hemodializado insulinizada insulinizado "
+    "insulinodependiente insulinorrequirente"
 )
 
 _LABELS = "datos contacto nombre telefono fono celular correo email mail electronico rut"

@@ -7,12 +7,11 @@ import streamlit as st
 
 from components import (
     EVALUATION_NUMBER,
-    LIST_HEIGHT,
     bring_into_view,
+    choose_outcome,
     choose_patient,
     choose_remembered,
     get_open_note,
-    is_just_opened,
     list_evaluations,
     load_saved_run,
     show_criteria,
@@ -32,6 +31,9 @@ from trial_screening.domain import (
 )
 from trial_screening.storage import StorageError, load_alerts
 
+# The outcomes the doctor can filter by. The patients who are not candidates have no alert, and
+# are listed apart.
+LISTED_OUTCOMES = (Outcome.CANDIDATE, Outcome.REVIEW, Outcome.NOT_CANDIDATE)
 # That the doctor saw it is registered by opening it.
 DECISION_BUTTONS = {
     DoctorResponse.ACCEPTED: "Acepto evaluar",
@@ -88,7 +90,7 @@ def _show_patients(run_id: int, run: Run, doctor_id: str) -> None:
     notes = [note for note in run.evaluations if note.doctor_id == doctor_id]
     list_key = f"doctor_{run_id}_{doctor_id}"
     left, right = st.columns([2, 3], gap="large")
-    with left.container(height=LIST_HEIGHT, border=False):
+    with left:
         _show_list(list_key, run, notes, alerts)
     note = get_open_note(list_key, notes)
     with right:
@@ -112,18 +114,32 @@ def _show_list(
     """Shows the patients with an alert first, and then the ones who were discarded."""
     alerted = [note for note in notes if note.patient_id in alerts]
     discarded = [note for note in notes if note.evaluation.outcome is Outcome.NOT_CANDIDATE]
-    st.subheader(f"Avisos: {len(alerted)}", anchor=False)
+    st.subheader(f"Avisos de tus pacientes: {len(alerted)}", anchor=False)
     if lacks_alerts(run, alerts):
         st.warning("Faltan avisos de esta evaluación por crear. Avísale al operador.")
     elif not alerted:
         st.markdown("No tienes avisos en esta evaluación.")
     dates = {code: write_date(_get_last_change(alert)) for code, alert in alerts.items()}
     statuses = {code: _describe_status(alert) for code, alert in alerts.items()}
-    choose_patient(list_key, alerted, dates, statuses)
-    if discarded:
+    outcome = _choose_outcome(list_key, [*alerted, *discarded])
+    if outcome is not Outcome.NOT_CANDIDATE:
+        shown = [note for note in alerted if outcome in (None, note.evaluation.outcome)]
+        choose_patient(list_key, shown, dates, statuses)
+    if discarded and outcome in (None, Outcome.NOT_CANDIDATE):
         st.subheader(f"Sin aviso: {len(discarded)}", anchor=False)
         st.caption("No califican para el estudio. Puedes revisar por qué.")
         choose_patient(list_key, discarded, {})
+
+
+def _choose_outcome(list_key: str, notes: Sequence[NoteEvaluation]) -> Outcome | None:
+    """Offers a button for each outcome that has patients, even if only one does."""
+    counts = {
+        outcome: sum(note.evaluation.outcome is outcome for note in notes)
+        for outcome in LISTED_OUTCOMES
+    }
+    counts = {outcome: count for outcome, count in counts.items() if count}
+    # Opens with everyone: filtering is up to the doctor.
+    return choose_outcome(f"outcome_{list_key}", counts, default=None) if counts else None
 
 
 def _describe_status(alert: Alert) -> str:
@@ -158,10 +174,7 @@ def _show_alert(run_id: int, alert: Alert) -> None:
 
 
 def _register(run_id: int, patient_id: str, response: DoctorResponse) -> None:
-    """Saves a decision, unless the click was meant for the list that was there a moment ago."""
-    if is_just_opened():
-        st.warning("No se registró nada, porque el aviso recién se abrió. Léelo y responde.")
-        return
+    """Saves a decision and shows the page again, with the status that it gives."""
     record_response(cli.DATABASE, run_id, patient_id, response)
     st.rerun()
 

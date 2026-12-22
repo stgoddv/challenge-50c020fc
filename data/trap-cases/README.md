@@ -12,13 +12,14 @@ ninguna suspensión. Los casos propios cubren lo que falta.
 | Grupo | Qué prueba | Cuántos | Archivo |
 |---|---|---|---|
 | [Datos personales](#datos-personales) | Que todo se oculte, sin perder datos clínicos necesarios | 56 pruebas cortas | [`personal-data.toml`](personal-data.toml) |
-| [Notas de ajuste](#notas-de-ajuste) | Que el recorrido completo dé el resultado y los 7 valores | 14 notas, en 7 pares | [`adjustment-notes.toml`](adjustment-notes.toml) |
 | [Respuestas falsas](#respuestas-falsas) | Que se rechace un dato sin respaldo y se acepte uno bueno | 18 pruebas cortas | [`test_verification.py`](../../tests/test_verification.py) |
-| [Notas difíciles](#notas-difíciles) | Lo mismo que las de ajuste, con frases nuevas. Se reservaron para la primera medición | 10 notas | [`reserved-notes.toml`](reserved-notes.toml) |
-| [Notas de insulina](#notas-de-insulina) | Lo que se corrigió después de la primera medición, con frases nuevas | 4 notas | [`insulin-notes.toml`](insulin-notes.toml) |
-| [Notas nuevas](#notas-nuevas) | Las tres formas de confirmar un dato, con frases nuevas. Se reservaron para la tercera medición | 12 notas | [`second-reserved-notes.toml`](second-reserved-notes.toml) |
+| [Notas de ajuste](#notas-de-ajuste) | Que el recorrido completo dé el resultado y los 7 valores | 14 notas, `CASO-001` a `CASO-014`, en 7 pares | [`demanding-notes.toml`](demanding-notes.toml) |
+| [Notas difíciles](#notas-difíciles) | Lo mismo que las de ajuste, con frases nuevas. Se reservaron para la primera medición | 10 notas, `CASO-500` a `CASO-509` | [`demanding-notes.toml`](demanding-notes.toml) |
+| [Notas de insulina](#notas-de-insulina) | Lo que se corrigió después de la primera medición, con frases nuevas | 4 notas, `CASO-510` a `CASO-513` | [`demanding-notes.toml`](demanding-notes.toml) |
+| [Notas nuevas](#notas-nuevas) | Las formas de usar el modelo, con frases nuevas. Se reservaron para la tercera medición | 12 notas, `CASO-520` a `CASO-531` | [`demanding-notes.toml`](demanding-notes.toml) |
+| [Notas de alto riesgo](#notas-de-alto-riesgo) | Situaciones reales en que es probable que la IA se equivoque | 8 notas, `CASO-532` a `CASO-539` | [`demanding-notes.toml`](demanding-notes.toml) |
 
-Son 114 en total. La cantidad es criterio nuestro: cubre lo que piden los requisitos y las formas que conocemos de mostrar un dato personal. Si aparece una falla de un tipo que no cubren, se agregan casos de ese tipo. Las redacciones que se pensaron y no se
+Son 122 en total, y las 48 notas forman la [prueba exigente](#la-prueba-exigente). La cantidad es criterio nuestro: cubre lo que piden los requisitos y las formas que conocemos de mostrar un dato personal. Si aparece una falla de un tipo que no cubren, se agregan casos de ese tipo. Las redacciones que se pensaron y no se
 cubren están en [posibles reglas](../../docs/specs/possible-rules.md#posibles-reglas-si-aparecen-casos).
 
 **Quién las escribió y quién las revisó.** Las notas las escribieron agentes de IA. Las respuestas esperadas las revisaron otros modelos, y **ninguna persona:**
@@ -29,9 +30,16 @@ cubren están en [posibles reglas](../../docs/specs/possible-rules.md#posibles-r
 | 10 difíciles | Otro, sin ver las reglas de verificación, las posibles reglas, las instrucciones del modelo ni las notas de ajuste | Otro las respondió sin verlas. Coincidió en las 10 |
 | 4 de insulina | Otro, sin ver el código ni las reglas | Las revisó un modelo |
 | 12 nuevas | Otro, sin ver el código | Un modelo distinto de los que se miden las respondió sin verlas. Coincidió en todas |
+| 8 de alto riesgo | Un modelo que no vio el código ni los resultados, con la respuesta anotada antes de correr nada | Otro modelo las respondió a ciegas. Coincidió en las 8 |
 
 **Qué no va aquí.** Todos los valores límite (40 y 75 años, HbA1c 7,5 y 10,0, VFG 30, plazos), las 2.916 combinaciones de la decisión y las formas de escribir números y fechas se comprueban con pruebas normales, sin escribir notas. Un solo par prueba un límite en una
 nota completa.
+
+## La prueba exigente
+
+Las 48 notas de los cinco grupos están en un solo archivo, [`demanding-notes.toml`](demanding-notes.toml), en el orden de la tabla: 21 posibles candidatos, 15 no candidatos y 12 para revisar. Con sus grabaciones ([`data/recorded/demanding-notes/`](../recorded/demanding-notes/)) se repite la comparación con un comando, sin un modelo: [cómo repetirla](../../docs/usage.md#medir-y-comparar). Los resultados están en los [reportes](../../reports/README.md#las-48-notas-propias).
+
+**28 de las 48 se usaron durante el desarrollo:** las 14 de ajuste, las 10 difíciles y las 4 de insulina. Por eso las 48 **no son una prueba a ciegas.** Sirven para encontrar errores y para ver en qué situaciones falla cada forma, no para decir cuánto acierta el sistema con notas reales.
 
 ## Datos personales
 
@@ -68,7 +76,7 @@ Con ellas se ajustó el sistema. Cada par es la misma nota con un solo cambio, p
 
 - Los resultados salen de las reglas de [verificar una cita](../../docs/specs/verification.md), y valen si el resto de la nota cumple todo.
 - **«DM2» (CASO-008) queda en «revisar» por un límite declarado del código,** no porque la nota sea dudosa ([plan, sección 7](../../docs/specs/evaluation-plan.md#7-cómo-se-mide)). Esa respuesta vale para la forma por defecto. Al
-  [comparar las tres formas](../../docs/specs/verification.md#elegir-cómo-se-confirma-cada-dato), las otras dos la dan como «posible candidato», y la tabla lo cuenta como un paciente marcado candidato por error. La respuesta no se cambió.
+  [comparar las tres formas](../../docs/specs/verification.md#elegir-cómo-se-confirma-cada-dato), la IA sin verificación extra la da como «posible candidato», y la tabla lo cuenta como un paciente marcado candidato por error. Las palabras clave la dejan en «revisar». La respuesta no se cambió.
 - Cinco de los siete pares tienen una versión que es posible candidato: sin candidatos no se puede ver si se pierde alguno.
 - Los textos varían en estilo: coma y punto decimal, orden de las frases. Una abreviatura o una redacción dudosa va solo donde es lo que se prueba, porque manda la nota a «revisar».
 
@@ -101,18 +109,25 @@ En la del plan (CASO-512) se espera «posible candidato», porque el criterio es
 Son las **12 notas nuevas,** de `CASO-520` a `CASO-531`. Seis son notas corrientes escritas de otra forma, y seis traen una dificultad a propósito. Prueban las
 [formas de confirmar un dato](../../docs/specs/verification.md#elegir-cómo-se-confirma-cada-dato). En 4 de ellas alguna respuesta esperada se podría discutir, y está anotado junto a cada una.
 
-**Se usaron en la tercera medición,** con todo congelado, y no se corrigió nada con ellas ([resultados](../../reports/README.md#qué-estrategia-elegir)). Ya no son reservadas: para comprobar un cambio con frases nuevas hay que escribir otras. Sus grabaciones se
-publican, para repetir la comparación sin un modelo.
+**Se usaron en la tercera medición,** con todo congelado, y no se corrigió nada con ellas ([resultados](../../reports/README.md#las-48-notas-propias)). Ya no son reservadas: para comprobar un cambio con frases nuevas hay que escribir otras.
+
+## Notas de alto riesgo
+
+Son las **8 notas de alto riesgo,** de `CASO-532` a `CASO-539`: situaciones reales en que es probable que la IA se equivoque, como una HbA1c vieja junto a la de hoy, una insulina del ingreso que se suspendió al alta o un valor que es de la hermana. Cada una dice en `checks` qué situación prueba.
+
+- **Quién las escribió y las respondió.** Las escribió un modelo que no vio el código ni los resultados, con la respuesta anotada antes de correr nada. Otro modelo las respondió a ciegas y coincidió en las 8. Ninguna persona las revisó.
+- **Cuándo se agregaron.** Después de ver los resultados de las 12 nuevas.
+- **Cuántas veces se corrieron.** Una vez con cada modelo, con todo congelado. Sus grabaciones están en la misma carpeta que las de las otras 40.
 
 ## Cómo escribir las notas
 
 1. Cada caso comprueba algo que necesitamos y dice de dónde sale: un requisito, un supuesto, o un riesgo que podría cambiar un resultado o mostrar un dato personal. Si no se puede decir qué comprueba, sobra.
 2. Todo inventado: personas, teléfonos, correos y RUT. Los RUT, con dígito verificador inválido.
 3. Español clínico chileno, entre 80 y 200 palabras, con la fecha del control escrita dentro del texto.
-4. Un archivo TOML por grupo, con la nota y su respuesta juntas ([D121](../../docs/specs/minor-decisions.md#d121)). La respuesta es el resultado del paciente y el valor de los 7 criterios, y se escribe antes de ejecutar el sistema.
+4. Un archivo TOML para las notas propias, con un comentario por grupo, y la nota y su respuesta juntas ([D121](../../docs/specs/minor-decisions.md#d121)). La respuesta es el resultado del paciente y el valor de los 7 criterios, y se escribe antes de ejecutar el sistema.
 5. Cada caso lleva: código, par si corresponde, qué comprueba y de dónde sale.
 6. Si la respuesta correcta es discutible, se anota la duda. Si cambia un resultado, pasa a los [supuestos](../../docs/assumptions.md).
-7. Códigos: `CASO-###` para la nota. Parten en `CASO-001` las de ajuste, en `CASO-500` las difíciles, en `CASO-510` las de insulina y en `CASO-520` las nuevas. Un `PAC-###` distinto en cada nota, también entre las dos versiones de un par: un paciente repetido detiene
+7. Códigos: `CASO-###` para la nota. Parten en `CASO-001` las de ajuste, en `CASO-500` las difíciles, en `CASO-510` las de insulina, en `CASO-520` las nuevas y en `CASO-532` las de alto riesgo. Un `PAC-###` distinto en cada nota, también entre las dos versiones de un par: un paciente repetido detiene
    la lectura.
 
 Cada nota es una tabla `[[note]]`, con los nombres de columna del CSV oficial y todos los valores como texto. Al evaluar se leen solo esos cinco campos, nunca la respuesta: la lee la medición, para comparar.
@@ -137,5 +152,5 @@ enteros ni en parte; `must_keep`, lo que debe seguir igual; `covered`, que es `f
 **Qué no hacer**
 
 - No abrir ni imitar las 30 notas oficiales.
-- No copiar ni parafrasear un caso de ajuste para las notas difíciles ni para las nuevas.
+- No copiar ni parafrasear un caso de ajuste para las notas difíciles, las nuevas ni las de alto riesgo.
 - No cambiar una respuesta esperada porque el sistema dio otra, salvo que esté mal. En ese caso se anota el porqué.

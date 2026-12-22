@@ -149,7 +149,7 @@ def test_a_run_of_the_keyword_rule_is_never_shown_to_a_doctor(run, notes):
 def test_a_run_without_verification_creates_the_alerts_of_the_assistant(run, notes):
     code, shown, error = run(*EVALUATE, *ASSISTANT, "--verify", "none")
     assert (code, error) == (0, "")
-    assert "Corrida 1, asistente, sin confirmar: 3 notas evaluadas" in shown
+    assert "Corrida 1, asistente, sin verificación extra: 3 notas evaluadas" in shown
     assert shown.endswith("Avisos guardados: 2.\n")
     shown = run("list-alerts", "--run", "1", "--doctor", "MED-01")[1]
     assert "PAC-801. Estado: generado, DATE\n" in shown

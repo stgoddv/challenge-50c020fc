@@ -13,7 +13,7 @@ Las partes del código, qué hace cada una y quién puede usar a quién. Los dia
 | | Consultas | `queries` | [Muestra lo guardado](queries.md) |
 | | Medición | `measurement` | [Compara corridas](measurement.md) con las respuestas esperadas y comprueba las condiciones |
 | Obtener los datos de la nota | Asistente | `assistant` | Extrae los datos con el modelo, graba las respuestas y las [verifica](verification.md) de la forma que se elija. Incluye los clientes de los dos modelos |
-| | Regla simple | `keyword_rule` | Los obtiene con palabras clave, para comparar |
+| | Regla simple | `keyword_rule` | Los obtiene con palabras clave, sin IA |
 | Compartidos | Lectura y citas | `notes` | Lee notas, las divide en frases, busca citas en ellas e interpreta números y fechas |
 | | Privacidad | `privacy` | Oculta datos personales, y autoriza o bloquea un texto |
 | | Elegibilidad | `eligibility` | Evalúa los 7 criterios y clasifica |
@@ -84,7 +84,7 @@ flowchart TB
     READ["<b>Lectura y citas</b><br/>Lee notas y busca<br/>citas en ellas"]
     PRIV["<b>Privacidad</b><br/>Oculta y revisa<br/>datos personales"]
     ASSIST["<b>Asistente</b><br/>Extrae con el modelo<br/>y verifica"]
-    RULE["<b>Regla simple</b><br/>Busca palabras clave,<br/>para comparar"]
+    RULE["<b>Regla simple</b><br/>Busca palabras clave,<br/>sin IA"]
     ELIG["<b>Elegibilidad</b><br/>Evalúa los 7 criterios<br/>y clasifica"]
     STORE["<b>Almacenamiento</b><br/>Guarda y consulta<br/>resultados"]
 
@@ -231,7 +231,7 @@ después de buscar datos personales en la grabación ([D26](minor-decisions.md#d
 | Archivos | Qué traen |
 |---|---|
 | `ollama.json` y `claude.json` | Las 60 notas del paquete, con las respuestas de la segunda medición |
-| Los mismos nombres, en `new-notes/` | Las 12 [notas nuevas](../../data/trap-cases/README.md#notas-nuevas) |
+| Los mismos nombres, en `demanding-notes/` | Las 48 [notas propias](../../data/trap-cases/README.md#la-prueba-exigente) |
 
 Varias pruebas evalúan y miden con cada una de las cuatro, y exigen las mismas cifras que sus reportes.
 
@@ -271,15 +271,15 @@ Está en `webapp/`, fuera del programa ([D147](minor-decisions.md#d147)). Es una
 | Médico | `doctor_page.py` | Leer los avisos, abrir a un paciente y decidir (HU1, HU2, R7) | Almacenamiento, y de Avisos, `mark_as_seen` y `record_response` |
 | Equipo científico | `team_page.py` | Ver a cualquier paciente y qué dato falta pedir, y medir (HU3, HU5) | Almacenamiento y el comando `compare` |
 
-- **Un clic en «Evaluar» son tres corridas,** una por estrategia, en este orden: `code`, `none` y la regla simple. La primera le pregunta al modelo y graba, y es la que ve el médico: así una cancelación la deja guardada. La otra del asistente lee esa grabación. En las tablas, el orden es `none`, `code` y la regla simple. Si una falla, las demás se guardan, y la página dice cuál falta. Si el modelo no dejó ninguna respuesta, no se guarda nada. La lista del operador marca esas evaluaciones como «incompleta: no se pudo calcular todo», y el mensaje de la falla las explica en pocas palabras.
+- **Un clic en «Evaluar» son tres corridas,** una por forma, en este orden: `code`, `none` y la regla simple. La primera le pregunta al modelo y graba, y es la que ve el médico: así una cancelación la deja guardada. La otra del asistente lee esa grabación. En las tablas, el orden es `none`, `code` y la regla simple. Si una falla, las demás se guardan, y la página dice cuál falta. Si el modelo no dejó ninguna respuesta, no se guarda nada. La lista del operador marca esas evaluaciones como «incompleta: no se pudo calcular todo», y el mensaje de la falla las explica en pocas palabras.
 - **Las tres van en un solo proceso,** aparte de la página: no se congela, cerrarla no corta la evaluación, y cancelar detiene todo, y el mensaje dice qué quedó: nada, o la evaluación n.º N, incompleta. Hay una evaluación a la vez, y todas las pestañas ven la misma.
-- **La base no dice qué corridas son del mismo clic:** se deduce al leerlas (`strategies.py`). Una corrida sigue a la anterior si viene después en ese orden, leyó las mismas notas y empezó menos de 60 segundos después. Alcanza, porque una corrida empieza cuando el modelo ya respondió. Las corridas hechas por comando también aparecen, y pueden verse como evaluaciones incompletas. Si las corridas de una evaluación vienen de modelos o grabaciones distintos, «Medición» no calcula nada y pide una evaluación nueva: compararlas sería comparar modelos y no estrategias. Las cifras dicen qué modelo respondió.
+- **La base no dice qué corridas son del mismo clic:** se deduce al leerlas (`strategies.py`). Una corrida sigue a la anterior si viene después en ese orden, leyó las mismas notas y empezó menos de 60 segundos después. Alcanza, porque una corrida empieza cuando el modelo ya respondió. Las corridas hechas por comando también aparecen, y pueden verse como evaluaciones incompletas. Si las corridas de una evaluación vienen de modelos o grabaciones distintos, «Medición» no calcula nada y pide una evaluación nueva: compararlas sería comparar modelos y no formas. Las cifras dicen qué modelo respondió.
 - **El médico y el equipo ven solo la corrida de `code`.** La de `none` también crea avisos, pero la app no los muestra, y «visto» queda registrado en los de `code`. Una evaluación sin esa corrida aparece solo en la lista del operador.
 - **Lo demás se lee de la base** y se escribe con los textos de Estudio y de Consultas. Cómo se juntan está en `run_rows.py`, y las pruebas los comparan con los del comando.
 - **Abrir a un paciente deja su aviso como visto,** si lo abre su médico ([D148](minor-decisions.md#d148)). En la página del equipo científico, no.
-- **Una decisión queda siempre en el paciente que está a la vista:** el botón lleva su código, así que un clic tardío sobre el anterior no hace nada. Y en el primer segundo no se registra ninguna, porque suele ser el segundo clic de uno doble.
+- **Una decisión queda siempre en el paciente que está a la vista:** el botón lleva su código, así que un clic tardío sobre el anterior no hace nada.
 - **Palabras de la pantalla.** Una evaluación tiene su propio número, que es su lugar en la lista, y no el de sus corridas. Un aviso que nadie abrió dice «Nuevo», con un punto que dibuja el estilo, porque los íconos de Streamlit salen sin relleno, donde los comandos dicen «generado»: a un médico esa palabra no le dice nada.
 - **Evalúa las 60 notas, y mide contra las 30 respuestas oficiales** ([D151](minor-decisions.md#d151)). Las lee solo el comando `compare`, en otro proceso, y da totales: ninguna nota se muestra con su respuesta. `figures.py` toma las cifras de su tabla por el nombre de cada fila, y si algo no calza, no muestra ninguna y dice que no se pueden leer.
-- **Las cifras de las 12 notas nuevas son las publicadas.** Están escritas en `measurement.md`, con los textos de la pestaña, y una prueba las compara con el [reporte 7](../../reports/7-tercera-medicion-estrategias-modelo-local.md).
+- **Las cifras de las 48 notas propias son las publicadas.** Están escritas en `measurement.md`, con los textos de la pestaña, y una prueba las compara con el [reporte 7](../../reports/7-comparacion-48-notas-modelo-local.md).
 - **No muestra una nota ni una grabación** ([D89](minor-decisions.md#d89)). Las citas van como texto simple, porque con formato podrían verse distintas de la nota (R3).
 - **Solo se abre desde el mismo equipo,** no envía estadísticas de uso, y trae su tipografía y su ícono: abrir una página no pide nada a otro equipo. Los colores, los bordes y la letra están en `webapp/.streamlit/config.toml`, y lo que eso no alcanza, en `webapp/style.css`. Ahí una tarjeta completa pasa a ser su botón, que sigue ahí para el teclado y el lector de pantalla.

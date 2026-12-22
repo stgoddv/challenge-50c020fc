@@ -1,7 +1,6 @@
 """The pieces that more than one page shows."""
 
 from collections.abc import Iterable, Mapping
-from time import monotonic
 
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
@@ -27,10 +26,10 @@ OUTCOME_COLORS = {
 OPERATOR_PAGE = "operator_page.py"
 # What a page remembers when the user goes to another one.
 EVALUATION_NUMBER = "evaluation_number"
-# The list where a patient was opened, which one, and when.
+# The list where a patient was opened, and which one.
 OPEN_PATIENT = "open_patient"
-# Nobody reads an alert this fast: it is the second click of a double one.
-MINIMUM_READING_SECONDS = 1
+# Set when a patient is opened, until a run of the script ends without a rerun in the middle.
+DETAIL_TO_SHOW = "detail_to_show"
 LIST_HEIGHT = 720
 # In a narrow window the detail is below the list, and nobody would see it open. 60 is the bar.
 SHOW_DETAIL = """<script>{
@@ -113,8 +112,22 @@ def choose_patient(
             if patient_id in captions:
                 st.caption(captions[patient_id])
             if press_card(key, f"Abrir {patient_id}") and patient_id != opened:
-                st.session_state[OPEN_PATIENT] = (list_key, patient_id, monotonic())
+                st.session_state[OPEN_PATIENT] = (list_key, patient_id)
+                st.session_state[DETAIL_TO_SHOW] = True
                 st.rerun()
+
+
+def choose_outcome(
+    key: str, counts: Mapping[Outcome, int], default: Outcome | None
+) -> Outcome | None:
+    """Shows a button for each outcome with its patients, and returns the chosen one."""
+    return st.pills(
+        "Resultado",
+        list(counts),
+        default=default,
+        format_func=lambda each: f"{OUTCOME_NAMES[each].capitalize()}: {counts[each]}",
+        key=key,
+    )
 
 
 def get_open_note(list_key: str, notes: Iterable[NoteEvaluation]) -> NoteEvaluation | None:
@@ -125,19 +138,18 @@ def get_open_note(list_key: str, notes: Iterable[NoteEvaluation]) -> NoteEvaluat
 
 def bring_into_view() -> None:
     """Moves the page to the detail that was just opened, if it is out of sight."""
-    if is_just_opened():
+    if st.session_state.get(DETAIL_TO_SHOW):
         st.html(SHOW_DETAIL, unsafe_allow_javascript=True)
 
 
-def is_just_opened() -> bool:
-    """Tells whether the detail has been in view for too little time to answer it."""
-    _, _, opened_at = st.session_state[OPEN_PATIENT]
-    return monotonic() - opened_at < MINIMUM_READING_SECONDS
+def forget_detail_to_show() -> None:
+    """Ends the move to the detail, once a run of the script finished and showed it."""
+    st.session_state.pop(DETAIL_TO_SHOW, None)
 
 
 def _get_open_id(list_key: str) -> str | None:
     """Returns the code of the patient that is open in a list."""
-    opened_list, patient_id, _ = st.session_state.get(OPEN_PATIENT, (None, None, None))
+    opened_list, patient_id = st.session_state.get(OPEN_PATIENT, (None, None))
     return patient_id if opened_list == list_key else None
 
 

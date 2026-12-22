@@ -26,10 +26,10 @@ En lo que puede descartar mal a un paciente o mostrar un dato personal: ocultar 
 
 Un agente programaba y otro distinto buscaba cómo romperlo. En lo delicado, la mayoría de los casos de prueba los escribió un agente que no había visto el código. Cada parte llegó en un pull request con un solo propósito y las pruebas en verde. Otro agente la revisó antes; algunos arreglos finales se comprobaron solo con pruebas. Yo decidí si cada uno se integraba.
 
-Así se hicieron las estrategias para comprobar lo que dice la IA:
+Así se hicieron las formas de comprobar lo que dice la IA:
 
 1. **Un agente las programó,** y las probó solo con notas que ya se conocían.
-2. **Otro, sin ver el código, escribió lo que las mide:** [12 notas nuevas](../data/trap-cases/second-reserved-notes.toml), cada una con su respuesta. Las notas se corrieron por primera vez al medir, con todo congelado.
+2. **Otro, sin ver el código, escribió lo que las mide:** notas nuevas, parte de las [48 notas propias](../data/trap-cases/demanding-notes.toml), cada una con su respuesta. Se corrieron por primera vez al medir, con todo congelado.
 3. **Un tercero, distinto de los dos anteriores, intentó romperlas.**
 
 ## Qué controles automáticos puse
@@ -54,6 +54,6 @@ Unas partieron de una pregunta mía; otras, de una prueba o de la revisión de o
 
 ## La IA dentro del producto
 
-Cuando el sistema corre, un modelo de lenguaje lee la nota y copia los datos que encuentra. No conoce los límites del estudio ni decide, y por defecto el código comprueba en la nota todo lo que responde.
+Cuando el sistema corre, un modelo de lenguaje lee la nota y copia los datos que encuentra. No conoce los límites del estudio ni decide, y con la verificación extra el código comprueba en la nota todo lo que responde.
 
 Sus [instrucciones](../src/trial_screening/assistant/instructions.md), con ejemplos, están en un solo archivo. Con las notas de desarrollo [no hubo que cambiarlas](specs/build-plan.md#ajustar-el-modelo). Después de la primera medición [se agregó una palabra](specs/minor-decisions.md#d150), «insulinoterapia».

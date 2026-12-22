@@ -114,7 +114,7 @@ def _show_list(
     """Shows the patients with an alert first, and then the ones who were discarded."""
     alerted = [note for note in notes if note.patient_id in alerts]
     discarded = [note for note in notes if note.evaluation.outcome is Outcome.NOT_CANDIDATE]
-    st.subheader(f"Avisos: {len(alerted)}", anchor=False)
+    st.subheader(f"Avisos de tus pacientes: {len(alerted)}", anchor=False)
     if lacks_alerts(run, alerts):
         st.warning("Faltan avisos de esta evaluación por crear. Avísale al operador.")
     elif not alerted:

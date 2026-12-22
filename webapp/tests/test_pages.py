@@ -200,7 +200,7 @@ def test_no_page_names_a_strategy_while_nothing_fails(open_page, page):
 def test_hu1_a_doctor_sees_their_alerts_and_none_of_another(open_page):
     save_sample(build_run())
     page = read_page(open_alerts(open_page))
-    assert "Avisos: 2\n" in page
+    assert "Avisos de tus pacientes: 2\n" in page
     assert "Sin aviso: 1\n" in page
     for patient_id in (CANDIDATE, REVIEW, DISCARDED):
         assert f"**{patient_id}**" in page
@@ -233,7 +233,7 @@ def test_the_filter_shows_only_the_chosen_group(open_page):
     app.button_group[0].set_value(Outcome.REVIEW).run()
     check_no_fault(app)
     assert list_alerted(app) == [REVIEW]
-    assert "Avisos: 2\n" in read_page(app)
+    assert "Avisos de tus pacientes: 2\n" in read_page(app)
     assert "Sin aviso: 1\n" not in read_page(app)
     app.button_group[0].set_value(Outcome.CANDIDATE).run()
     assert list_alerted(app) == [CANDIDATE]

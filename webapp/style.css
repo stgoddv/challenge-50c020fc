@@ -37,11 +37,11 @@
 }
 
 [class*="st-key-card_"]:hover,
-[class*="st-key-card_"]:has([class*="st-key-check_"]) {
+[class*="st-key-card_chosen_"] {
   border-color: var(--primary);
 }
 
-[class*="st-key-card_"]:has([class*="st-key-check_"]) {
+[class*="st-key-card_chosen_"] {
   background: var(--soft);
 }
 
@@ -72,6 +72,22 @@
   z-index: 1;
 }
 
+/* The status of an alert that nobody has opened. */
+
+.new-alert {
+  color: var(--primary);
+}
+
+.new-alert::before {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 /* What is only read. */
 
 .st-key-welcome {
@@ -96,8 +112,7 @@
 }
 
 /* At 60 %, their usual opacity, they are hard to read. */
-[data-testid="stCaptionContainer"],
-[data-testid="stMarkdownContainer"] blockquote {
+[data-testid="stCaptionContainer"] {
   opacity: 0.8;
 }
 
@@ -105,12 +120,12 @@
   font-weight: 500;
 }
 
-/* The link next to each title of a report. */
+/* The link next to each title of a text. */
 [data-testid="stHeaderActionElements"] {
   display: none;
 }
 
-/* The tables of a report, like the others. In a narrow window they move by themselves. */
+/* In a narrow window a table moves by itself. */
 
 [data-testid="stMarkdownContainer"] table {
   display: block;

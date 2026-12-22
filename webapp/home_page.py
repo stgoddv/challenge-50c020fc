@@ -10,7 +10,7 @@ USERS = (
     (
         "Operador",
         ":material/play_circle:",
-        "Evalúa las notas con una grabación, con un modelo o con la regla simple.",
+        "Evalúa las notas con una grabación o con un modelo, y crea los avisos.",
         "operator_page.py",
     ),
     (
@@ -22,7 +22,7 @@ USERS = (
     (
         "Equipo científico",
         ":material/science:",
-        "Revisa a cualquier paciente, ve qué datos faltan y lee las mediciones.",
+        "Revisa a los pacientes, ve qué dato falta pedir y cuánto acierta el sistema.",
         "team_page.py",
     ),
 )

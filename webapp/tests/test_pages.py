@@ -1,7 +1,7 @@
 """Walks through the pages as each user, without a browser. All the patients are invented."""
 
-import shutil
-from dataclasses import replace
+import re
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -15,16 +15,26 @@ from sample_project import (
     REVIEW,
     UNPROCESSED,
     build_run,
+    save_press,
     save_sample,
 )
 from streamlit import config
 from streamlit.testing.v1 import AppTest
 
 import components
-from commands import EvaluationProcess
+from commands import CommandError, EvaluationProcess
+from evaluation_cases import build_note, missing
+from strategies import STRATEGY_NAMES
 from trial_screening import cli
+from trial_screening.alerts import record_response
 from trial_screening.assistant import claude, ollama
-from trial_screening.domain import DoctorResponse, Evaluator, Outcome, Verification
+from trial_screening.domain import (
+    Criterion,
+    DoctorResponse,
+    Evaluator,
+    Outcome,
+    Verification,
+)
 from trial_screening.storage import StorageError, load_alerts
 
 OPERATOR, DOCTOR_PAGE, TEAM = "operator_page.py", "doctor_page.py", "team_page.py"
@@ -94,10 +104,10 @@ def respond(app, run_id, patient_id, response):
     check_no_fault(app)
 
 
-def open_alerts(open_page, run_id, doctor_id=DOCTOR):
-    """The page of a doctor, with their patients."""
+def open_alerts(open_page, doctor_id=DOCTOR):
+    """The page of a doctor, with their patients in the first evaluation."""
     app = open_page(DOCTOR_PAGE)
-    choose(app, "Evaluación", run_id)
+    choose(app, "Evaluación", 1)
     choose(app, "Médico", doctor_id)
     return app
 
@@ -154,17 +164,47 @@ def test_without_runs_a_button_leads_to_evaluate_the_notes(open_page, page):
     assert "Evaluar las notas" in app.title[0].value
 
 
-def test_d82_no_run_is_chosen_beforehand_and_the_keyword_rule_is_not_offered(open_page):
-    run_id = save_sample(build_run())
+def test_d82_no_evaluation_is_chosen_beforehand_and_its_name_is_short(open_page):
+    save_press()
     save_sample(build_run(Evaluator.KEYWORD_RULE))
     [choice] = open_page(DOCTOR_PAGE).selectbox
     assert choice.value is None
-    assert len(choice.options) == 1
-    assert choice.options[0].startswith(f"N.º {run_id} · asistente")
+    assert choice.options == ["N.º 1 · 4 notas · 2026-12-20 15:02 UTC"]
+
+
+def test_the_doctor_sees_and_answers_only_the_alerts_of_the_strategy_in_use(open_page):
+    """The second reading also creates alerts, and here it says something else."""
+    other = build_note(missing(Criterion.RENAL), patient_id=CANDIDATE, outcome=Outcome.REVIEW)
+    run_ids = save_press(first_note=other)
+    code, second_round = run_ids[Verification.CODE], run_ids[Verification.SECOND_ROUND]
+    app = open_alerts(open_page)
+    open_patient(app, CANDIDATE)
+    respond(app, code, CANDIDATE, DoctorResponse.ACCEPTED)
+    bodies = {run_id: load_alerts(cli.DATABASE, run_id)[0].body for run_id in (code, second_round)}
+    texts = [text.value for text in app.text]
+    assert bodies[code] in texts
+    assert bodies[second_round] not in texts
+    assert get_responses(code, CANDIDATE) == ["seen", "accepted"]
+    assert get_responses(second_round, CANDIDATE) == []
+
+
+def test_an_evaluation_without_the_strategy_in_use_is_for_nobody(open_page):
+    save_sample(build_run(verification=Verification.SECOND_ROUND))
+    assert "Todavía no hay avisos" in open_page(DOCTOR_PAGE).info[0].value
+    assert "Todavía no hay evaluaciones" in open_page(TEAM).info[0].value
+
+
+@pytest.mark.parametrize("page", [DOCTOR_PAGE, TEAM, OPERATOR])
+def test_no_page_names_a_strategy_while_nothing_fails(open_page, page):
+    save_press()
+    app = open_alerts(open_page) if page == DOCTOR_PAGE else open_page(page)
+    shown = read_page(app) + str([each.options for each in app.selectbox])
+    assert not [name for name in STRATEGY_NAMES.values() if name in shown]
 
 
 def test_hu1_a_doctor_sees_their_alerts_and_none_of_another(open_page):
-    page = read_page(open_alerts(open_page, save_sample(build_run())))
+    save_sample(build_run())
+    page = read_page(open_alerts(open_page))
     assert "Avisos: 2\n" in page
     assert "Sin aviso: 1\n" in page
     for patient_id in (CANDIDATE, REVIEW, DISCARDED):
@@ -174,9 +214,9 @@ def test_hu1_a_doctor_sees_their_alerts_and_none_of_another(open_page):
 
 def test_d148_opening_an_alert_shows_it_as_it_was_saved_and_marks_it_once(open_page):
     run_id = save_sample(build_run())
-    app = open_alerts(open_page, run_id)
+    app = open_alerts(open_page)
     assert get_responses(run_id, REVIEW) == []
-    assert read_page(app).count("sin ver · ") == 2
+    assert read_page(app).count('class="new-alert"') == 2
     open_patient(app, REVIEW)
     open_patient(app, CANDIDATE)
     open_patient(app, REVIEW)
@@ -184,40 +224,60 @@ def test_d148_opening_an_alert_shows_it_as_it_was_saved_and_marks_it_once(open_p
     saved = {alert.patient_id: alert.body for alert in load_alerts(cli.DATABASE, run_id)}
     assert saved[REVIEW] in [text.value for text in app.text]
     assert get_responses(run_id, REVIEW) == ["seen"]
-    assert "sin ver" not in read_page(app)
+    assert "Nuevo" not in read_page(app)
+
+
+@pytest.mark.parametrize(
+    ("responses", "status"),
+    [
+        ((), "Nuevo"),
+        ((DoctorResponse.SEEN,), "Visto"),
+        ((DoctorResponse.SEEN, DoctorResponse.ACCEPTED), "Aceptado"),
+        ((DoctorResponse.DISMISSED, DoctorResponse.SEEN), "Descartado"),
+    ],
+    ids=["none", "seen", "accepted", "seen after deciding"],
+)
+def test_r7_each_card_says_what_the_doctor_did(open_page, responses, status):
+    run_id = save_sample(build_run(notes=NOTES[:1]))
+    for response in responses:
+        record_response(cli.DATABASE, run_id, CANDIDATE, response)
+    page = read_page(open_alerts(open_page))
+    names = ("Nuevo", "Visto", "Aceptado", "Descartado")
+    assert [name for name in names if re.search(rf"\b{name}\b", page)] == [status]
 
 
 def test_d148_an_alert_is_not_marked_for_a_patient_opened_as_the_team(open_page):
     """The doctor has not pressed it, even if it was open in the page of another user."""
     run_id = save_sample(build_run())
     team = open_page(TEAM)
-    choose(team, "Evaluación", run_id)
     open_patient(team, REVIEW)
     assert "Aviso" not in read_page(team).splitlines()
     # The bar of pages is not among what this tool can press.
     app = open_page()
-    for name in ("run_id", "open_patient"):
-        app.session_state[name] = team.session_state[name]
+    app.session_state["open_patient"] = team.session_state["open_patient"]
     press(app, "Entrar como Médico")
+    choose(app, "Evaluación", 1)
     choose(app, "Médico", DOCTOR)
     assert "Elige un paciente de la lista" in read_page(app)
     assert get_responses(run_id, REVIEW) == []
 
 
 def test_d148_the_detail_is_shown_even_if_it_cannot_be_marked(open_page, monkeypatch):
-    app = open_alerts(open_page, save_sample(build_run()))
+    save_sample(build_run())
+    app = open_alerts(open_page)
 
     def fail(*_, **__):
         raise StorageError
 
     monkeypatch.setattr("trial_screening.alerts.mark_as_seen", fail)
     open_patient(app, REVIEW)
-    assert "Causa: Diagnóstico, Uso de insulina" in read_page(app)
+    assert "falta la fecha del diagnóstico" in read_page(app)
     assert app.toast[0].value == cli.NOT_MARKED_AS_SEEN
 
 
 def test_r3_a_quote_is_shown_as_it_is_and_not_as_markdown(open_page):
-    app = open_alerts(open_page, save_sample(build_run()))
+    save_sample(build_run())
+    app = open_alerts(open_page)
     open_patient(app, DISCARDED)
     quote = "«VFG < 30 mL/min, *grave*, $5, según el control de hoy.»"
     assert quote in [text.value for text in app.text]
@@ -226,20 +286,20 @@ def test_r3_a_quote_is_shown_as_it_is_and_not_as_markdown(open_page):
 
 def test_r7_each_decision_is_saved_only_for_its_patient(open_page):
     run_id = save_sample(build_run())
-    app = open_alerts(open_page, run_id)
+    app = open_alerts(open_page)
     open_patient(app, REVIEW)
     for response in (DoctorResponse.DISMISSED, DoctorResponse.ACCEPTED):
         respond(app, run_id, REVIEW, response)
     assert get_responses(run_id, REVIEW) == ["seen", "dismissed", "accepted"]
     assert get_responses(run_id, CANDIDATE) == []
     assert "Acepto evaluar" not in find_buttons(app)
-    assert "aceptó evaluar · " in read_page(app)
+    assert ": Aceptado]" in read_page(app)
 
 
 def test_r7_a_late_click_never_answers_for_the_patient_that_was_just_opened(open_page):
     """The click on the buttons of one patient arrives when another one is already open."""
     run_id = save_sample(build_run())
-    app = open_alerts(open_page, run_id)
+    app = open_alerts(open_page)
     open_patient(app, REVIEW)
     late = app.button(key=f"respond_{run_id}_{REVIEW}_accepted").click()
     late_state = app.session_state["open_patient"]
@@ -253,7 +313,7 @@ def test_r7_a_late_click_never_answers_for_the_patient_that_was_just_opened(open
 def test_r7_the_second_click_that_opened_a_patient_is_not_an_answer(open_page, monkeypatch):
     monkeypatch.setattr(components, "MINIMUM_READING_SECONDS", 60)
     run_id = save_sample(build_run())
-    app = open_alerts(open_page, run_id)
+    app = open_alerts(open_page)
     open_patient(app, REVIEW)
     respond(app, run_id, REVIEW, DoctorResponse.ACCEPTED)
     assert get_responses(run_id, REVIEW) == ["seen"]
@@ -263,7 +323,7 @@ def test_r7_the_second_click_that_opened_a_patient_is_not_an_answer(open_page, m
 def test_r7_a_double_click_registers_a_decision_once(open_page):
     """Another tab that was open before still has the button."""
     run_id = save_sample(build_run())
-    tabs = [open_alerts(open_page, run_id) for _ in range(2)]
+    tabs = [open_alerts(open_page) for _ in range(2)]
     for app in tabs:
         open_patient(app, REVIEW)
     for app in tabs:
@@ -272,23 +332,27 @@ def test_r7_a_double_click_registers_a_decision_once(open_page):
 
 
 def test_a_discarded_patient_has_the_reason_and_nothing_to_answer(open_page):
-    app = open_alerts(open_page, save_sample(build_run()))
+    save_sample(build_run())
+    app = open_alerts(open_page)
     open_patient(app, DISCARDED)
     page = read_page(app)
-    assert "Causa: Función renal, Uso de insulina" in page
+    assert "**Motivo del descarte:** función renal, uso de insulina" in page
+    assert "Falta por pedir" not in page
     assert "así que queda fuera del estudio" in page
     assert "Acepto evaluar" not in find_buttons(app)
 
 
 def test_the_doctor_is_warned_of_what_may_be_missing(open_page):
-    run_id = save_sample(build_run(unprocessed=UNPROCESSED), with_alerts=False)
-    warnings = [each.value for each in open_alerts(open_page, run_id).warning]
+    save_sample(build_run(unprocessed=UNPROCESSED), with_alerts=False)
+    warnings = [each.value for each in open_alerts(open_page).warning]
     assert "una podría ser de un paciente tuyo" in warnings[0]
+    assert "NOTA-" not in warnings[0]
     assert "Faltan avisos" in warnings[1]
 
 
 def test_a_doctor_without_alerts_is_told_so(open_page):
-    app = open_alerts(open_page, save_sample(build_run(notes=NOTES[2:3])))
+    save_sample(build_run(notes=NOTES[2:3]))
+    app = open_alerts(open_page)
     assert "No tienes avisos en esta evaluación." in read_page(app)
 
 
@@ -307,130 +371,200 @@ def test_without_runs_the_team_is_told_who_makes_them(open_page):
     assert "Las hace el operador" in open_page(TEAM).info[0].value
 
 
+def show_everyone(app):
+    """Takes off the filter of the patients."""
+    app.button_group[0].set_value(None).run()
+    check_no_fault(app)
+
+
+def list_patients(app):
+    """The patients whose card can be pressed."""
+    labels = find_buttons(app)
+    return [label.removeprefix("Abrir ") for label in labels if label.startswith("Abrir")]
+
+
 def test_s15_the_team_sees_any_patient_but_not_what_a_doctor_answers(open_page):
-    app = open_page(TEAM)
     run_id = save_sample(build_run())
-    app.run()
-    choose(app, "Evaluación", run_id)
+    app = open_page(TEAM)
+    show_everyone(app)
     open_patient(app, OTHER_PATIENT)
     page = read_page(app)
     assert all(f"**{note.patient_id}**" in page for note in NOTES)
     assert "«Usa insulina, según el control de hoy.»\n«No usa insulina, según" in page
     assert "Acepto evaluar" not in page
-    assert "sin ver" not in page
+    assert "Nuevo" not in page
     assert get_responses(run_id, OTHER_PATIENT) == []
 
 
+def test_the_team_begins_with_the_newest_evaluation(open_page):
+    save_press()
+    save_press()
+    [choice] = open_page(TEAM).selectbox
+    assert choice.options[choice.index].startswith("N.º 2 ")
+
+
+def test_hu3_the_patients_to_review_go_first_with_what_to_ask_for(open_page):
+    save_sample(build_run(unprocessed=UNPROCESSED))
+    app = open_page(TEAM)
+    assert list_patients(app) == [REVIEW, OTHER_PATIENT]
+    page = read_page(app)
+    assert f"{DOCTOR} · Falta: diagnóstico, uso de insulina" in page
+    assert "posible dato personal (NOTA-409)" in app.warning[0].value
+    open_patient(app, REVIEW)
+    missing_data = (
+        "diagnóstico (falta la fecha del diagnóstico), uso de insulina (la nota no lo dice)"
+    )
+    assert f"**Falta por pedir:** {missing_data}" in read_page(app)
+
+
+def test_hu3_the_detail_of_a_patient_who_is_out_also_says_what_is_missing(open_page):
+    out = [each for each in NOTES[2].evaluation.criteria if each.criterion is Criterion.INSULIN]
+    note = build_note(
+        missing(Criterion.HBA1C), *out, patient_id=DISCARDED, outcome=Outcome.NOT_CANDIDATE
+    )
+    save_sample(build_run(notes=(note,)))
+    app = open_page(TEAM)
+    assert "Falta: " not in read_page(app)
+    open_patient(app, DISCARDED)
+    page = read_page(app)
+    assert "**Motivo del descarte:** uso de insulina" in page
+    assert "**Falta por pedir:** HbA1c (la nota no lo dice)" in page
+
+
 def test_the_patients_can_be_filtered_by_outcome(open_page):
-    run_id = save_sample(build_run())
+    save_sample(build_run())
     app = open_page(TEAM)
-    choose(app, "Evaluación", run_id)
     app.button_group[0].set_value(Outcome.CANDIDATE).run()
-    opening = [label for label in find_buttons(app) if label.startswith("Abrir")]
-    assert opening == [f"Abrir {CANDIDATE}"]
+    assert list_patients(app) == [CANDIDATE]
+    show_everyone(app)
+    assert list_patients(app) == [note.patient_id for note in NOTES]
 
 
-def test_hu3_the_missing_data_and_the_notes_not_processed_are_listed(open_page):
-    run_id = save_sample(build_run(unprocessed=UNPROCESSED))
-    app = open_page(TEAM)
-    choose(app, "Evaluación", run_id)
-    missing, unprocessed = (table.value for table in app.table)
-    assert list(missing["Paciente"]) == [REVIEW, REVIEW, OTHER_PATIENT]
-    assert list(missing["Qué hacer"]) == ["completarlo", "pedirlo", "confirmarlo"]
-    assert list(unprocessed["Nota"]) == ["NOTA-409"]
+def test_without_anyone_to_review_the_list_does_not_open_empty(open_page):
+    save_sample(build_run(notes=(NOTES[0], NOTES[2])))
+    assert list_patients(open_page(TEAM)) == [CANDIDATE, DISCARDED]
 
 
-def test_the_measurement_offers_only_comparable_runs(open_page):
-    run_id = save_sample(build_run())
-    app = open_page(TEAM)
-    choose(app, "Evaluación", run_id)
-    assert "falta una evaluación de la regla simple" in app.info[0].value
-    other_id = save_sample(build_run(Evaluator.KEYWORD_RULE))
-    save_sample(build_run(Evaluator.KEYWORD_RULE, notes=NOTES[:1]))
+def open_measurement(app):
+    """Opens the tab of the measurement."""
+    app.session_state["team_tabs"] = "Medición"
     app.run()
-    comparison = next(each for each in app.selectbox if each.label == "Comparar con")
-    assert [option.split(" · ")[0] for option in comparison.options] == [f"N.º {other_id}"]
+    check_no_fault(app)
+    return app
 
 
-def test_hu5_the_report_is_shown_by_parts(open_page, monkeypatch):
-    report = "# Medición\n\nCuesta $5 y $6.\n\n## Resultado\n\n28 de 30\n\n## Errores\n\nNinguno"
-    monkeypatch.setattr("commands.measure", lambda *_: (True, report))
-    run_id = save_sample(build_run())
+def write_comparison(*columns):
+    """A table like the one of the command, with the right outcomes of each run."""
+    names = (
+        "Candidatos descartados por error",
+        "Otros descartes equivocados",
+        "**Resultados correctos**",
+        "Candidatos falsos",
+        "No procesadas",
+        "Criterios correctos, de 7 por nota",
+        "Segundos por nota (mediana / máximo)",
+    )
+    cells = [
+        ("0 de 10", "0 de 6", f"**{right} de 30**", "0", "0", "1 de 2", "5") for right in columns
+    ]
+    return "\n".join(f"| {' | '.join(row)} |" for row in zip(names, *cells, strict=True))
+
+
+@pytest.fixture
+def compared(monkeypatch):
+    """What was asked to compare. Nothing runs."""
+    calls = []
+
+    def compare(run_ids):
+        calls.append(list(run_ids))
+        return write_comparison(*range(27, 27 + len(run_ids)))
+
+    monkeypatch.setattr("commands.compare_with_official", compare)
+    return calls
+
+
+def test_hu5_the_measurement_has_a_row_for_each_strategy_of_the_evaluation(open_page, compared):
+    save_press()
+    run_ids = save_press()
     app = open_page(TEAM)
-    choose(app, "Evaluación", run_id)
-    press(app, "Medir")
+    assert compared == []
+    open_measurement(app)
+    app.run()
+    in_use, second_round, unverified, rule = (
+        run_ids[each]
+        for each in (
+            Verification.CODE,
+            Verification.SECOND_ROUND,
+            Verification.NONE,
+            Evaluator.KEYWORD_RULE,
+        )
+    )
+    assert compared == [[in_use, second_round, unverified, rule]]
     page = read_page(app)
-    assert "Resultado\n28 de 30" in page
-    assert r"Cuesta \$5 y \$6." in page
-    assert "Errores" in [each.label for each in app.expander]
+    rows = [line.split(" | ")[:3] for line in page.splitlines() if " de 30 | " in line]
+    assert rows == [
+        ["| IA con rieles", "0 de 10", "27 de 30"],
+        ["| IA con rieles y segunda lectura", "0 de 10", "28 de 30"],
+        ["| IA sin rieles", "0 de 10", "29 de 30"],
+        ["| Palabras clave, sin IA", "0 de 10", "30 de 30"],
+    ]
+    assert "evaluación n.º 2" in page
+    assert "12 notas con frases nuevas" in page
 
 
-def test_a_measurement_that_fails_says_why(open_page):
-    run_id = save_sample(build_run())
-    app = open_page(TEAM)
-    choose(app, "Evaluación", run_id)
-    press(app, "Medir")
-    assert "No se pudo medir. El archivo de la grabación no está" in app.error[0].value
+def test_a_new_database_does_not_show_the_figures_of_the_previous_one(open_page, compared, project):
+    """It repeats the numbers of the runs."""
+    save_press()
+    open_measurement(open_page(TEAM))
+    (project / cli.DATABASE).unlink()
+    save_press(started_at=datetime(2026, 12, 21, 9, 0, tzinfo=UTC))
+    app = open_measurement(open_page(TEAM))
+    assert len(compared) == 2
+    assert "2026-12-21 09:00" in app.selectbox[0].options[0]
 
 
-def test_hu5_the_official_answers_are_the_usual_choice_and_can_be_changed(open_page, monkeypatch):
-    asked = []
-
-    def measure(*choice):
-        asked.append(choice)
-        return True, "# Medición"
-
-    monkeypatch.setattr("commands.measure", measure)
-    run_id = save_sample(build_run())
-    app = open_page(TEAM)
-    choose(app, "Evaluación", run_id)
-    press(app, "Medir")
-    assert "Medición\n" in read_page(app)
-    app.radio[0].set_value(False).run()
-    assert "Medición\n" not in read_page(app)
-    press(app, "Medir")
-    assert asked == [(run_id, None, True), (run_id, None, False)]
+def test_the_measurement_says_which_model_answered(open_page, compared):
+    save_press(model="claude-haiku-5-5")
+    page = read_page(open_measurement(open_page(TEAM)))
+    assert "Respondió el modelo Claude Haiku 5.5. Calculada con la evaluación n.º 1" in page
 
 
-def test_a_run_of_our_own_notes_does_not_offer_the_official_answers(open_page):
-    run = replace(build_run(), source_file="data/trap-cases/invented.toml")
-    run_id = save_sample(run)
-    app = open_page(TEAM)
-    choose(app, "Evaluación", run_id)
-    assert "Medir" in find_buttons(app)
-    assert not app.radio
+def test_an_evaluation_with_two_models_is_not_measured(open_page, compared):
+    """The press of the app cannot make it, but two commands in a row can."""
+    save_sample(build_run(verification=Verification.SECOND_ROUND))
+    save_sample(build_run(verification=Verification.CODE, model="other:7b"))
+    app = open_measurement(open_page(TEAM))
+    assert "modelos distintos" in app.error[0].value
+    assert compared == []
+    assert "Candidatos descartados" not in read_page(app)
 
 
-def test_the_published_reports_follow_the_order_and_the_names_of_their_index(open_page, project):
-    """They are shown even without a run of one's own."""
-    assert "No se encuentran los reportes" in read_page(open_page(TEAM))
-    reports = {
-        "README.md": "# Resultados\n\n[Segunda](2.md), [Primera](1.md), [salida](demo.txt) y "
-        "[plan](../docs/plan.md)\n\n## Resumen\n\nEmpataron",
-        "1.md": "# Medición: 30 notas\n\n## Errores\n\nNinguno",
-        "2.md": "# Medición: 10 casos",
-        "3.md": "# Sin publicar",
-    }
-    (project / "reports").mkdir()
-    for name, content in reports.items():
-        (project / "reports" / name).write_text(content, encoding="utf-8")
-    app = open_page(TEAM)
-    assert [each.label for each in app.expander] == ["Segunda", "Primera", "Errores"]
-    page = read_page(app)
-    assert "Segunda, Primera, salida y plan" in page
-    assert "Resumen\nEmpataron" in page
-    assert "Medición: 30 notas" in page
-    assert "Sin publicar" not in page
+def test_a_strategy_that_is_missing_is_said_in_the_measurement(open_page, compared):
+    save_sample(build_run())
+    page = read_page(open_measurement(open_page(TEAM)))
+    assert compared == [[1]]
+    assert "quedó sin: IA con rieles y segunda lectura; IA sin rieles; Palabras" in page
 
 
-def test_every_published_report_is_in_the_index(open_page, project):
-    """One that is not would never be seen in the app."""
-    published = Path(components.__file__).parent.parent / "reports"
-    shutil.copytree(published, project / "reports")
-    labels = [each.label for each in open_page(TEAM).expander]
-    reports = [path for path in published.glob("*.md") if path.name != "README.md"]
-    shown = sorted(int(label.split(".")[0]) for label in labels if label[0].isdigit())
-    assert shown == sorted(int(path.name.split("-")[0]) for path in reports)
+@pytest.mark.parametrize(
+    ("result", "code"),
+    [("| otra | tabla |", "unreadable_figures"), (None, "no_answers_for_run")],
+)
+def test_a_measurement_that_fails_says_why_and_shows_no_figure(
+    open_page, monkeypatch, result, code
+):
+    def compare(_):
+        if result is None:
+            raise CommandError(code)
+        return result
+
+    monkeypatch.setattr("commands.compare_with_official", compare)
+    save_press()
+    app = open_measurement(open_page(TEAM))
+    assert app.error[0].value.startswith("No se pudo medir.")
+    assert code in app.error[0].value
+    assert ("no se pueden leer" in app.error[0].value) == (code == "unreadable_figures")
+    assert "Candidatos descartados" not in read_page(app)
 
 
 # The operator
@@ -444,16 +578,9 @@ def started(monkeypatch):
     return calls
 
 
-def test_without_a_recording_or_a_model_only_the_keyword_rule_can_run(open_page, started):
+def test_without_a_recording_or_a_model_nothing_can_run(open_page):
     app = open_page(OPERATOR)
-    assert find_buttons(app) == [
-        "Cómo preparar Ollama",
-        "Cómo preparar Claude",
-        "Elegir Regla simple",
-    ]
-    press(app, "Elegir Regla simple")
-    press(app, "Evaluar")
-    assert started == [("Regla simple", ("--evaluator", "keyword_rule"))]
+    assert find_buttons(app) == ["Cómo preparar Ollama", "Cómo preparar Claude"]
 
 
 def test_a_model_that_is_not_ready_explains_how_to_prepare_it(open_page, monkeypatch):
@@ -508,16 +635,18 @@ def show_ended(monkeypatch, output, exit_code=0, is_cancelled=False):
     monkeypatch.setattr(EvaluationProcess, "__init__", start_ended)
 
 
-def test_the_end_shows_the_figures_and_leads_to_the_alerts_of_that_run(open_page, monkeypatch):
+def test_the_end_shows_the_figures_and_leads_to_its_alerts(open_page, monkeypatch):
     """A newer run, made in a terminal, is not taken for its result."""
-    run_id = save_sample(build_run(unprocessed=UNPROCESSED))
+    save_press()
+    run_ids = save_press(unprocessed=UNPROCESSED)
     save_sample(build_run())
-    show_ended(monkeypatch, f"Corrida {run_id}, asistente: 4 notas evaluadas")
+    output = "\n".join(f"Corrida {run_id}, asistente: 4 notas" for run_id in run_ids.values())
+    show_ended(monkeypatch, output)
     app = open_page(OPERATOR)
     assert [metric.value for metric in app.metric] == ["4", "1", "3"]
-    assert app.success[0].value == f"Evaluación n.º {run_id} guardada."
+    assert app.success[0].value == "Evaluación n.º 2 guardada."
     press(app, "Ver como médico")
-    assert app.selectbox[0].value == run_id
+    assert app.selectbox[0].value == 2
 
 
 def test_a_failure_is_explained_and_an_older_run_is_not_taken_for_its_result(
@@ -528,6 +657,24 @@ def test_a_failure_is_explained_and_an_older_run_is_not_taken_for_its_result(
     app = open_page(OPERATOR)
     assert "El modelo no está disponible" in app.error[0].value
     assert not app.metric
+
+
+def test_one_strategy_that_fails_is_named_and_the_rest_can_be_seen(open_page, monkeypatch):
+    for verification in (Verification.CODE, Verification.NONE):
+        save_sample(build_run(verification=verification))
+    save_sample(build_run(Evaluator.KEYWORD_RULE))
+    output = "Error: no_second_round\nCorrida 1, asistente\nCorrida 2, a\nCorrida 3, regla"
+    show_ended(monkeypatch, output, exit_code=1)
+    app = open_page(OPERATOR)
+    message = app.error[0].value
+    assert (
+        "n.º 1 quedó incompleta. No se pudo calcular: IA con rieles y segunda lectura." in message
+    )
+    assert "formas de comparar que se ven en «Medición»" in message
+    assert "La grabación no trae la segunda lectura" in message
+    assert not app.success
+    assert "Ver como médico" in find_buttons(app)
+    assert "UTC · incompleta: no se pudo calcular todo" in read_page(app)
 
 
 def test_a_run_saved_without_its_alerts_says_how_to_create_them(open_page, monkeypatch):
@@ -541,8 +688,19 @@ def test_a_run_saved_without_its_alerts_says_how_to_create_them(open_page, monke
 def test_a_cancelled_evaluation_is_not_shown_as_a_failure(open_page, monkeypatch):
     show_ended(monkeypatch, "", exit_code=1, is_cancelled=True)
     app = open_page(OPERATOR)
-    assert app.warning[0].value == "La evaluación se canceló."
+    assert app.warning[0].value == "La evaluación se canceló. No se guardó nada."
     assert not app.error
+
+
+def test_one_that_was_cancelled_before_the_alerts_does_not_lead_to_them(open_page, monkeypatch):
+    run_id = save_sample(build_run(verification=Verification.SECOND_ROUND))
+    show_ended(monkeypatch, f"Corrida {run_id}, asistente", exit_code=1, is_cancelled=True)
+    app = open_page(OPERATOR)
+    assert app.warning[0].value == (
+        "La evaluación se canceló. La evaluación n.º 1 quedó incompleta."
+    )
+    assert not app.metric
+    assert "Ver como médico" not in find_buttons(app)
 
 
 def test_a_run_where_nothing_was_evaluated_is_not_shown_as_a_success(open_page, monkeypatch):
@@ -553,68 +711,42 @@ def test_a_run_where_nothing_was_evaluated_is_not_shown_as_a_success(open_page, 
     assert not app.success
 
 
-def test_a_run_of_the_keyword_rule_does_not_lead_to_the_doctor(open_page, monkeypatch):
-    run_id = save_sample(build_run(Evaluator.KEYWORD_RULE))
-    show_ended(monkeypatch, f"Corrida {run_id}, regla simple: 4 notas evaluadas")
-    buttons = find_buttons(open_page(OPERATOR))
-    assert "Ver como equipo científico" in buttons
-    assert "Ver como médico" not in buttons
+def test_each_press_is_one_line(open_page):
+    save_press()
+    save_press()
+    lines = [line for line in read_page(open_page(OPERATOR)).splitlines() if "N.º" in line]
+    assert [line.split(" · ")[:2] for line in lines] == [["N.º 2", "4 notas"], ["N.º 1", "4 notas"]]
 
 
-def test_the_second_round_is_chosen_by_whoever_evaluates(open_page, project, started):
-    path = project / cli.PUBLISHED_RECORDING
-    path.parent.mkdir(parents=True)
-    path.write_text("{}", encoding="utf-8")
-    app = open_page(OPERATOR)
-    [choice] = app.radio
-    assert choice.options == ["Confirma el código", "Segunda ronda"]
-    choice.set_value(Verification.SECOND_ROUND).run()
-    assert "Para descartar a un paciente sigue haciendo falta el código" in read_page(app)
-    press(app, "Evaluar")
-    [(_, options)] = started
-    assert options[-2:] == ("--verify", "second-round")
-
-
-def test_the_keyword_rule_does_not_ask_how_to_confirm(open_page, started):
-    app = open_page(OPERATOR)
-    press(app, "Elegir Regla simple")
-    assert not app.radio
-
-
-def test_each_run_says_how_it_was_confirmed(open_page):
+def test_while_it_runs_only_the_progress_is_shown(open_page, monkeypatch):
+    """What is being saved would look incomplete."""
     save_sample(build_run(verification=Verification.SECOND_ROUND))
-    save_sample(build_run())
-    page = read_page(open_page(OPERATOR))
-    assert "N.º 1 · asistente, segunda ronda · 4 notas" in page
-    assert "N.º 2 · asistente, confirma el código · 4 notas" in page
-
-
-def test_a_run_that_was_not_confirmed_does_not_lead_to_the_doctor(open_page, monkeypatch):
-    run_id = save_sample(build_run(verification=Verification.NONE))
-    show_ended(monkeypatch, f"Corrida {run_id}, asistente, sin confirmar: 4 notas evaluadas")
+    monkeypatch.setattr(EvaluationProcess, "is_running", True)
+    monkeypatch.setattr("commands.read_log", lambda: "Nota 60 de 60")
     app = open_page(OPERATOR)
-    assert "Ver como médico" not in find_buttons(app)
-    assert not app.warning
-    assert "Todavía no hay avisos" in open_page(DOCTOR_PAGE).info[0].value
+    assert find_buttons(app) == ["Cancelar"]
+    assert "Evaluaciones guardadas" not in read_page(app)
 
 
 # Faults
 
 
-def test_an_unexpected_fault_is_explained_without_its_message(open_page, project):
-    run_id = save_sample(build_run())
-    app = open_page(TEAM)
-    (project / "reports").mkdir()
-    (project / "reports/README.md").write_bytes(b"\xff\xfe")
-    app.selectbox[0].select(run_id).run()
+def test_an_unexpected_fault_is_explained_without_its_message(open_page, monkeypatch):
+    def fail(*_):
+        raise RuntimeError("a path or a saved value")
+
+    save_sample(build_run())
+    app = open_page()
+    monkeypatch.setattr(EvaluationProcess, "exit_code", property(fail))
+    app.button(key=f"press_{OPERATOR}").click().run()
     assert not app.exception
     assert [each.value for each in app.error] == [
         "Ocurrió un error que no se esperaba. (Código: internal_error)"
     ]
 
 
-def test_the_newest_run_goes_first(open_page):
-    save_sample(build_run())
-    newest = save_sample(build_run())
+def test_the_newest_evaluation_goes_first(open_page):
+    save_press()
+    save_press()
     [choice] = open_page(DOCTOR_PAGE).selectbox
-    assert choice.options[0].startswith(f"N.º {newest} ")
+    assert [option.split(" · ")[0] for option in choice.options] == ["N.º 2", "N.º 1"]

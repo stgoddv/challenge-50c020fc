@@ -1,9 +1,11 @@
 """Turns a saved run into the words that the pages show. It decides nothing about a patient."""
 
+import re
 from collections.abc import Container
 from dataclasses import dataclass
 from datetime import datetime
 
+from strategies import SavedEvaluation
 from trial_screening.domain import (
     Alert,
     Criterion,
@@ -11,23 +13,31 @@ from trial_screening.domain import (
     NoteEvaluation,
     Outcome,
     Run,
+    UnknownReason,
     UnprocessedNote,
+    UnprocessedReason,
     Value,
 )
 from trial_screening.eligibility import DISCARDING_VALUES, find_causes
-from trial_screening.queries import ANSWER_EXPLANATIONS, NEXT_STEPS
-from trial_screening.storage import SavedRun
+from trial_screening.queries import ANSWER_EXPLANATIONS
 from trial_screening.study.wording import (
     CRITERION_NAMES,
     DOCTOR_RESPONSE_NAMES,
-    EVALUATOR_NAMES,
-    OUTCOME_NAMES,
+    MISSING_PART_NAMES,
     UNPROCESSED_REASON_NAMES,
     VALUE_NAMES,
-    VERIFICATION_NAMES,
     explain_no_answer,
     name_criterion,
 )
+
+# Why a datum has to be asked for. When only a part is missing, that part is named instead.
+MISSING_REASONS = {
+    UnknownReason.MISSING: "la nota no lo dice",
+    UnknownReason.DOUBTFUL: "es confuso",
+    UnknownReason.UNVERIFIED: "no se pudo comprobar",
+}
+# The name that the recording keeps: "claude-haiku-5-5".
+CLAUDE_MODEL = re.compile(r"claude-(\w+)-(\d+)-(\d+)")
 
 
 @dataclass(frozen=True)
@@ -48,22 +58,18 @@ def write_date(date: datetime) -> str:
     return f"{date:%Y-%m-%d %H:%M} UTC"
 
 
-def describe_run(saved: SavedRun) -> str:
-    """Returns what tells one run from another."""
-    notes = "1 nota" if saved.note_count == 1 else f"{saved.note_count} notas"
-    evaluator = EVALUATOR_NAMES[saved.evaluator]
-    if saved.verification:
-        evaluator = f"{evaluator}, {VERIFICATION_NAMES[saved.verification]}"
-    return f"N.º {saved.run_id} · {evaluator} · {notes} · {write_date(saved.started_at)}"
+def name_model(model: str) -> str:
+    """Returns a short name of a model: no digest of its files, and words for Claude."""
+    name = model.split("@")[0]
+    claude = CLAUDE_MODEL.fullmatch(name)
+    return f"Claude {claude[1].capitalize()} {claude[2]}.{claude[3]}" if claude else name
 
 
-def describe_status(alert: Alert) -> str:
-    """Returns the current status of an alert, and since when."""
-    current = alert.current_response
-    if current:
-        return f"{DOCTOR_RESPONSE_NAMES[current.response]} · {write_date(current.created_at)}"
-    # The commands say "generado", which tells a doctor nothing.
-    return f"sin ver · {write_date(alert.created_at)}"
+def describe_evaluation(evaluation: SavedEvaluation) -> str:
+    """Returns what tells one evaluation from another."""
+    first = evaluation.runs[0]
+    notes = "1 nota" if first.note_count == 1 else f"{first.note_count} notas"
+    return f"N.º {evaluation.number} · {notes} · {write_date(first.started_at)}"
 
 
 def describe_history(alert: Alert) -> str:
@@ -82,10 +88,36 @@ def lacks_alerts(run: Run, alerts: Container[str]) -> bool:
     )
 
 
-def describe_causes(note: NoteEvaluation) -> str:
-    """Returns the criteria that caused the outcome. A candidate has none."""
+def describe_discard(note: NoteEvaluation) -> str:
+    """Returns the criteria that leave a patient out, or nothing if none does."""
+    if note.evaluation.outcome is not Outcome.NOT_CANDIDATE:
+        return ""
     causes = find_causes({each.criterion: each.value for each in note.evaluation.criteria})
-    return ", ".join(CRITERION_NAMES[each] for each in causes)
+    return ", ".join(map(_name_inside_sentence, causes))
+
+
+def name_missing(note: NoteEvaluation) -> str:
+    """Returns the criteria of a patient without an answer."""
+    return ", ".join(_name_inside_sentence(each.criterion) for each in _find_missing(note))
+
+
+def describe_missing(note: NoteEvaluation) -> str:
+    """Returns the criteria of a patient without an answer, each one with the reason."""
+    return ", ".join(
+        f"{_name_inside_sentence(each.criterion)} ({_explain_missing(each)})"
+        for each in _find_missing(note)
+    )
+
+
+def describe_unprocessed(run: Run) -> str:
+    """Returns why some notes were not evaluated, and which ones."""
+    notes: dict[UnprocessedReason, list[str]] = {}
+    for note in run.unprocessed:
+        notes.setdefault(note.reason, []).append(_name_note(note))
+    return "; ".join(
+        f"{UNPROCESSED_REASON_NAMES[reason]} ({', '.join(names)})"
+        for reason, names in notes.items()
+    )
 
 
 def list_criteria(note: NoteEvaluation) -> list[CriterionRow]:
@@ -93,30 +125,22 @@ def list_criteria(note: NoteEvaluation) -> list[CriterionRow]:
     return [_build_row(each, note.evaluation.icd10_code) for each in note.evaluation.criteria]
 
 
-def list_missing(run: Run) -> list[dict[str, str]]:
-    """Returns every criterion without an answer, with the patients to review first."""
-    notes = sorted(run.evaluations, key=lambda note: note.evaluation.outcome is not Outcome.REVIEW)
-    return [
-        {
-            "Paciente": note.patient_id,
-            "Médico": note.doctor_id,
-            "Resultado": OUTCOME_NAMES[note.evaluation.outcome],
-            "Criterio": CRITERION_NAMES[each.criterion],
-            "Motivo": explain_no_answer(each),
-            "Qué hacer": NEXT_STEPS[each.unknown_reason],
-        }
-        for note in notes
-        for each in note.evaluation.criteria
-        if each.value is Value.UNKNOWN
-    ]
+def _find_missing(note: NoteEvaluation) -> list[CriterionEvaluation]:
+    """Returns the criteria of a patient without an answer."""
+    return [each for each in note.evaluation.criteria if each.value is Value.UNKNOWN]
 
 
-def list_unprocessed(run: Run) -> list[dict[str, str]]:
-    """Returns the notes that were not evaluated, and why."""
-    return [
-        {"Nota": _name_note(note), "Motivo": UNPROCESSED_REASON_NAMES[note.reason]}
-        for note in run.unprocessed
-    ]
+def _explain_missing(evaluation: CriterionEvaluation) -> str:
+    """Returns why a criterion has no answer."""
+    if evaluation.missing_part:
+        return f"falta {MISSING_PART_NAMES[evaluation.missing_part]}"
+    return MISSING_REASONS[evaluation.unknown_reason]
+
+
+def _name_inside_sentence(criterion: Criterion) -> str:
+    """Returns the name of a criterion, without the capital letter unless it is an acronym."""
+    name = CRITERION_NAMES[criterion]
+    return name if criterion is Criterion.HBA1C else name.lower()
 
 
 def _name_note(note: UnprocessedNote) -> str:

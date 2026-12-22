@@ -1,9 +1,11 @@
 """Fills a folder like the project's with invented runs, to try the pages without a model."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
 from evaluation_cases import answer, build_note, does_not_apply, missing, unknown
+from strategies import STRATEGIES, STRATEGY_IN_USE
 from trial_screening import cli
 from trial_screening.alerts import generate_alerts
 from trial_screening.domain import (
@@ -52,11 +54,17 @@ NOTES = (
         outcome=Outcome.REVIEW,
     ),
 )
+STARTED_AT = datetime(2026, 12, 20, 15, 2, tzinfo=UTC)
 UNPROCESSED = (UnprocessedNote(9, "NOTA-409", UnprocessedReason.POSSIBLE_PERSONAL_DATA),)
 
 
 def build_run(
-    evaluator=Evaluator.ASSISTANT, notes=NOTES, unprocessed=(), verification=Verification.CODE
+    evaluator=Evaluator.ASSISTANT,
+    notes=NOTES,
+    unprocessed=(),
+    verification=Verification.CODE,
+    started_at=STARTED_AT,
+    model="invented:1b",
 ):
     """A run of invented patients."""
     uses_model = evaluator is Evaluator.ASSISTANT
@@ -64,11 +72,11 @@ def build_run(
         evaluator=evaluator,
         source_file=cli.OFFICIAL_NOTES.as_posix(),
         notes_fingerprint="5c1e",
-        started_at=datetime(2026, 12, 20, 15, 2, tzinfo=UTC),
+        started_at=started_at,
         version="3f9a",
         evaluations=notes,
         unprocessed=unprocessed,
-        model="invented:1b" if uses_model else None,
+        model=model if uses_model else None,
         recording_file="data/recorded/invented.json" if uses_model else None,
         verification=verification if uses_model else None,
     )
@@ -80,6 +88,23 @@ def save_sample(run, with_alerts=True):
     if with_alerts and run.is_for_doctors:
         generate_alerts(cli.DATABASE, run_id, run)
     return run_id
+
+
+def save_press(first_note=None, **changes):
+    """Saves the four runs of one press, and returns the number of each one by its strategy.
+
+    With a first note, every strategy but the one in use says something else of that patient.
+    """
+    run_ids = {}
+    for strategy in STRATEGIES:
+        if strategy is Evaluator.KEYWORD_RULE:
+            run = build_run(strategy, **changes)
+        else:
+            run = build_run(verification=strategy, **changes)
+        if first_note and strategy is not STRATEGY_IN_USE:
+            run = replace(run, evaluations=(first_note, *run.evaluations[1:]))
+        run_ids[strategy] = save_sample(run)
+    return run_ids
 
 
 def write_notes(folder: Path, content="nota_id\n"):

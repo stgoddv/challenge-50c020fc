@@ -8,6 +8,7 @@ from pathlib import Path
 from threading import Lock
 from time import monotonic
 
+from figures import UnreadableFiguresError
 from trial_screening.alerts import AlertProblem
 from trial_screening.assistant.model import ModelError
 from trial_screening.assistant.recording import RecordingProblem
@@ -17,9 +18,11 @@ from trial_screening.storage import StorageError
 
 NOTE_SELECTION = NoteSelection.ALL
 LOG = Path("output/webapp-evaluation.log")
-PROGRAM = (sys.executable, "-m", "trial_screening")
+EVALUATION = (sys.executable, str(Path(__file__).with_name("evaluate_strategies.py")))
+COMPARISON = (sys.executable, "-m", "trial_screening", "compare", "--official", "--runs")
 PROGRESS = re.compile(r"Nota (\d+) de (\d+)")
 SAVED_RUN = re.compile(r"^Corrida (\d+), ", re.MULTILINE)
+RECORDING = re.compile(r"^Grabación: (.+)$", re.MULTILINE)
 ERROR_CODE = re.compile(r"^Error: (\w+)", re.MULTILINE)
 # The advice of the commands names their options, which nobody sees here.
 ERROR_EXPLANATIONS = {
@@ -36,16 +39,22 @@ ERROR_EXPLANATIONS = {
         "A la grabación le faltan notas. Elige otra, o pregúntale a un modelo."
     ),
     RecordingProblem.NO_SECOND_ROUND: (
-        "La grabación no trae la segunda ronda completa. Elige otra, o pregúntale a un modelo."
+        "La grabación no trae la segunda lectura. Elige otra, o pregúntale a un modelo."
     ),
-    MeasurementProblem.NO_ANSWERS_FOR_RUN: (
-        "Ninguna nota de esta evaluación tiene una respuesta de ese grupo. Elige el otro."
+    **dict.fromkeys(
+        (MeasurementProblem.NO_ANSWERS_FOR_RUN, MeasurementProblem.OFFICIAL_NOTES_REQUIRED),
+        "Esta evaluación no trae las 30 notas que tienen respuesta oficial.",
     ),
     MeasurementProblem.NOTES_CHANGED: (
         "Las notas cambiaron después de esta evaluación. Hay que evaluarlas otra vez."
     ),
+    str(UnreadableFiguresError()): "Las cifras de la medición no se pueden leer.",
     AlertProblem.ALERT_NOT_FOUND: "Ese aviso ya no existe.",
 }
+
+
+class CommandError(Exception):
+    """A command failed. It carries the code that the command printed."""
 
 
 class EvaluationProcess:
@@ -80,16 +89,18 @@ class EvaluationProcess:
             if self.is_running:
                 return
             LOG.parent.mkdir(parents=True, exist_ok=True)
-            command = [*PROGRAM, "evaluate", "--notes", NOTE_SELECTION, *options]
             with LOG.open("wb") as log:
                 self._process = subprocess.Popen(
-                    command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT
+                    [*EVALUATION, *options],
+                    stdin=subprocess.DEVNULL,
+                    stdout=log,
+                    stderr=subprocess.STDOUT,
                 )
             self._started = monotonic()
             self.source, self.is_cancelled = source, False
 
     def cancel(self) -> None:
-        """Stops the process. Nothing is saved, unless it was already saving."""
+        """Stops the process. What it had already saved stays."""
         with self._lock:
             if self.is_running:
                 self._process.terminate()
@@ -112,10 +123,15 @@ def find_progress(output: str) -> tuple[int, int] | None:
     return int(done), int(total)
 
 
-def find_saved_run(output: str) -> int | None:
-    """Returns the number of the run that the evaluation saved, if it did."""
-    found = SAVED_RUN.search(output)
-    return int(found[1]) if found else None
+def find_saved_runs(output: str) -> set[int]:
+    """Returns the numbers of the runs that the evaluation has saved."""
+    return {int(number) for number in SAVED_RUN.findall(output)}
+
+
+def find_recording(output: str) -> str | None:
+    """Returns the file with the answers of the model, if it was asked and they were saved."""
+    found = RECORDING.search(output)
+    return found[1] if found else None
 
 
 def explain_error(code: str) -> str:
@@ -130,20 +146,14 @@ def find_error(output: str) -> str:
     return found[1] if found else "unknown"
 
 
-def measure(run_id: int, other_id: int | None, is_official: bool) -> tuple[bool, str]:
-    """Compares a run with the official answers, or with ours.
-
-    Returns whether it could, and the report or why not.
-    """
-    options = [] if other_id is None else ["--compare-with", str(other_id)]
-    if is_official:
-        options.append("--official")
+def compare_with_official(run_ids: Sequence[int]) -> str:
+    """Returns the table of these runs against the official answers. It has only totals."""
     finished = subprocess.run(
-        [*PROGRAM, "measure", "--run", str(run_id), *options],
+        [*COMPARISON, *map(str, run_ids)],
         stdin=subprocess.DEVNULL,
         capture_output=True,
         encoding="utf-8",
     )
     if finished.returncode:
-        return False, explain_error(find_error(finished.stderr))
-    return True, finished.stdout
+        raise CommandError(find_error(finished.stderr))
+    return finished.stdout

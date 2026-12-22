@@ -1,14 +1,22 @@
 """The pieces that more than one page shows."""
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping
 from time import monotonic
 
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
-from run_rows import CriterionRow, describe_causes, describe_run, list_criteria
-from trial_screening.domain import NoteEvaluation, Outcome
-from trial_screening.storage import SavedRun
+from run_rows import (
+    CriterionRow,
+    describe_discard,
+    describe_missing,
+    describe_unprocessed,
+    list_criteria,
+)
+from strategies import SavedEvaluation, group_runs
+from trial_screening import cli
+from trial_screening.domain import NoteEvaluation, Outcome, Run
+from trial_screening.storage import SavedRun, list_runs, load_run
 from trial_screening.study.wording import OUTCOME_NAMES
 
 OUTCOME_COLORS = {
@@ -18,7 +26,7 @@ OUTCOME_COLORS = {
 }
 OPERATOR_PAGE = "operator_page.py"
 # What a page remembers when the user goes to another one.
-RUN_ID = "run_id"
+EVALUATION_NUMBER = "evaluation_number"
 # The list where a patient was opened, which one, and when.
 OPEN_PATIENT = "open_patient"
 # Nobody reads an alert this fast: it is the second click of a double one.
@@ -38,11 +46,6 @@ def show_title(title: str, description: str) -> None:
     st.markdown(description)
 
 
-def show_table(rows: Sequence[Mapping[str, str]]) -> None:
-    """Shows rows with the same columns."""
-    st.table(rows, border="horizontal", hide_index=True)
-
-
 def show_nothing_yet(message: str) -> None:
     """Says that there is nothing to see yet, and leads to where the notes are evaluated."""
     st.info(message)
@@ -50,10 +53,16 @@ def show_nothing_yet(message: str) -> None:
         st.switch_page(OPERATOR_PAGE)
 
 
-def choose_run(runs: Sequence[SavedRun]) -> int | None:
-    """Asks for a run. None is chosen beforehand, so that nobody reads another one by mistake."""
-    names = {run.run_id: describe_run(run) for run in reversed(runs)}
-    return choose_remembered("Evaluación", names, RUN_ID, "Elige una evaluación")
+def list_evaluations() -> tuple[SavedEvaluation, ...]:
+    """Returns the saved evaluations, the newest first."""
+    return group_runs(list_runs(cli.DATABASE))[::-1]
+
+
+# With the date in what identifies it, a new database never shows what the old one had.
+@st.cache_data(show_spinner=False)
+def load_saved_run(saved: SavedRun) -> Run:
+    """Returns a run, which never changes. Reading it takes longer the more runs there are."""
+    return load_run(cli.DATABASE, saved.run_id)
 
 
 def choose_remembered(
@@ -70,9 +79,11 @@ def choose_remembered(
     return chosen
 
 
-def show_card(key: str, height: str = "content") -> DeltaGenerator:
+def show_card(key: str, height: str = "content", is_chosen: bool = False) -> DeltaGenerator:
     """Returns a card that is pressed as a whole. It needs a press_card inside."""
-    return st.container(border=True, height=height, gap="xsmall", key=f"card_{key}")
+    # The style looks for this key, to color the chosen one.
+    prefix = "card_chosen" if is_chosen else "card"
+    return st.container(border=True, height=height, gap="xsmall", key=f"{prefix}_{key}")
 
 
 def press_card(key: str, label: str) -> bool:
@@ -80,28 +91,27 @@ def press_card(key: str, label: str) -> bool:
     return st.button(label, key=f"press_{key}")
 
 
-def show_check(key: str) -> None:
-    """Marks a card as the chosen one. The style also looks for it, to color the card."""
-    with st.container(key=f"check_{key}", width="content"):
-        st.markdown(":primary[:material/check_circle:]")
-
-
 def choose_patient(
-    list_key: str, notes: Iterable[NoteEvaluation], statuses: Mapping[str, str]
+    list_key: str,
+    notes: Iterable[NoteEvaluation],
+    captions: Mapping[str, str],
+    statuses: Mapping[str, str] | None = None,
 ) -> None:
-    """Shows a card for each patient, which opens the detail."""
+    """Shows a card for each patient, which opens the detail. The status goes on the right."""
     opened = _get_open_id(list_key)
     for note in notes:
         patient_id = note.patient_id
         key = f"{list_key}_{patient_id}"
-        with show_card(key):
+        with show_card(key, is_chosen=patient_id == opened):
             with st.container(horizontal=True, vertical_alignment="center", gap="small"):
                 st.markdown(f"**{patient_id}**", width="content")
                 show_outcome(note)
-                if patient_id == opened:
-                    show_check(key)
-            if patient_id in statuses:
-                st.caption(statuses[patient_id])
+                if statuses:
+                    st.space("stretch")
+                    # Only our own texts: nothing of a note or of a person goes in a status.
+                    st.markdown(statuses[patient_id], width="content", unsafe_allow_html=True)
+            if patient_id in captions:
+                st.caption(captions[patient_id])
             if press_card(key, f"Abrir {patient_id}") and patient_id != opened:
                 st.session_state[OPEN_PATIENT] = (list_key, patient_id, monotonic())
                 st.rerun()
@@ -138,13 +148,22 @@ def show_outcome(note: NoteEvaluation) -> None:
 
 
 def show_note_title(note: NoteEvaluation) -> None:
-    """Shows the patient, the outcome and what caused it."""
+    """Shows the patient, the outcome, why they are out if they are, and what to ask for."""
     with st.container(horizontal=True, vertical_alignment="center", key="detail_title"):
         st.subheader(note.patient_id, anchor=False, width="content")
         show_outcome(note)
-    causes = describe_causes(note)
-    if causes:
-        st.markdown(f"Causa: {causes}")
+    discard = describe_discard(note)
+    if discard:
+        st.markdown(f"**Motivo del descarte:** {discard}")
+    missing = describe_missing(note)
+    if missing:
+        st.markdown(f"**Falta por pedir:** {missing}")
+
+
+def warn_of_unprocessed(run: Run) -> None:
+    """Says which notes were not evaluated, and why. Their patients are in no list."""
+    if run.unprocessed:
+        st.warning(f"Notas que no se pudieron procesar: {describe_unprocessed(run)}.")
 
 
 def show_criteria(note: NoteEvaluation) -> None:
